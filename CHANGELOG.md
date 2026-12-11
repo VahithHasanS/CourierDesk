@@ -6,6 +6,8 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ### Added
 
+- Backup v2: dated plain local backup files including the payments ledger; restore from any chosen file with validation and preview; CSV import can pick a file instead of pasting.
+
 - Project documentation system: agent contract, memory, requirements, UX, architecture, data model, business rules, testing, release, roadmap, decisions, questions and glossary.
 - Flutter Android project scaffold (`courierdesk`, application id `com.courierdesk.pc4`).
 - Documentation sync contract, OpenCode agents and `/resume`, `/sync-docs` commands.

@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
+import '../../../core/documents/backup_codec.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/haptics.dart';
@@ -15,10 +18,10 @@ import '../../../core/widgets/metric_tile.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 
-/// Backup, restore, import and reset live here. Data is held in memory by
-/// the demo providers (no database yet), so backup exports the current
-/// records to a JSON file in the app documents directory, restore reads
-/// that file back, and reset clears every list.
+/// Backup, restore, import and reset live here (ADR-016: plain local JSON
+/// files, no password encryption). Export writes a dated backup file to the
+/// app documents directory; restore picks any backup file, previews its
+/// counts, then replaces records; reset clears every list and table.
 class DataScreen extends ConsumerWidget {
   const DataScreen({super.key});
 
@@ -100,7 +103,7 @@ class DataScreen extends ConsumerWidget {
                     const SizedBox(height: Space.xl),
                     SectionHeader(
                       title: 'Backup',
-                      subtitle: 'One encrypted file, saved where you choose',
+                      subtitle: 'One local file, saved where you choose',
                     ),
                     AppCard(
                       padding: EdgeInsets.zero,
@@ -109,7 +112,7 @@ class DataScreen extends ConsumerWidget {
                         children: [
                           _ActionRow(
                             icon: Icons.save_alt_rounded,
-                            title: 'Export encrypted backup',
+                            title: 'Export backup file',
                             subtitle:
                                 'Everything — bills, customers, payments, '
                                 'expenses, complaints — in one file.',
@@ -180,9 +183,9 @@ class DataScreen extends ConsumerWidget {
                                 const SizedBox(width: Space.xs),
                                 Expanded(
                                   child: Text(
-                                    'Records are kept only in this app session until the '
-                                    'database arrives. Use Export backup before '
-                                    'closing if you need to keep them.',
+                                    'Backup files are plain files (no password). '
+                                    'Anyone who opens the file can read your '
+                                    'records — keep it somewhere safe.',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: colors.warning,
                                     ),
@@ -247,136 +250,25 @@ class DataScreen extends ConsumerWidget {
 
   Future<File> _backupFile() async {
     final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/courierdesk_backup.json');
+    final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    return File('${dir.path}/courierdesk_backup_$stamp.json');
   }
 
-  Map<String, dynamic> _billToJson(Bill b) => {
-    'id': b.id,
-    'billNo': b.billNo,
-    'customerId': b.customerId,
-    'fromName': b.fromName,
-    'fromCity': b.fromCity,
-    'fromPhone': b.fromPhone,
-    'toName': b.toName,
-    'toCity': b.toCity,
-    'toPhone': b.toPhone,
-    'actualPaise': b.actualPaise,
-    'paidPaise': b.paidPaise,
-    'bookingDate': b.bookingDate.toIso8601String(),
-    'submittedAt': b.submittedAt.toIso8601String(),
-    'source': b.source,
-    'account': b.account,
-    'paymentMethod': b.paymentMethod,
-    'trackingStatus': b.trackingStatus.name,
-    'awb': b.awb,
-    'weightGrams': b.weightGrams,
-    'remarks': b.remarks,
-    'commissionRateBp': b.commissionRateBp,
-  };
-
-  Bill _billFromJson(Map<String, dynamic> j) => Bill(
-    id: j['id'] as String,
-    billNo: j['billNo'] as String,
-    customerId: j['customerId'] as String,
-    fromName: j['fromName'] as String,
-    fromCity: j['fromCity'] as String,
-    fromPhone: j['fromPhone'] as String,
-    toName: j['toName'] as String,
-    toCity: j['toCity'] as String,
-    toPhone: j['toPhone'] as String,
-    actualPaise: (j['actualPaise'] as num).toInt(),
-    paidPaise: (j['paidPaise'] as num).toInt(),
-    bookingDate: DateTime.parse(j['bookingDate'] as String),
-    submittedAt: DateTime.parse(j['submittedAt'] as String),
-    source: j['source'] as String,
-    account: j['account'] as String,
-    paymentMethod: j['paymentMethod'] as String,
-    trackingStatus: ShipmentStatus.values.firstWhere(
-      (s) => s.name == j['trackingStatus'],
-      orElse: () => ShipmentStatus.booked,
-    ),
-    awb: j['awb'] as String?,
-    weightGrams: (j['weightGrams'] as num?)?.toInt(),
-    remarks: (j['remarks'] as String?) ?? '',
-    commissionRateBp: (j['commissionRateBp'] as num?)?.toInt(),
-  );
-
-  Map<String, dynamic> _customerToJson(Customer c) => {
-    'id': c.id,
-    'name': c.name,
-    'phone': c.phone,
-    'city': c.city,
-    'account': c.account,
-    'outstandingPaise': c.outstandingPaise,
-    'billCount': c.billCount,
-    'lastBooking': c.lastBooking.toIso8601String(),
-    'notes': c.notes,
-  };
-
-  Customer _customerFromJson(Map<String, dynamic> j) => Customer(
-    id: j['id'] as String,
-    name: j['name'] as String,
-    phone: j['phone'] as String,
-    city: j['city'] as String,
-    account: j['account'] as String,
-    outstandingPaise: (j['outstandingPaise'] as num).toInt(),
-    billCount: (j['billCount'] as num).toInt(),
-    lastBooking: DateTime.parse(j['lastBooking'] as String),
-    notes: (j['notes'] as String?) ?? '',
-  );
-
-  Map<String, dynamic> _expenseToJson(Expense e) => {
-    'id': e.id,
-    'category': e.category.name,
-    'amountPaise': e.amountPaise,
-    'spentAt': e.spentAt.toIso8601String(),
-    'method': e.method,
-    'note': e.note,
-  };
-
-  Expense _expenseFromJson(Map<String, dynamic> j) => Expense(
-    id: j['id'] as String,
-    category: ExpenseCategory.values.firstWhere(
-      (c) => c.name == j['category'],
-      orElse: () => ExpenseCategory.other,
-    ),
-    amountPaise: (j['amountPaise'] as num).toInt(),
-    spentAt: DateTime.parse(j['spentAt'] as String),
-    method: j['method'] as String,
-    note: (j['note'] as String?) ?? '',
-  );
-
-  Map<String, dynamic> _complaintToJson(Complaint c) => {
-    'id': c.id,
-    'customerName': c.customerName,
-    'category': c.category,
-    'description': c.description,
-    'priority': c.priority.name,
-    'status': c.status.name,
-    'createdAt': c.createdAt.toIso8601String(),
-    'billNo': c.billNo,
-    'followUpAt': c.followUpAt?.toIso8601String(),
-  };
-
-  Complaint _complaintFromJson(Map<String, dynamic> j) => Complaint(
-    id: j['id'] as String,
-    customerName: j['customerName'] as String,
-    category: j['category'] as String,
-    description: j['description'] as String,
-    priority: ComplaintPriority.values.firstWhere(
-      (p) => p.name == j['priority'],
-      orElse: () => ComplaintPriority.medium,
-    ),
-    status: ComplaintStatus.values.firstWhere(
-      (s) => s.name == j['status'],
-      orElse: () => ComplaintStatus.open,
-    ),
-    createdAt: DateTime.parse(j['createdAt'] as String),
-    billNo: j['billNo'] as String?,
-    followUpAt: j['followUpAt'] == null
-        ? null
-        : DateTime.parse(j['followUpAt'] as String),
-  );
+  /// Most recent export in the app documents directory (restore fallback
+  /// when the user cancels the file picker).
+  Future<File?> _latestBackupFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final candidates = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.json'))
+        .toList();
+    if (candidates.isEmpty) return null;
+    candidates.sort(
+      (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
+    );
+    return candidates.first;
+  }
 
   Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
     Haptics.tap();
@@ -384,13 +276,16 @@ class DataScreen extends ConsumerWidget {
     final customers = ref.read(customersProvider);
     final expenses = ref.read(expensesProvider);
     final complaints = ref.read(complaintsProvider);
+    final payments = ref.read(paymentsProvider);
     final payload = {
-      'version': 1,
+      'app': 'courierdesk',
+      'version': 2,
       'exportedAt': DateTime.now().toIso8601String(),
-      'bills': bills.map(_billToJson).toList(),
-      'customers': customers.map(_customerToJson).toList(),
-      'expenses': expenses.map(_expenseToJson).toList(),
-      'complaints': complaints.map(_complaintToJson).toList(),
+      'bills': bills.map(BackupCodec.billToJson).toList(),
+      'payments': payments.map(BackupCodec.paymentToJson).toList(),
+      'customers': customers.map(BackupCodec.customerToJson).toList(),
+      'expenses': expenses.map(BackupCodec.expenseToJson).toList(),
+      'complaints': complaints.map(BackupCodec.complaintToJson).toList(),
     };
     final file = await _backupFile();
     await file.writeAsString(
@@ -404,8 +299,11 @@ class DataScreen extends ConsumerWidget {
         title: const Text('Backup saved'),
         content: Text(
           'Saved to:\n${file.path}\n\n'
-          '${bills.length} bills, ${customers.length} customers, '
-          '${expenses.length} expenses, ${complaints.length} complaints.',
+          '${bills.length} bills, ${payments.length} payments, '
+          '${customers.length} customers, ${expenses.length} expenses, '
+          '${complaints.length} complaints.\n\n'
+          'This is a plain file (no password) — keep it somewhere safe. '
+          'Use Restore and choose this file to bring the records back.',
         ),
         actions: [
           TextButton(
@@ -419,17 +317,87 @@ class DataScreen extends ConsumerWidget {
 
   Future<void> _restoreBackup(BuildContext context, WidgetRef ref) async {
     Haptics.tap();
-    final file = await _backupFile();
-    if (!await file.exists()) {
+    String? raw;
+    var sourceLabel = 'saved backup';
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        dialogTitle: 'Choose a CourierDesk backup file',
+      );
+      if (picked.isNotEmpty) {
+        raw = utf8.decode(await picked.first.readAsBytes());
+        sourceLabel = picked.first.name;
+      }
+    } catch (_) {
+      // Picker unavailable here — fall back to the latest export below.
+    }
+    if (raw == null) {
+      final file = await _latestBackupFile();
+      if (file == null) {
+        if (!context.mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('No backup found'),
+            content: const Text(
+              'No backup file was chosen and none exists on this device '
+              'yet. Use "Export backup file" first, then restore will '
+              'replace the current records with that backup.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+      raw = await file.readAsString();
+      sourceLabel = file.path;
+    }
+
+    final Map<String, dynamic> data;
+    final List<Bill> bills;
+    final List<Customer> customers;
+    final List<Expense> expenses;
+    final List<Complaint> complaints;
+    final List<BillPayment>? payments;
+    try {
+      data = jsonDecode(raw) as Map<String, dynamic>;
+      if (!data.containsKey('bills')) {
+        throw const FormatException('Not a CourierDesk backup');
+      }
+      bills = ((data['bills'] as List?) ?? [])
+          .map((e) => BackupCodec.billFromJson(e as Map<String, dynamic>))
+          .toList();
+      customers = ((data['customers'] as List?) ?? [])
+          .map((e) => BackupCodec.customerFromJson(e as Map<String, dynamic>))
+          .toList();
+      expenses = ((data['expenses'] as List?) ?? [])
+          .map((e) => BackupCodec.expenseFromJson(e as Map<String, dynamic>))
+          .toList();
+      complaints = ((data['complaints'] as List?) ?? [])
+          .map((e) => BackupCodec.complaintFromJson(e as Map<String, dynamic>))
+          .toList();
+      payments = data['payments'] is List
+          ? ((data['payments'] as List).cast<dynamic>())
+                .map(
+                  (e) => BackupCodec.paymentFromJson(e as Map<String, dynamic>),
+                )
+                .toList()
+          : null;
+    } catch (_) {
       if (!context.mounted) return;
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('No backup found'),
-          content: const Text(
-            'No backup exists on this device yet. '
-            'Use "Export encrypted backup" first, then restore will replace '
-            'the current records with that backup.',
+          title: const Text('Not a valid backup'),
+          content: Text(
+            '"$sourceLabel" does not look like a CourierDesk backup file. '
+            'Nothing was changed.',
           ),
           actions: [
             TextButton(
@@ -441,28 +409,18 @@ class DataScreen extends ConsumerWidget {
       );
       return;
     }
-    final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-    final bills = ((data['bills'] as List?) ?? [])
-        .map((e) => _billFromJson(e as Map<String, dynamic>))
-        .toList();
-    final customers = ((data['customers'] as List?) ?? [])
-        .map((e) => _customerFromJson(e as Map<String, dynamic>))
-        .toList();
-    final expenses = ((data['expenses'] as List?) ?? [])
-        .map((e) => _expenseFromJson(e as Map<String, dynamic>))
-        .toList();
-    final complaints = ((data['complaints'] as List?) ?? [])
-        .map((e) => _complaintFromJson(e as Map<String, dynamic>))
-        .toList();
+
     if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Restore backup?'),
         content: Text(
-          'This replaces ALL current records with the backup '
+          'This replaces ALL current records with $sourceLabel '
           '(${data['exportedAt'] ?? 'unknown date'}):\n\n'
-          '${bills.length} bills, ${customers.length} customers, '
+          '${bills.length} bills, '
+          '${payments?.length ?? bills.where((b) => b.paidPaise > 0).length} payments, '
+          '${customers.length} customers, '
           '${expenses.length} expenses, ${complaints.length} complaints.',
         ),
         actions: [
@@ -479,9 +437,14 @@ class DataScreen extends ConsumerWidget {
     );
     if (confirmed != true) return;
     ref.read(billsProvider.notifier).replaceAll(bills);
+    if (payments != null) {
+      ref.read(paymentsProvider.notifier).replaceAll(payments);
+    }
     ref.read(customersProvider.notifier).replaceAll(customers);
     ref.read(expensesProvider.notifier).replaceAll(expenses);
     ref.read(complaintsProvider.notifier).replaceAll(complaints);
+    ref.read(selectedBillIdProvider.notifier).select(null);
+    ref.read(selectedCustomerIdProvider.notifier).select(null);
     Haptics.success();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -505,11 +468,36 @@ class DataScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Paste CSV with columns:\n'
+                  'Paste CSV or choose a CSV file. Columns:\n'
                   'fromName,fromCity,fromPhone,toName,toCity,toPhone,'
                   'actualRupees,paidRupees[,source[,paymentMethod]]\n\n'
                   'A header line starting with "fromName" is skipped. '
                   'Amounts are in rupees.',
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        final picked = await FilePicker.pickFiles(
+                          type: FileType.custom,
+                          allowedExtensions: const ['csv', 'txt'],
+                          dialogTitle: 'Choose CSV file',
+                        );
+                        if (picked.isNotEmpty && ctx.mounted) {
+                          controller.text = utf8.decode(
+                            await picked.first.readAsBytes(),
+                          );
+                          setDialogState(() => preview = '');
+                        }
+                      } catch (_) {
+                        // Picker unavailable — pasting still works.
+                      }
+                    },
+                    icon: const Icon(Icons.folder_open_outlined, size: 18),
+                    label: const Text('Choose CSV file'),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -659,6 +647,7 @@ class DataScreen extends ConsumerWidget {
     Future.delayed(const Duration(milliseconds: 350), controller.dispose);
     if (confirmed != true) return;
     ref.read(billsProvider.notifier).clearAll();
+    ref.read(paymentsProvider.notifier).clearAll();
     ref.read(customersProvider.notifier).clearAll();
     ref.read(expensesProvider.notifier).clearAll();
     ref.read(complaintsProvider.notifier).clearAll();
