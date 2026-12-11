@@ -1,19 +1,50 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../database/app_database.dart';
+import '../providers/app_providers.dart';
 import '../settings/setup_controller.dart';
-import 'demo_data.dart';
 import 'insights.dart';
 import 'models.dart';
 
-/// In-memory demo state for Phase 0. Phase 1 swaps these controllers for
-/// repository-backed notifiers without changing the widget layer.
+/// In-memory state. Starts empty — no seed/demo records are loaded, so a
+/// fresh install shows empty states until the user adds real data. Phase 1
+/// swaps these controllers for repository-backed notifiers without changing
+/// the widget layer.
 class BillsController extends Notifier<List<Bill>> {
   @override
-  List<Bill> build() => DemoData.bills();
+  List<Bill> build() => ref.watch(initialBillsProvider);
 
-  void add(Bill bill) => state = [bill, ...state];
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence: in-memory state stays authoritative
+        // for this session if a write fails.
+      }
+    }());
+  }
+
+  void add(Bill bill) {
+    state = [bill, ...state];
+    _save((db) => db.upsertBill(bill));
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllBills());
+  }
+
+  void replaceAll(List<Bill> bills) {
+    state = bills;
+    _save((db) => db.replaceAllBills(bills));
+  }
 
   Bill register({
     required String fromName,
@@ -57,6 +88,7 @@ class BillsController extends Notifier<List<Bill>> {
       remarks: remarks.trim(),
     );
     state = [bill, ...state];
+    _save((db) => db.upsertBill(bill));
     return bill;
   }
 
@@ -72,6 +104,8 @@ class BillsController extends Notifier<List<Bill>> {
         else
           bill,
     ];
+    final updated = state.firstWhereOrNull((bill) => bill.id == billId);
+    if (updated != null) _save((db) => db.upsertBill(updated));
   }
 
   void updateTracking(String billId, ShipmentStatus status, {String? awb}) {
@@ -82,6 +116,8 @@ class BillsController extends Notifier<List<Bill>> {
         else
           bill,
     ];
+    final updated = state.firstWhereOrNull((bill) => bill.id == billId);
+    if (updated != null) _save((db) => db.upsertBill(updated));
   }
 
   String _nextBillNo(DateTime date) {
@@ -105,7 +141,30 @@ class BillsController extends Notifier<List<Bill>> {
 
 class CustomersController extends Notifier<List<Customer>> {
   @override
-  List<Customer> build() => DemoData.customers();
+  List<Customer> build() => ref.watch(initialCustomersProvider);
+
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence: in-memory state stays authoritative
+        // for this session if a write fails.
+      }
+    }());
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllCustomers());
+  }
+
+  void replaceAll(List<Customer> customers) {
+    state = customers;
+    _save((db) => db.replaceAllCustomers(customers));
+  }
 
   Customer add({
     required String name,
@@ -123,6 +182,7 @@ class CustomersController extends Notifier<List<Customer>> {
       lastBooking: DateTime.now(),
     );
     state = [customer, ...state];
+    _save((db) => db.upsertCustomer(customer));
     return customer;
   }
 
@@ -148,6 +208,7 @@ class CustomersController extends Notifier<List<Customer>> {
         else
           state[i],
     ];
+    _save((db) => db.upsertCustomer(state[index]));
   }
 
   void reduceDue(String customerId, int paidPaise) {
@@ -163,21 +224,75 @@ class CustomersController extends Notifier<List<Customer>> {
         else
           customer,
     ];
+    final updated = state.firstWhereOrNull((c) => c.id == customerId);
+    if (updated != null) _save((db) => db.upsertCustomer(updated));
   }
 }
 
 class ExpensesController extends Notifier<List<Expense>> {
   @override
-  List<Expense> build() => DemoData.expenses();
+  List<Expense> build() => ref.watch(initialExpensesProvider);
 
-  void add(Expense expense) => state = [expense, ...state];
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence: in-memory state stays authoritative
+        // for this session if a write fails.
+      }
+    }());
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllExpenses());
+  }
+
+  void replaceAll(List<Expense> expenses) {
+    state = expenses;
+    _save((db) => db.replaceAllExpenses(expenses));
+  }
+
+  void add(Expense expense) {
+    state = [expense, ...state];
+    _save((db) => db.upsertExpense(expense));
+  }
 }
 
 class ComplaintsController extends Notifier<List<Complaint>> {
   @override
-  List<Complaint> build() => DemoData.complaints();
+  List<Complaint> build() => ref.watch(initialComplaintsProvider);
 
-  void add(Complaint complaint) => state = [complaint, ...state];
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence: in-memory state stays authoritative
+        // for this session if a write fails.
+      }
+    }());
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllComplaints());
+  }
+
+  void replaceAll(List<Complaint> complaints) {
+    state = complaints;
+    _save((db) => db.replaceAllComplaints(complaints));
+  }
+
+  void add(Complaint complaint) {
+    state = [complaint, ...state];
+    _save((db) => db.upsertComplaint(complaint));
+  }
 
   void setStatus(String id, ComplaintStatus status) {
     state = [
@@ -187,8 +302,17 @@ class ComplaintsController extends Notifier<List<Complaint>> {
         else
           complaint,
     ];
+    final updated = state.firstWhereOrNull((c) => c.id == id);
+    if (updated != null) _save((db) => db.upsertComplaint(updated));
   }
 }
+
+/// Records loaded from Drift in `main` before the first frame. Empty by
+/// default (tests, web), so controllers start from these and then own state.
+final initialBillsProvider = Provider<List<Bill>>((_) => const []);
+final initialCustomersProvider = Provider<List<Customer>>((_) => const []);
+final initialExpensesProvider = Provider<List<Expense>>((_) => const []);
+final initialComplaintsProvider = Provider<List<Complaint>>((_) => const []);
 
 final billsProvider = NotifierProvider<BillsController, List<Bill>>(
   BillsController.new,

@@ -8,7 +8,6 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 
 | ID | Question | Why it matters | Default until answered |
 |---|---|---|---|
-| Q-01 | What is the branch commission percentage? | Every commission, settlement, P&L and "commission at risk" figure | Required onboarding field; reports show a setup prompt |
 | Q-02 | Is the percentage always on the actual amount, or does it vary by courier partner/source? | Rule resolution and report accuracy | Percentage on actual; per-partner/source rules supported |
 | Q-03 | What is the weekly settlement day and cut-off? | Payable period and reminders | Monday–Sunday, IST |
 
@@ -26,10 +25,8 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 | ID | Question | Why it matters | Default until answered |
 |---|---|---|---|
 | Q-08 | Courier partner names and tracking URL patterns | AWB link templates and partner reports | Partners optional; manual tracking |
-| Q-09 | Dad's Android phone model and version | Min SDK, performance, testing | Min SDK 24; test when connected |
 | Q-10 | Will a tablet be used at the counter? | Tablet layout priority | Responsive layout built regardless |
 | Q-11 | Default notification preferences (dues, follow-ups, daily summary) | Reminder behaviour | Opt-in after onboarding |
-| Q-12 | Backup destination preference (local file, SD card, Google Drive later) | Backup UX | Local encrypted file + share |
 | Q-13 | Tamil translation timing | Localisation scope | English now, Tamil-ready |
 
 ## Resolved
@@ -43,3 +40,8 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 - Language: English now, Tamil-ready. (2026-12-11)
 - Testing: physical phone + Chrome. (2026-12-11)
 - Release: signed APK sideload. (2026-12-11)
+- Commission: 25% of actual (2500 bp), editable in Settings, snapshotted per bill. (2026-12-11, ADR-014) — Q-02 (varies by partner?) still open; flat until told otherwise.
+- Backup: plain local file, no password encryption; user picks location. (2026-12-11, ADR-016)
+- Phone: Samsung SM A146B, Android 15 — the v1.0 test/target device. (2026-12-11)
+- Documents: A5 portrait PDF bills/statements with amount in words; office printer, no thermal. (2026-12-11, ADR-015)
+- Form factor: phone now, tablet in future. (2026-12-11, ADR-016)

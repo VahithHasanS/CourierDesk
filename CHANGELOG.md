@@ -18,6 +18,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ### Changed
 
+- Release-first v1.0 plan approved by owner: commission 25% editable/snapshotted, A5 portrait PDF documents with amount in words, plain local-file backup, phone now/tablet future (ADR-013..016). Baseline verified: analyze clean, 75/75 tests.
+
+- Drift database implemented and wired: records now persist on-device across restarts (bills, customers, expenses, complaints); analysis is clean and persistence is covered by tests.
+
+- Backup & import screen is functional on in-memory records: JSON export to app documents, restore with confirmation, CSV paste-import with preview, and a typed-`RESET` reset that clears all records.
+- Seed/demo data removed: the app now starts empty (Home, Bills, Customers, Money, Reports, Complaints).
+- Notifications: `POST_NOTIFICATIONS` permission declared and a button deep-links to Android per-app notification settings.
+
 - Navigation: 5 primary branches on phone (Home, Bills, Customers, Money, More) replacing 8 rail destinations.
 - Tablet rail: 5 destinations (Home, Bills, Customers, Money, More) with list/detail two-pane above 1024 dp.
 - Theme controller: text scale clamped 0.85–1.4 at settings level, capped at 2.0 in app builder.

@@ -1,0 +1,153 @@
+import 'package:courierdesk/core/database/app_database.dart';
+import 'package:courierdesk/core/demo/demo_providers.dart';
+import 'package:courierdesk/core/demo/models.dart';
+import 'package:courierdesk/core/providers/app_providers.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Waits until [condition] holds (controller writes are fire-and-forget).
+Future<void> untilTrue(Future<bool> Function() condition) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (DateTime.now().isBefore(deadline)) {
+    if (await condition()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  fail('condition not met within timeout');
+}
+
+void main() {
+  group('Drift persistence', () {
+    late AppDatabase db;
+    late ProviderContainer container;
+
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+    });
+
+    tearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+
+    test(
+      'bills survive register, payment and clear via the database',
+      () async {
+        final bill = container
+            .read(billsProvider.notifier)
+            .register(
+              fromName: 'Test Sender',
+              fromCity: 'Namakkal',
+              fromPhone: '9842011223',
+              toName: 'Test Receiver',
+              toCity: 'Chennai',
+              toPhone: '9841022110',
+              actualPaise: 185000,
+              paidPaise: 100000,
+              source: 'PC-4',
+              account: 'CREDIT',
+              paymentMethod: 'UPI',
+              awb: 'AWB1',
+              weightGrams: 2500,
+            );
+
+        await untilTrue(() async => (await db.loadBills()).isNotEmpty);
+        final loaded = await db.loadBills();
+        expect(loaded, hasLength(1));
+        expect(loaded.single.billNo, bill.billNo);
+        expect(loaded.single.actualPaise, 185000);
+        expect(loaded.single.paidPaise, 100000);
+        expect(loaded.single.trackingStatus, ShipmentStatus.booked);
+        expect(loaded.single.awb, 'AWB1');
+        expect(loaded.single.weightGrams, 2500);
+
+        container
+            .read(billsProvider.notifier)
+            .recordPayment(bill.id, 85000, 'UPI');
+        await untilTrue(
+          () async => (await db.loadBills()).single.paidPaise == 185000,
+        );
+
+        container.read(billsProvider.notifier).clearAll();
+        await untilTrue(() async => (await db.loadBills()).isEmpty);
+      },
+    );
+
+    test('customers, expenses and complaints round-trip', () async {
+      final customer = container
+          .read(customersProvider.notifier)
+          .add(name: 'Persist Me', phone: '9000000000', city: 'Erode');
+      container
+          .read(expensesProvider.notifier)
+          .add(
+            Expense(
+              id: 'e-test',
+              category: ExpenseCategory.fuel,
+              amountPaise: 50000,
+              spentAt: DateTime(2026, 12, 1),
+              method: 'Cash',
+              note: 'Diesel',
+            ),
+          );
+      container
+          .read(complaintsProvider.notifier)
+          .add(
+            Complaint(
+              id: 'cm-test',
+              customerName: 'Persist Me',
+              category: 'Delay',
+              description: 'Late parcel',
+              priority: ComplaintPriority.high,
+              status: ComplaintStatus.open,
+              createdAt: DateTime(2026, 12, 1),
+            ),
+          );
+
+      await untilTrue(() async => (await db.loadCustomers()).isNotEmpty);
+      await untilTrue(() async => (await db.loadExpenses()).isNotEmpty);
+      await untilTrue(() async => (await db.loadComplaints()).isNotEmpty);
+
+      expect((await db.loadCustomers()).single.id, customer.id);
+      final expense = (await db.loadExpenses()).single;
+      expect(expense.category, ExpenseCategory.fuel);
+      expect(expense.amountPaise, 50000);
+      final complaint = (await db.loadComplaints()).single;
+      expect(complaint.priority, ComplaintPriority.high);
+      expect(complaint.status, ComplaintStatus.open);
+
+      await db.deleteAllData();
+      expect(await db.loadCustomers(), isEmpty);
+      expect(await db.loadExpenses(), isEmpty);
+      expect(await db.loadComplaints(), isEmpty);
+    });
+
+    test('replaceAllBills swaps the whole table (restore path)', () async {
+      final bill = container
+          .read(billsProvider.notifier)
+          .register(
+            fromName: 'A',
+            fromCity: 'Namakkal',
+            fromPhone: '1',
+            toName: 'B',
+            toCity: 'Salem',
+            toPhone: '2',
+            actualPaise: 100,
+            paidPaise: 0,
+            source: 'Branch',
+            account: 'CASH',
+            paymentMethod: 'Wallet',
+          );
+      await untilTrue(() async => (await db.loadBills()).isNotEmpty);
+
+      container.read(billsProvider.notifier).replaceAll(const []);
+      await untilTrue(() async => (await db.loadBills()).isEmpty);
+
+      container.read(billsProvider.notifier).replaceAll([bill]);
+      await untilTrue(() async => (await db.loadBills()).isNotEmpty);
+      expect((await db.loadBills()).single.id, bill.id);
+    });
+  });
+}

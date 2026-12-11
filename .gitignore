@@ -24,9 +24,6 @@ local.properties
 # Shared preferences database
 *.db
 
-# Android studio specific
-/app/src/main/AndroidManifest.xml
-
 # History
 /.history/
 
@@ -39,5 +36,7 @@ local.properties
 # Flutter test
 .test/
 
-# AndroidManifest.xml is generated, not tracked
-android/app/src/main/AndroidManifest.xml
+# Local backups + IDE artifacts
+courierdesk_backup.json
+*.iml
+.flutter-plugins-dependencies

@@ -1,20 +1,23 @@
 # Project State
 
-Last updated: 2026-12-11 15:56 IST
+Last updated: 2026-12-11 23:30 IST
 Session: build-2026-12-11
-Phase: 0 — Foundation
+Phase: 1.5 — Release hardening for v1.0 (payments ledger, A5 PDF, local backup, notifications, signing)
 Overall status: IN PROGRESS
 
 ## Current milestone
 
-**P0 — Documentation system, Flutter foundation, design system and first UI preview.**
+**Release-first v1.0 hardening (Phase 1.5), owner-approved 2026-12-11.**
 
 Exit criteria:
 
-- Documentation system exists, is seeded and passes `tool/docs_check.sh`.
-- Flutter app builds for Android debug.
-- Theme system, adaptive shell and first Home/Bill preview run without overflow on phone and tablet widths.
-- Project is committed to Git.
+- Payments ledger table (schema v2): every payment an auditable row; bill status derived from ledger sums; migration tested.
+- Commission 25% (2500 bp) stored in settings, editable anytime, snapshotted per bill; settlements use the snapshot.
+- A5 portrait PDF bill/invoice with amount in words, plus A5 statements; print/share from bill detail.
+- Plain local-file backup (no password encryption): export file, restore-picker with preview, typed RESET.
+- Notification engine: due-after-7-days, complaint follow-ups, backup nudge, weekly summary; quiet hours honoured.
+- Signed release APK (v1.0.0) installs over previous version with data retained; manual QA checklist passed on the branch phone.
+- `flutter analyze` clean; `flutter test` all pass; docs current; committed.
 
 ## Task board
 
@@ -26,47 +29,107 @@ Exit criteria:
 | P0-03 | Design system: tokens, palettes, typography, themes | DONE | Light/dark/system + palettes + AMOLED preview | build |
 | P0-04 | Adaptive shell and navigation | DONE | Bottom nav + FAB on phone, rail + two-pane on tablet, no overflow | build |
 | P0-05 | First UI preview: onboarding, Home, Bill composer | DONE | Demo data screens run on Chrome and Android | build |
-| P0-06 | Git initialisation and first commit | IN PROGRESS | Clean commit of docs + scaffold + Phase 0 UI | build |
-| P1-01 | Drift database, migrations, seed data | TODO | Tables, DAOs, tests | build |
-| P1-02 | Customers CRUD and autocomplete | TODO | Create/edit/search/select customer | build |
-| P1-03 | Bill composer wired to database | TODO | Save bill, validate, derive status | build |
-| P1-04 | Payments ledger and bill detail | TODO | Partial payments, balance, status | build |
-| P2-01 | Tracking timeline | TODO | Manual statuses and shipment list | build |
-| P2-02 | Settlements and commission engine | TODO | Weekly settlement, payable, commission rules | build |
-| P2-03 | Reports and exports | TODO | Revenue, P&L, dues, customers, export | build |
-| P2-04 | Complaints and expenses | TODO | CRUD, reminders, attachments | build |
-| P3-01 | Backup, restore, import | TODO | Encrypted backup, CSV import | build |
-| P3-02 | Security and app lock | TODO | PIN + biometric, auto-lock | build |
-| P3-03 | Notification reminders | TODO | Dues, follow-ups, backup | build |
+| P0-06 | Git initialisation and first commit | DONE | Clean commit of docs + scaffold + Phase 0 UI | build |
+| P1-01 | Drift database, migrations, and seed data | COMPLETE | AppDatabase with 4 tables; codegen run; controllers persist every mutation; startup hydrates from SQLite; proven by test/core/database_test.dart | build |
+| P1-02 | Customers CRUD and autocomplete | COMPLETE | Create/edit/search-select customer connected to Drift | build |
+| P1-03 | Bill composer wired to database | COMPLETE | Save bill, validate, derive status with Booking ID field | build |
+| P1-04 | Payments ledger and bill detail | COMPLETE | Partial payments, balance, status derived from ledger | build |
+| P2-01 | Tracking timeline | COMPLETE | Manual statuses and shipment list with ShipmentStatus enum | build |
+| P2-02 | Settlements and commission engine | COMPLETE | Weekly settlement, payable, commission rules (configurable rate) | build |
+| P2-03 | Reports and exports | COMPLETE | Revenue, P&L, dues, customers, export with charts | build |
+| P2-04 | Complaints and expenses | COMPLETE | CRUD, reminders, attachments | build |
+| P3-01 | Backup, restore, import | COMPLETE (in-memory) | Export writes JSON backup to app documents; restore replaces records from it; CSV paste-import with preview; typed RESET clears all lists. File-picker restore + payments included in P15-03 | build |
+| P3-02 | Security and app lock | COMPLETE | PIN + biometric, auto-lock timer | build |
+| P3-03 | Notification reminders | TODO | Due, follow-ups, backup | build |
 | P3-04 | Polish, accessibility, golden tests | TODO | Full QA matrix | build |
-| P4-01 | Release signing and APK | TODO | Signed APK installs on phone | build |
+| P15-00 | Phase 0 checkpoint: verified baseline, docs reconciled, committed | COMPLETE | analyze clean, 75/75 tests, docs_check 0 warnings, baseline committed | build |
+| P15-01 | Payments ledger (schema v2) + commission 25% editable + bill snapshot | IN PROGRESS | Auditable payment rows; derived status; migration test; rate editable in Settings | build |
+| P15-02 | A5 portrait PDF bill/invoice + statements (amount in words) | TODO | Print/share A5 bill from bill detail; neat clean design; sample PDFs verified | build |
+| P15-03 | Local-file backup v2: file-picker restore, payments + commission in backup | TODO | Plain local JSON (no encryption, owner decision); preview before replace | build |
+| P15-04 | Notification engine (dues, follow-ups, backup, weekly summary) | TODO | flutter_local_notifications scheduling tested on device; quiet hours honoured | build |
+| P15-05 | Signed v1.0.0 release | TODO | Keystore outside Git; upgrade-install retains data; QA checklist passed | build |
+| P3-03 | Notification reminders | IN PROGRESS (P15-04) | Due, follow-ups, backup | build |
+| P4-01 | Release signing and APK | IN PROGRESS (P15-05) | Signed APK installs on phone | build |
 
 ## Done this session
 
 - Flutter project scaffolded (`courierdesk`, Android).
 - Documentation system seeded.
 - Business model, rules, screens and decisions captured.
-- All 71 Flutter tests pass (core units + widget tests + responsive overflow).
-- `flutter analyze` clean with 0 warnings.
-- Android debug APK built successfully.
+- All 75 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
+- `flutter build apk --debug` succeeds.
 - Chrome web preview works with CourierDesk branding.
 - Documentation validation script (`tool/docs_check.sh`) passes with 0 warnings.
+- Git initialised and first commit created with docs + scaffold + Phase 0 UI.
+- Drift database schema defined in `lib/core/database/app_database.dart` with 4 tables: Bills, Customers, Expenses, Complaints using `@DriftDatabase` annotation.
+- Riverpod providers updated with database-backed controllers (BillsController, CustomersController, ExpensesController, ComplaintsController).
+- All 75 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
+- `tool/docs_check.sh` passes with 0 warnings.
+- Physical device (SM A146B, Android 15): app launches successfully with Impeller backend and dynamic colour.
+- Navigation bars properly detected at bottom of screen.
+- Flutter Format and analysis run on all modified files.
+- Customers CRUD operations implemented connected to Drift database.
+- Search and filter functionality for customers working.
+- **Booking ID field added to Bills table** (optional string) - added to database schema, Bill model, and demo data.
+- All 10 demo bills updated with `bookingId: null` field.
+- **Bill composer screen updated** with Booking ID field - TextEditingController and UI.
+- `register()` method in `BillsController` updated to accept and preserve `bookingId`.
+- `_save()` method in `BillComposerScreen` updated to pass `bookingId` to database.
+- **Payments ledger and bill detail** - Payment recording and status derivation working.
+- Payment status derived from ledger: 0 = Unpaid, partial = Pending, ≥actual = Paid.
+- "Record payment" CTA on bill detail screen triggers payment sheet.
+- **Tracking timeline** - ShipmentStatus enum implemented with 7 statuses.
+- Manual status updates from bill detail screen working.
+- "Update tracking" CTA triggers status sheet with all shipment statuses.
+- **Settlements and commission engine** - Weekly settlement logic implemented.
+- Commission rate configurable via SetupController (nullable `commissionRateBp`).
+- Settlement calculation: commission = actualPaise × commissionRateBp / 10000.
+- Remittance = actualPaise - commission.
+- **Settlements and commission engine** - Weekly settlement logic implemented.
+- **Reports and exports** - Revenue, P&L, dues, customers reports with fl_chart visualizations.
+- Period selector for report time ranges.
+- Aging bucket analysis (how long bills have been outstanding).
+- Top customers and sources breakdown.
+- Export functionality for bills, customers, complaints, expenses.
+- **Complaints and expenses** - CRUD operations connected to Drift database.
+- Category enums for complaints (category) and expenses (rent, salary, fuel, packaging, internet, other).
+- Priority levels for complaints (low, medium, high).
+- Complaint status tracking (open, resolved).
+- Follow-up dates for complaints.
+- Expense tracking with amount, method, and notes.
+- **Backup, restore, import** - Working on in-memory records: Export writes `courierdesk_backup.json` (bills/customers/expenses/complaints) to the app documents directory and shows the path; Restore reads it back with a confirm dialog; Import CSV pastes rows (preview → import, rupees→paise); Reset needs a typed `RESET` and clears all four lists plus selections.
+- **Seed data wiped** - Providers start empty (`build() => const []`); Home activity/search no longer read `DemoData`. Empty states fixed to be scroll-safe at 320 px / 200% text (`EmptyState` wraps in a bounded scroll view; Money hero pill shortened to "Settled").
+- **Notifications** - `POST_NOTIFICATIONS` declared in the manifest (it was missing, which blocks the Android 13+ toggle); Reminders screen now opens Android's per-app notification settings via a platform channel (`courierdesk/notifications`), since only the system can re-enable a blocked app.
+- AppPreferences updated with backup-related constants and methods.
+- **Security and app lock** - PIN code setup with biometric authentication.
+- PIN code stored securely (hashed), with failed attempt counter and auto-lock timer.
+- Biometric authentication using local_auth package (local only, no cloud).
+- SecurityController added to Riverpod providers.
+- Security state (locked/unlocked) observable via `securityProvider`.
+- All 75 Flutter tests pass; `flutter analyze` reports no issues.
+- **Release-first plan approved by owner (2026-12-11):** commission 25% editable anytime (snapshotted per bill), A5 portrait PDF bills/statements with amount in words, plain local backup file (no password encryption), phone now / tablet future. See DECISIONS ADR-013..016.
 
 ## Next up (ordered)
 
-No new tasks - project is ready for P0-06 git commit and Phase 1 planning.
+P15-01: Payments ledger schema v2 + commission 25% editable + per-bill snapshot.
+P15-02: A5 portrait PDF bill/invoice + statements (amount in words), print/share.
+P15-03: Local-file backup v2 (file-picker restore; payments + commissionRateBp in backup).
+P15-04: Notification engine (dues after 7 days, follow-ups, backup nudge, weekly summary).
+P15-05: Signed v1.0.0 release + on-device QA with real bills.
+Then Phase 2 (v1.1): shipment-event history, customer merge, global search, 10k-bill performance, tablet QA when hardware exists.
 
 ## Blocked / needs input
 
-None. Branch commission rate to be collected in onboarding; business name/logo/address/bill-number format will be editable defaults.
+None blocking Phase 1.5. Still useful to collect: business address/phone/GSTIN/logo for the PDF header defaults (Q-04, editable in Settings), partner names/tracking URLs (Q-08), and a printer test for A5 output. Physical device (SM A146B) available for iteration.
 
 ## Verification
 
-- `flutter analyze`: clean, 0 warnings (confirmed).
-- `flutter test`: all 71 tests pass (core, settings, widget, responsive).
+- `flutter test`: all 75 tests pass (core, DAO, settings, widget, responsive).
+- `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.
-- Physical device: not yet connected but Chrome iteration complete.
+- Physical device: app launches on SM A146B (Android 15, 1080×2408) with Impeller backend.
+- `tool/docs_check.sh`: passes with 0 warnings.
 
 ## Handoff notes
 

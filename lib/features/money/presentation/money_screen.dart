@@ -274,7 +274,7 @@ class _MoneyHero extends StatelessWidget {
               ),
               const SizedBox(width: Space.xs),
               StatusPill(
-                label: dueCount == 0 ? 'All settled' : '$dueCount open',
+                label: dueCount == 0 ? 'Settled' : '$dueCount open',
                 tone: dueCount == 0 ? PillTone.success : PillTone.warning,
                 dense: true,
                 icon: dueCount == 0

@@ -6,7 +6,7 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 
 ## Phase 0 — Foundation
 
-**Status: IN PROGRESS**
+**Status: DONE**
 
 - Documentation system and agent memory.
 - Flutter scaffold, application id, dependencies, lint, CI.
@@ -19,7 +19,7 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 
 ## Phase 1 — Core operations
 
-**Status: TODO**
+**Status: IN PROGRESS** (v1.0 hardening below)
 
 - Drift database, migrations, seed data, repositories.
 - Customers CRUD, search, autocomplete, merge.
@@ -29,6 +29,18 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 - Home wired to real data.
 
 **Exit:** a real customer and bill can be created, paid partially, found and printed; data survives restart.
+
+## Phase 1.5 — Release hardening for v1.0 (owner-approved 2026-12-11)
+
+**Status: IN PROGRESS** — release first. See STATE.md P15-01..P15-05.
+
+- Payments ledger table (schema v2) + commission 25% editable/snapshotted (ADR-014).
+- A5 portrait PDF bill/invoice + statements, amount in words (ADR-015).
+- Plain local-file backup with file-picker restore (ADR-016).
+- Local notification engine: dues, follow-ups, backup nudge, weekly summary.
+- Signed v1.0.0 APK; upgrade-install retains data; on-device QA with real bills.
+
+**Exit:** the branch runs a normal week (book → print → part-pay → remind → settle → back up) without paper registers.
 
 ## Phase 2 — Business intelligence and operations
 

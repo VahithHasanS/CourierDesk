@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
-import '../../../core/demo/demo_data.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
@@ -117,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
                         actionLabel: 'Bills',
                         onAction: () => context.go('/bills'),
                       ),
-                      _ActivityList(items: DemoData.activities()),
+                      _ActivityList(items: const []),
                     ],
                   ),
                 ),
@@ -988,6 +987,16 @@ class _ActivityList extends StatelessWidget {
       ),
       child: Column(
         children: [
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.md),
+              child: Text(
+                'No activity yet',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           for (var index = 0; index < items.length; index++) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.xs + 2),
@@ -1116,13 +1125,16 @@ class _DemoSearchDelegate extends SearchDelegate<void> {
     if (term.isEmpty) {
       return const Center(child: Text('Type a name, phone, bill or AWB'));
     }
-    final bills = DemoData.bills().where((bill) {
-      return bill.fromName.toLowerCase().contains(term) ||
-          bill.toName.toLowerCase().contains(term) ||
-          bill.billNo.toLowerCase().contains(term) ||
-          (bill.awb ?? '').toLowerCase().contains(term) ||
-          bill.fromPhone.replaceAll(' ', '').contains(term);
-    }).toList();
+    final bills = ProviderScope.containerOf(context)
+        .read(billsProvider)
+        .where((bill) {
+          return bill.fromName.toLowerCase().contains(term) ||
+              bill.toName.toLowerCase().contains(term) ||
+              bill.billNo.toLowerCase().contains(term) ||
+              (bill.awb ?? '').toLowerCase().contains(term) ||
+              bill.fromPhone.replaceAll(' ', '').contains(term);
+        })
+        .toList();
     if (bills.isEmpty) {
       return const Center(child: Text('Nothing found'));
     }

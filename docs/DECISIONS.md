@@ -123,3 +123,43 @@ Architecture Decision Records. New decisions are appended, never rewritten. Form
 **Decision:** Keep domain/data layers platform-agnostic; put haptics, notifications, biometrics, sharing and file pickers behind interfaces; use responsive layouts.
 
 **Consequences:** Slightly more upfront abstraction. Desktop later is packaging and platform services, not a rewrite.
+
+## ADR-013 — Release first: finish v1.0 before future features
+
+**Date:** 2026-12-11 · **Status:** Accepted (owner-approved)
+
+**Context:** Core screens exist, but the payments ledger table, printable bill, real backup restore and notification scheduling are missing. The owner chose a daily-usable v1.0 over more features.
+
+**Decision:** Phase 1.5 sequence — payments ledger (schema v2) + commission snapshot → A5 PDF documents → local-file backup v2 → notification engine → signed v1.0.0 release and on-device trial. Future items (sync, OCR, courier APIs, Play Store) wait until v1.0 has run daily for 4–8 weeks.
+
+**Consequences:** Money auditability and printing land before polish. Tablet-specific QA is deferred (ADR-016).
+
+## ADR-014 — Commission is 25%, editable, snapshotted per bill
+
+**Date:** 2026-12-11 · **Status:** Accepted (supersedes the "rate unknown" part of ADR-006)
+
+**Context:** The owner confirmed the branch commission is 25% of the actual amount and wants it editable in Settings at any time.
+
+**Decision:** Default rate 2500 basis points stored in settings (never hard-coded in calculations). Every bill snapshots the rate in force at booking; settlements and reports use the snapshot. Changing the setting affects future bills only. Flat percentage on actual until the owner says it varies by partner/source (Q-02).
+
+**Consequences:** Accurate money from day one, honest history. Settings UI must explain "applies to new bills".
+
+## ADR-015 — A5 portrait printed documents with amount in words
+
+**Date:** 2026-12-11 · **Status:** Accepted
+
+**Context:** The branch has a normal printer (no thermal printer). Bills and statements are paper documents customers keep.
+
+**Decision:** Bills/invoices and statements are generated as A5 portrait PDFs (148×210 mm), neat/clean, printer-friendly, amount in words in Indian numbering. Print via system print sheet; share the PDF file.
+
+**Consequences:** One design system for documents; business profile fields (name/address/phone) appear in headers from Settings data.
+
+## ADR-016 — Backup is a plain local file; phone now, tablet later
+
+**Date:** 2026-12-11 · **Status:** Accepted (supersedes "encrypted export" in ADR-001 and Q-12 default)
+
+**Context:** The owner does not want password encryption and will keep the backup as a local file. The app will run on a phone first; a tablet may be used at the counter in future.
+
+**Decision:** Export/restore use plain JSON files chosen by the user (file picker), previewed before replace, with a plain-language warning that the file contains business data. v1.0 targets the phone; tablet layouts remain responsive-tested, with dedicated tablet QA when hardware exists.
+
+**Consequences:** Simpler backup UX, no password-loss risk. File must be stored safely by the user; Drive/cloud copies are a future opt-in.

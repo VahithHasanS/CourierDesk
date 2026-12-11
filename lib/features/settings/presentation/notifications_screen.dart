@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/utils/haptics.dart';
@@ -6,8 +7,10 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 
-/// Reminder preferences. Scheduling itself lands with the database in Phase 3,
-/// so every toggle is honest about that instead of pretending to work.
+/// Reminder preferences. Toggles are remembered on this device; actual
+/// scheduling lands with the reminder engine in Phase 3. Android controls
+/// whether notifications are allowed at all — the button below opens the
+/// system settings page for this app.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -60,14 +63,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Preferences first, scheduling in Phase 3',
+                                  'Notifications disabled',
                                   style: theme.textTheme.titleSmall,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Your choices are remembered. Android '
-                                  'notifications switch on once the reminder '
-                                  'engine is built, and nothing is sent '
+                                  'Android has notifications for CourierDesk '
+                                  'turned off. Turn them on in system settings '
+                                  'using the button below. The toggles here '
+                                  'remember your choices for when the reminder '
+                                  'engine arrives in Phase 3 — nothing is sent '
                                   'anywhere.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -175,8 +180,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 ),
                               ),
                               const StatusPill(
-                                label: 'Phase 3',
-                                tone: PillTone.neutral,
+                                label: 'Off',
+                                tone: PillTone.warning,
                                 dense: true,
                                 icon: Icons.lock_clock_outlined,
                               ),
@@ -194,14 +199,43 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                           const SizedBox(height: Space.md),
                           OutlinedButton.icon(
+                            onPressed: () async {
+                              Haptics.tap();
+                              try {
+                                await const MethodChannel(
+                                  'courierdesk/notifications',
+                                ).invokeMethod<void>(
+                                  'openNotificationSettings',
+                                );
+                              } on PlatformException {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Open Settings > Apps > CourierDesk > '
+                                      'Notifications and turn them on.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            icon: const Icon(Icons.settings_outlined, size: 18),
+                            label: const Text(
+                              'Open Android notification settings',
+                            ),
+                          ),
+                          const SizedBox(height: Space.sm),
+                          OutlinedButton.icon(
                             onPressed: () {
                               Haptics.tap();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(
                                     'Reminder preferences saved for this '
-                                    'session. Persistence and scheduling '
-                                    'arrive with Phase 3.',
+                                    'device. Scheduling arrives with Phase 3.',
                                   ),
                                 ),
                               );
