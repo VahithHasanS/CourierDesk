@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
+import '../../../core/documents/bill_pdf.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
@@ -31,6 +33,88 @@ class MoneyScreen extends ConsumerStatefulWidget {
 
 class _MoneyScreenState extends ConsumerState<MoneyScreen> {
   var _view = MoneyView.dues;
+
+  Future<void> _printDuesStatement(
+    List<Bill> dueBills,
+    int dueTotal,
+    String businessName,
+  ) async {
+    Haptics.tap();
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) => BillPdf.buildStatement(
+          title: 'Customer Dues Statement',
+          periodLabel: Dates.date(DateTime.now()),
+          businessName: businessName,
+          headers: const ['Date', 'Bill No', 'Customer', 'Balance due'],
+          rows: [
+            for (final bill in dueBills)
+              [
+                Dates.date(bill.bookingDate),
+                bill.billNo,
+                bill.fromName,
+                BillPdf.rupees(bill.duePaise),
+              ],
+          ],
+          totalLabel: 'Total due',
+          totalText: BillPdf.rupees(dueTotal),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open printing.')));
+    }
+  }
+
+  Future<void> _printSettlementStatement(BusinessSetup setup) async {
+    Haptics.tap();
+    final all = ref.read(billsProvider);
+    final start = Insights.startOfWeek(DateTime.now());
+    final weekBills =
+        all
+            .where(
+              (b) =>
+                  !b.bookingDate.isBefore(start) &&
+                  b.bookingDate.isBefore(start.add(const Duration(days: 7))),
+            )
+            .toList()
+          ..sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
+    int payableOf(Bill b) {
+      final rate = b.commissionRateBp ?? setup.commissionRateBp ?? 0;
+      return b.actualPaise - Money.commissionPaise(b.actualPaise, rate);
+    }
+
+    final totalPayable = weekBills.fold<int>(0, (s, b) => s + payableOf(b));
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) => BillPdf.buildStatement(
+          title: 'Weekly Settlement Statement',
+          periodLabel:
+              '${Dates.date(start)} - ${Dates.date(start.add(const Duration(days: 6)))}',
+          businessName: setup.businessName,
+          headers: const ['Bill No', 'Booked by', 'Actual', 'Courier payable'],
+          rows: [
+            for (final b in weekBills)
+              [
+                b.billNo,
+                b.fromName,
+                BillPdf.rupees(b.actualPaise),
+                BillPdf.rupees(payableOf(b)),
+              ],
+          ],
+          totalLabel: 'Total courier payable',
+          totalText: BillPdf.rupees(totalPayable),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open printing.')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +204,36 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                 dueBills.first,
                               ),
                         onSetup: () => context.push('/more/business'),
+                      ),
+                      const SizedBox(height: Space.sm),
+                      Wrap(
+                        spacing: Space.xs,
+                        runSpacing: Space.xs,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _printDuesStatement(
+                              dueBills,
+                              dueTotal,
+                              setup.businessName,
+                            ),
+                            icon: const Icon(Icons.print_rounded, size: 18),
+                            label: const Text('Print dues statement'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _printSettlementStatement(setup),
+                            icon: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Print weekly settlement'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: Space.lg),
                       AppSegmented<MoneyView>(

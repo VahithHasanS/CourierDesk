@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/documents/bill_pdf.dart';
+import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -38,8 +41,8 @@ class BillDetailScreen extends ConsumerWidget {
         title: Text(bill.billNo),
         actions: [
           IconButton(
-            tooltip: 'Share invoice',
-            onPressed: () => _shareInvoice(context),
+            tooltip: 'Share bill PDF',
+            onPressed: () => _shareBillPdf(context, ref, bill),
             icon: const Icon(Icons.ios_share_rounded, size: 20),
           ),
           const SizedBox(width: Space.xxs),
@@ -49,12 +52,25 @@ class BillDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _shareInvoice(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Invoice PDF arrives with the database in Phase 1.'),
-      ),
-    );
+  Future<void> _shareBillPdf(
+    BuildContext context,
+    WidgetRef ref,
+    Bill bill,
+  ) async {
+    Haptics.tap();
+    try {
+      final bytes = await BillPdf.buildBill(
+        bill: bill,
+        businessName: ref.read(setupControllerProvider).businessName,
+        payments: ref.read(paymentsForBillProvider(bill.id)),
+      );
+      await Printing.sharePdf(bytes: bytes, filename: '${bill.billNo}.pdf');
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share the bill PDF.')),
+      );
+    }
   }
 }
 
@@ -63,6 +79,41 @@ class BillDetailView extends ConsumerWidget {
   const BillDetailView({super.key, required this.bill});
 
   final Bill bill;
+
+  Future<void> _printBill(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) => BillPdf.buildBill(
+          bill: bill,
+          businessName: ref.read(setupControllerProvider).businessName,
+          payments: ref.read(paymentsForBillProvider(bill.id)),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open printing.')));
+    }
+  }
+
+  Future<void> _shareBill(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    try {
+      final bytes = await BillPdf.buildBill(
+        bill: bill,
+        businessName: ref.read(setupControllerProvider).businessName,
+        payments: ref.read(paymentsForBillProvider(bill.id)),
+      );
+      await Printing.sharePdf(bytes: bytes, filename: '${bill.billNo}.pdf');
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share the bill PDF.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -137,6 +188,32 @@ class BillDetailView extends ConsumerWidget {
                             },
                             icon: const Icon(Icons.copy_rounded, size: 17),
                             label: const Text('Duplicate'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _printBill(context, ref),
+                            icon: const Icon(Icons.print_rounded, size: 18),
+                            label: const Text('Print bill'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _shareBill(context, ref),
+                            icon: const Icon(Icons.ios_share_rounded, size: 18),
+                            label: const Text('Share PDF'),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 50),
                             ),

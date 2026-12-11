@@ -1,0 +1,418 @@
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart' as pdf;
+import 'package:pdf/widgets.dart' as pw;
+
+import '../demo/models.dart';
+import '../utils/money.dart';
+
+/// Printed documents (ADR-015): A5 portrait bills and statements for a
+/// normal office printer. Amounts use "Rs." because the PDF built-in fonts
+/// are Latin-1; layout is black/grey so it prints cleanly in monochrome.
+abstract final class BillPdf {
+  static final _dateFormat = DateFormat('dd MMM yyyy');
+  static final _dateTimeFormat = DateFormat('dd MMM yyyy, hh:mm a');
+
+  static const _a5 = pdf.PdfPageFormat.a5;
+  static final _marginFormat = _a5.copyWith(
+    marginTop: 34,
+    marginBottom: 34,
+    marginLeft: 34,
+    marginRight: 34,
+  );
+
+  static final _regular = pw.Font.helvetica();
+  static final _bold = pw.Font.helveticaBold();
+  static final _italic = pw.Font.helveticaOblique();
+
+  static pw.TextStyle _style(
+    double size, {
+    pw.Font? font,
+    pdf.PdfColor? color,
+  }) => pw.TextStyle(font: font ?? _regular, fontSize: size, color: color);
+
+  /// `Rs. 1,850` (whole) or `Rs. 1,850.50` when paise are nonzero.
+  static String rupees(int paise) {
+    final text = Money.format(paise, decimals: paise % 100 != 0);
+    return 'Rs. ${text.replaceAll('₹', '').trim()}';
+  }
+
+  static pw.Widget _header(String businessName, String branchLine) {
+    return pw.Column(
+      children: [
+        pw.Text(
+          businessName.toUpperCase(),
+          style: _style(19, font: _bold),
+          textAlign: pw.TextAlign.center,
+        ),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          branchLine,
+          style: _style(9.5, color: pdf.PdfColors.grey700),
+          textAlign: pw.TextAlign.center,
+        ),
+        pw.SizedBox(height: 7),
+        pw.Container(height: 2, color: pdf.PdfColors.black),
+        pw.SizedBox(height: 2),
+        pw.Container(height: 0.7, color: pdf.PdfColors.black),
+      ],
+    );
+  }
+
+  static pw.Widget _partyBox(String title, List<String> lines) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: pdf.PdfColors.grey500, width: 0.7),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            title,
+            style: _style(8, font: _bold, color: pdf.PdfColors.grey700),
+          ),
+          pw.SizedBox(height: 3),
+          for (var i = 0; i < lines.length; i++)
+            pw.Text(
+              lines[i],
+              style: _style(i == 0 ? 11 : 9.5, font: i == 0 ? _bold : _regular),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _weightText(int? grams) {
+    if (grams == null) return '-';
+    final kg = grams / 1000;
+    return '${kg.toStringAsFixed(kg == kg.roundToDouble() ? 0 : 2)} kg';
+  }
+
+  static String _statusText(Bill bill) => switch (bill.paymentStatus) {
+    PaymentStatus.paid => 'PAID',
+    PaymentStatus.pending => 'PARTLY PAID',
+    PaymentStatus.unpaid => 'UNPAID',
+  };
+
+  /// One-page A5 bill/invoice for [bill], with its payment ledger history.
+  static Future<Uint8List> buildBill({
+    required Bill bill,
+    required String businessName,
+    String branchLine = 'Courier Service, Namakkal',
+    List<BillPayment> payments = const [],
+  }) async {
+    final doc = pw.Document(title: 'Bill ${bill.billNo}', author: businessName);
+    final balanceLabel = bill.duePaise > 0
+        ? 'Balance due'
+        : bill.excessPaise > 0
+        ? 'Excess received'
+        : 'Settled';
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: _marginFormat,
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            _header(businessName, branchLine),
+            pw.SizedBox(height: 10),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  'Bill No: ${bill.billNo}',
+                  style: _style(12, font: _bold),
+                ),
+                pw.Text(
+                  _dateFormat.format(bill.bookingDate),
+                  style: _style(11, font: _bold),
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 8),
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: _partyBox('FROM (BOOKED BY)', [
+                    bill.fromName,
+                    bill.fromCity,
+                    if (bill.fromPhone.isNotEmpty) bill.fromPhone,
+                  ]),
+                ),
+                pw.SizedBox(width: 10),
+                pw.Expanded(
+                  child: _partyBox('TO (DELIVER TO)', [
+                    bill.toName,
+                    bill.toCity,
+                    if (bill.toPhone.isNotEmpty) bill.toPhone,
+                  ]),
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 10),
+            pw.TableHelper.fromTextArray(
+              headers: const [
+                'AWB',
+                'Source',
+                'Account',
+                'Pay method',
+                'Weight',
+                'Tracking',
+              ],
+              data: [
+                [
+                  bill.awb ?? '-',
+                  bill.source,
+                  bill.account,
+                  bill.paymentMethod,
+                  _weightText(bill.weightGrams),
+                  bill.trackingStatus.label,
+                ],
+              ],
+              headerStyle: _style(8.5, font: _bold),
+              cellStyle: _style(9),
+              headerDecoration: const pw.BoxDecoration(
+                color: pdf.PdfColors.grey300,
+              ),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerLeft,
+                3: pw.Alignment.centerLeft,
+                4: pw.Alignment.centerRight,
+                5: pw.Alignment.centerLeft,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
+            pw.SizedBox(height: 12),
+            pw.TableHelper.fromTextArray(
+              data: [
+                ['Parcel charges (Actual)', rupees(bill.actualPaise)],
+                ['Paid', rupees(bill.paidPaise)],
+              ],
+              cellStyle: _style(10.5),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerRight,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 5,
+              ),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: pdf.PdfColors.grey500, width: 0.7),
+                color: pdf.PdfColors.grey200,
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(balanceLabel, style: _style(11, font: _bold)),
+                  pw.Text(
+                    rupees(
+                      balanceLabel == 'Balance due'
+                          ? bill.duePaise
+                          : bill.excessPaise,
+                    ),
+                    style: _style(11, font: _bold),
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Text(
+                    'Amount in words: ${Money.amountInWords(bill.actualPaise)}',
+                    style: _style(9.5, font: _italic),
+                  ),
+                ),
+                pw.SizedBox(width: 12),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(
+                      color: pdf.PdfColors.black,
+                      width: 1.4,
+                    ),
+                  ),
+                  child: pw.Text(
+                    _statusText(bill),
+                    style: _style(11, font: _bold),
+                  ),
+                ),
+              ],
+            ),
+            if (payments.isNotEmpty) ...[
+              pw.SizedBox(height: 12),
+              pw.Text('Payments received', style: _style(10, font: _bold)),
+              pw.SizedBox(height: 4),
+              pw.TableHelper.fromTextArray(
+                headers: const ['Date', 'Method', 'Amount'],
+                data: [
+                  for (final p in payments)
+                    [
+                      _dateTimeFormat.format(p.paidAt),
+                      p.method,
+                      rupees(p.amountPaise),
+                    ],
+                ],
+                headerStyle: _style(8.5, font: _bold),
+                cellStyle: _style(9),
+                headerDecoration: const pw.BoxDecoration(
+                  color: pdf.PdfColors.grey300,
+                ),
+                cellAlignments: {
+                  0: pw.Alignment.centerLeft,
+                  1: pw.Alignment.centerLeft,
+                  2: pw.Alignment.centerRight,
+                },
+                border: pw.TableBorder.all(
+                  color: pdf.PdfColors.grey500,
+                  width: 0.7,
+                ),
+              ),
+            ],
+            if (bill.remarks.isNotEmpty) ...[
+              pw.SizedBox(height: 10),
+              pw.Text(
+                'Remarks: ${bill.remarks}',
+                style: _style(9.5, font: _italic),
+              ),
+            ],
+            pw.Spacer(),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Container(
+                      width: 130,
+                      decoration: const pw.BoxDecoration(
+                        border: pw.Border(top: pw.BorderSide(width: 0.7)),
+                      ),
+                      child: pw.SizedBox(height: 4),
+                    ),
+                    pw.SizedBox(height: 3),
+                    pw.Text('For $businessName', style: _style(9)),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Container(
+                      width: 130,
+                      decoration: const pw.BoxDecoration(
+                        border: pw.Border(top: pw.BorderSide(width: 0.7)),
+                      ),
+                      child: pw.SizedBox(height: 4),
+                    ),
+                    pw.SizedBox(height: 3),
+                    pw.Text('Receiver signature', style: _style(9)),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 10),
+            pw.Text(
+              'Please quote the Bill No. / AWB for enquiries. '
+              'Goods booked at owner\'s risk unless otherwise agreed.',
+              style: _style(8, font: _italic, color: pdf.PdfColors.grey700),
+              textAlign: pw.TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+    return doc.save();
+  }
+
+  /// Multi-page A5 statement (dues, weekly settlement, monthly summary).
+  /// [rows] are pre-formatted strings; the last column is right-aligned.
+  static Future<Uint8List> buildStatement({
+    required String title,
+    required String periodLabel,
+    required String businessName,
+    String branchLine = 'Courier Service, Namakkal',
+    required List<String> headers,
+    required List<List<String>> rows,
+    required String totalLabel,
+    required String totalText,
+  }) async {
+    final doc = pw.Document(title: title, author: businessName);
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: _marginFormat,
+        header: (context) => pw.Column(
+          children: [
+            _header(businessName, branchLine),
+            pw.SizedBox(height: 8),
+            pw.Text(title, style: _style(14, font: _bold)),
+            pw.SizedBox(height: 2),
+            pw.Text(
+              periodLabel,
+              style: _style(9.5, color: pdf.PdfColors.grey700),
+            ),
+            pw.SizedBox(height: 8),
+          ],
+        ),
+        footer: (context) => pw.Text(
+          'Page ${context.pageNumber} of ${context.pagesCount}',
+          style: _style(8, color: pdf.PdfColors.grey700),
+          textAlign: pw.TextAlign.center,
+        ),
+        build: (context) => [
+          if (rows.isEmpty)
+            pw.Text('No records for this period.', style: _style(10))
+          else
+            pw.TableHelper.fromTextArray(
+              headers: headers,
+              data: rows,
+              headerStyle: _style(8.5, font: _bold),
+              cellStyle: _style(9.5),
+              headerDecoration: const pw.BoxDecoration(
+                color: pdf.PdfColors.grey300,
+              ),
+              cellAlignments: {
+                for (var i = 0; i < headers.length; i++)
+                  i: i == headers.length - 1
+                      ? pw.Alignment.centerRight
+                      : pw.Alignment.centerLeft,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
+          pw.SizedBox(height: 12),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(totalLabel, style: _style(11.5, font: _bold)),
+              pw.Text(totalText, style: _style(12, font: _bold)),
+            ],
+          ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
+}

@@ -60,4 +60,29 @@ void main() {
       expect(Money.commissionPaise(10000, 0), 0);
     });
   });
+
+  group('Amount in words (Indian numbering)', () {
+    test('whole rupees', () {
+      expect(Money.amountInWords(0), 'Rupees Zero Only');
+      expect(Money.amountInWords(100), 'Rupees One Only');
+      expect(
+        Money.amountInWords(185000),
+        'Rupees One Thousand Eight Hundred Fifty Only',
+      );
+      expect(Money.amountInWords(10000000), 'Rupees One Lakh Only');
+      expect(
+        Money.amountInWords(12345678900),
+        'Rupees Twelve Crore Thirty Four Lakh Fifty Six Thousand '
+        'Seven Hundred Eighty Nine Only',
+      );
+    });
+
+    test('paise remainder is spelled before Only', () {
+      expect(
+        Money.amountInWords(185050),
+        'Rupees One Thousand Eight Hundred Fifty and Fifty Paise Only',
+      );
+      expect(Money.amountInWords(99), 'Rupees Zero and Ninety Nine Paise Only');
+    });
+  });
 }

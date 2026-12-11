@@ -60,6 +60,77 @@ abstract final class Money {
     return rupees * paisePerRupee + paise;
   }
 
+  /// Indian-system words for an amount in paise, for printed bills.
+  /// e.g. 185000 -> "Rupees One Thousand Eight Hundred Fifty Only";
+  /// 185050 adds "and Fifty Paise" before "Only".
+  static String amountInWords(int paise) {
+    if (paise == 0) return 'Rupees Zero Only';
+    final sign = paise < 0 ? 'Minus ' : '';
+    final absolute = paise.abs();
+    final rupees = absolute ~/ paisePerRupee;
+    final remainder = absolute % paisePerRupee;
+    final buffer = StringBuffer('${sign}Rupees ${_indianWords(rupees)}');
+    if (remainder > 0) buffer.write(' and ${_indianWords(remainder)} Paise');
+    buffer.write(' Only');
+    return buffer.toString();
+  }
+
+  static String _indianWords(int number) {
+    const ones = [
+      'Zero',
+      'One',
+      'Two',
+      'Three',
+      'Four',
+      'Five',
+      'Six',
+      'Seven',
+      'Eight',
+      'Nine',
+      'Ten',
+      'Eleven',
+      'Twelve',
+      'Thirteen',
+      'Fourteen',
+      'Fifteen',
+      'Sixteen',
+      'Seventeen',
+      'Eighteen',
+      'Nineteen',
+    ];
+    const tens = [
+      '',
+      '',
+      'Twenty',
+      'Thirty',
+      'Forty',
+      'Fifty',
+      'Sixty',
+      'Seventy',
+      'Eighty',
+      'Ninety',
+    ];
+    String below100(int n) => n < 20
+        ? ones[n]
+        : '${tens[n ~/ 10]}${n % 10 == 0 ? '' : ' ${ones[n % 10]}'}';
+    String below1000(int n) {
+      if (n < 100) return below100(n);
+      return '${ones[n ~/ 100]} Hundred${n % 100 == 0 ? '' : ' ${below100(n % 100)}'}';
+    }
+
+    if (number == 0) return 'Zero';
+    final parts = <String>[];
+    final crore = number ~/ 10000000;
+    final lakh = (number % 10000000) ~/ 100000;
+    final thousand = (number % 100000) ~/ 1000;
+    final rest = number % 1000;
+    if (crore > 0) parts.add('${below1000(crore)} Crore');
+    if (lakh > 0) parts.add('${below100(lakh)} Lakh');
+    if (thousand > 0) parts.add('${below100(thousand)} Thousand');
+    if (rest > 0) parts.add(below1000(rest));
+    return parts.join(' ');
+  }
+
   /// Converts a percentage to basis points. 20% -> 2000.
   static int percentToBasisPoints(double percent) => (percent * 100).round();
 
