@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to CourierDesk are recorded here. Format follows Keep a Changelog, and the project uses semantic versioning.
+
+## [Unreleased]
+
+### Added
+
+- Project documentation system: agent contract, memory, requirements, UX, architecture, data model, business rules, testing, release, roadmap, decisions, questions and glossary.
+- Flutter Android project scaffold (`courierdesk`, application id `com.courierdesk.pc4`).
+- Documentation sync contract, OpenCode agents and `/resume`, `/sync-docs` commands.
+- Documentation validation script.
+- Phase 0 UI screens: Home, Bills, Customers, Money, Reports, Complaints, More hub, Appearance, Business profile, Reminders, Backup/data, About, Onboarding (3 pages).
+- Adaptive shell: bottom navigation + centred FAB on phone (<600 dp), navigation rail on tablet (≥600 dp) with five destinations.
+- Dynamic colour seed support in `ColorScheme.fromSeed` to avoid `material_ui` vs Flutter `ColorScheme` type clash.
+- `FittedBox` + `FittedBox.scaleDown` throughout list tiles to prevent overflow at 320 px width and 200% text scale.
+- Web support with release build and branding.
+
+### Changed
+
+- Navigation: 5 primary branches on phone (Home, Bills, Customers, Money, More) replacing 8 rail destinations.
+- Tablet rail: 5 destinations (Home, Bills, Customers, Money, More) with list/detail two-pane above 1024 dp.
+- Theme controller: text scale clamped 0.85–1.4 at settings level, capped at 2.0 in app builder.
+- `AppPaletteColors`: removed `onSurfaceVariant` usage; use `theme.colorScheme.onSurfaceVariant` instead.
+- Bill composer: live balance display, duplicate warning, improved save sheet.
+- Money screen: FittedBox scale-down for due/paid amounts; tabular MoneyText in metric tiles.
+- Reports screen: FittedBox scale-down for percentage/value rows; aging buckets; top customers.
+- StatusPill: `FittedBox` + `TextOverflow.ellipsis` on labels.
+- Home KPI cards: `FittedBox` + `scaleDown` for money values; `Flexible` on labels.
+
+### Fixed
+
+- `flutter analyze`: all findings resolved — dynamic seed type clash, `expandedRail`→`extendedRail`, unused imports, `colors.onSurfaceVariant`→`theme.colorScheme.onSurfaceVariant`, dead `_call` AppBar action, validator brace issues.
+- `flutter test`: all 71 tests pass (previously default counter test only).
+- `flutter build apk --debug`: succeeds; web release also builds.
+- Fixed `RenderFlex` overflows across dashboard, bills, money, reports, appearance, data, complaints screens at 320×568 at 2.0 text scale.
+- Theme persistence via `SharedPreferences` now works reliably with proper mock setup.
+- `SetupController.commissionRateBp` properly nullable; never invents a rate.
+- `AppPreferences.commissionRateBp` read/write with remove-on-null support.
+- `buildAppTheme` accepts `Color? dynamicSeed` parameter for dynamic colour.
+- `LayoutBuilder` used for breakpoint-based navigation; `MediaQuery.sizeOf` for width checks.
+- `AppSegmented` scrolls horizontally instead of overflowing at large text scales.
+- `CupertinoIcons` and `MaterialIcons` tree-shaken successfully in web build.
+- `dynamic_color` full-app tests safe; `DynamicColorBuilder` swallows `PlatformException`/null palette.
+- Home/KPI cards use `FittedBox`/`scaleDown` to clamp money text width.
+- Eliminated fixed-height forms; every page scrollable when content exceeds viewport.
+- Text scale 2.0 + 320 px width: all screens pass overflow checks.
+- Tablet (1024×1366 at 1.3 text scale): all screens pass overflow checks.
+- Compact density keeps 320 px width clean.
+- Consistent `TextOverflow.ellipsis` on all truncated labels.
+- Android debug APK built and installable.
+- Web release build with manifest and favicon.

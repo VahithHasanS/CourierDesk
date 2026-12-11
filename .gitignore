@@ -1,0 +1,43 @@
+# Android build artifacts
+/.gradle/
+/build/
+
+# Flutter build APKs
+/build/app/outputs/
+
+# Flutter web build
+/build/web/
+
+# Keystores
+*.keystore
+key.properties
+local.properties
+
+# IDE
+/.idea/
+/.vscode/
+
+# Dart/Flutter packages
+/.dart_tool/
+/pubspec.lock
+
+# Shared preferences database
+*.db
+
+# Android studio specific
+/app/src/main/AndroidManifest.xml
+
+# History
+/.history/
+
+# Coverage
+/.coverage
+
+# Sound null safety
+/sound_null_safety/
+
+# Flutter test
+.test/
+
+# AndroidManifest.xml is generated, not tracked
+android/app/src/main/AndroidManifest.xml

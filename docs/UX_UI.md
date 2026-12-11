@@ -1,0 +1,183 @@
+# UX, UI and Design System
+
+Last updated: 2026-12-11 14:06 IST
+
+## Design intent
+
+A premium Indian fintech/operations tool: calm, confident, fast. Dense information with generous breathing room. Rounded surfaces, subtle depth, a gradient hero card, tabular numerals for money, and motion that explains rather than decorates.
+
+Not a template. Not a dashboard of random cards. Every screen answers one question and offers one obvious next action.
+
+## Responsive model
+
+| Breakpoint | Width | Layout |
+|---|---|---|
+| Compact | < 600 dp | Bottom navigation, centred FAB, single column, sheets for actions |
+| Medium | 600–1024 dp | Navigation rail, wider cards, two-column forms where safe |
+| Expanded | > 1024 dp | Navigation rail + list/detail two-pane, max content width 1200 dp |
+| Landscape phone | height < 500 dp | Scrollable content, compact app bars, no fixed-height assumptions |
+
+Rules:
+
+- Use `LayoutBuilder`, `MediaQuery.sizeOf`, `SafeArea` and `Flexible`/`Expanded`.
+- Never set a fixed height on a form or a text-containing row.
+- Every page is scrollable when content can exceed the viewport.
+- Test at 320×568, 360×640, 390×844, 412×915, 600×960, 800×1280, 1024×1366 and 1280×800.
+- Test text scale 1.0, 1.3 and 2.0.
+- Tablet lists use a master–detail pane; the detail pane shows a designed placeholder when nothing is selected.
+
+## Navigation
+
+Phone bottom tabs:
+
+1. **Home** — dashboard and attention items.
+2. **Bills** — segmented Bookings / Shipments; search and filters.
+3. **Customers** — list, dues, history.
+4. **Money** — Dues, Payments, Cash book, Expenses.
+5. **More** — Complaints, Reports, Settings, business profile, data, help.
+
+Centre FAB: **New Bill**. Long-press or expand shows New Customer, Record Payment, Update Tracking.
+
+Tablet rail destinations: Home, Bills, Customers, Shipments, Money, Reports, Complaints, Settings. Bills and Customers open a list/detail split.
+
+## Screen catalogue
+
+| Screen | Purpose | Signature interaction |
+|---|---|---|
+| Splash | Brand moment and routing | Animated mark, no artificial delay |
+| Onboarding | Explain value, collect business, commission, theme, optional demo/lock | Page transitions, live theme preview |
+| App lock | Protect data | PIN pad + biometric, auto-lock |
+| Home | Today's truth and next actions | Animated counters, attention carousel, quick actions |
+| Bills | Find and act on bookings | Segmented control, filter sheet, swipe actions, bulk select |
+| Bill composer | Fast, accurate entry | Customer autocomplete, live balance, sticky save, draft autosave |
+| Bill detail | Understand and act on one bill | Route connector, payment timeline, tracking timeline, share |
+| Invoice | Branded document | A4/thermal toggle, share/print |
+| Customers | Manage relationships | Search, dues badges, merge, call/WhatsApp |
+| Customer detail | Full history | Tabs: Overview, Bills, Payments, Complaints, Notes |
+| Shipments | Move parcels through statuses | List/board toggle, aging badges, update sheet |
+| Money → Dues | Collect outstanding money | Aging buckets, prefilled payment sheet, reminder |
+| Money → Payments | Audit collections | Filters, receipt detail, share |
+| Money → Cash book | Daily cash truth | Method split, opening/closing |
+| Money → Expenses | Track costs | Categories, recurring, receipt photo |
+| Reports | Business intelligence | Period selector, compare, chart cards, export |
+| Complaints | Resolve issues | Priority, SLA, follow-ups, board/list |
+| Search | Find anything | Grouped results, recent searches |
+| Notifications | Reminders and summary | Grouped by type, mark read |
+| Settings | Control the app | Grouped sections, search |
+| Appearance | Make it yours | Live preview, palette swatches, text scale |
+| Backup & import | Protect and migrate | Dry-run, validation report, restore preview |
+
+## Key flows
+
+### New bill (target: under 60 seconds for a repeat customer)
+
+1. FAB → composer focused on From customer.
+2. Type 2–3 letters → customer suggestions with avatar, phone, city, account chip.
+3. Select → From fields and booking account fill.
+4. To customer and city; city is required.
+5. Amount → live balance card appears.
+6. Optional: paid amount, method, weight, remarks.
+7. Save → success sheet with Share, Print, Add another.
+
+Defaults: booking date today, submitted automatic, account CASH, method Wallet, From city NAMAKKAL, From pin 637001 under the documented rule.
+
+### Collect a payment
+
+Home attention → overdue bill → payment sheet with balance prefilled → method/date → save → status updates → receipt available.
+
+### Update tracking
+
+Shipments → search AWB → update sheet → status chips → location/note → save → timeline entry + haptic.
+
+### Month-end review
+
+Home hero → Reports → month → compare previous → revenue/profit cards → export PDF/CSV.
+
+## States
+
+Every data screen must design:
+
+- **Loading:** skeleton matched to the final layout, not a spinner.
+- **Empty:** illustration, one-line explanation, primary action.
+- **Error:** plain-language message, retry, and a path to diagnostics.
+- **Offline:** harmless banner when relevant; core actions still work.
+- **Success:** inline confirmation or sheet, never a blocking dialog for routine work.
+- **Permission denied:** explain why and how to fix it.
+
+## Design tokens
+
+### Spacing
+
+4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Base unit 4. Page padding 16 compact / 24 medium / 32 expanded.
+
+### Radii
+
+8 small, 12 controls, 16 cards, 20 sheets, 24 hero, 999 pills. Consistent across themes.
+
+### Elevation
+
+Mostly borders and tonal surfaces. Shadows only for floating elements and the hero card. Dark mode uses borders instead of heavy shadows.
+
+### Typography
+
+- Headings: **Plus Jakarta Sans** (bundled).
+- Body and numerals: **Inter** (bundled), `fontFeatures: [FontFeature.tabularFigures()]` for money.
+- Scale: display 32/38, headline 24/30, title 18/24, body 15/22, label 13/18, caption 11/16.
+- Use `MediaQuery.textScaler`; never hard-code text heights.
+
+### Palettes
+
+Seed colours; generate tonal schemes with Material 3. All must pass contrast in light and dark.
+
+| Name | Seed |
+|---|---|
+| Indigo Ink | `#4F46E5` |
+| Teal Tidal | `#0F766E` |
+| Royal Violet | `#7C3AED` |
+| Emerald | `#059669` |
+| Ocean | `#0284C7` |
+| Sunset Amber | `#EA580C` |
+| Rose | `#E11D48` |
+
+Semantic colours: success `#059669`, warning `#D97706`, danger `#DC2626`, info `#0284C7`. Never rely on colour alone; pair with icon/text.
+
+Surfaces: light warm off-white `#F7F8FA`, cards `#FFFFFF`; dark navy `#0B1120`, cards `#111827`; AMOLED true black `#000000`, cards `#0A0A0A`.
+
+### Motion
+
+- Fast: 120–160 ms for taps and chips.
+- Standard: 200–260 ms for sheets, cards and page transitions.
+- Slow: 300–400 ms for chart draw and hero entrance.
+- Curves: `easeOutCubic` for entrances, `easeInOutCubic` for transitions, spring for sheets.
+- Respect `MediaQuery.disableAnimations` and the in-app Reduce Motion setting.
+- Never animate layout in a way that blocks input.
+
+### Haptics
+
+- Selection: chips, tabs, toggles.
+- Light: navigation, swipe actions.
+- Medium: save success, payment recorded.
+- Warning: validation failure.
+- Optional off switch in Settings.
+
+### Iconography and illustration
+
+Rounded 2 px stroke icons. Custom SVG empty states: no parcels, all dues cleared, no complaints, no reports yet. No stock cartoons. The app mark is a receipt/parcel hybrid with a forward notch.
+
+## Component inventory
+
+App bar, section header, hero card, KPI card, money text, status pill, customer avatar, autocomplete field, amount field, date field, segmented control, filter chip, bottom sheet, confirm sheet, empty state, skeleton, error state, timeline, route connector, payment row, list tile, swipe action, FAB menu, navigation rail, bottom nav, toast/snackbar, search field, period selector, chart card, export button.
+
+## Accessibility
+
+- 48 dp minimum touch targets.
+- Semantics labels for icon-only buttons and money values.
+- Focus order follows reading order.
+- Contrast AA in every palette and theme.
+- Text scaling up to 2.0 without clipping.
+- Reduced motion supported.
+- No information conveyed by colour alone.
+
+## Copy tone
+
+Short, human, specific. "Record payment", not "Submit". "No dues — everything is settled", not "Empty". Errors say what happened and what to do next. No jargon like "entity" or "transaction failed with code 500".

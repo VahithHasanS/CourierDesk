@@ -1,0 +1,141 @@
+# Testing and QA
+
+Last updated: 2026-12-11 14:06 IST
+
+## Strategy
+
+Test the money and the layout first. Business rules and overflow are the two highest-risk areas in this app. Prefer fast unit and DAO tests; use widget tests for behaviour, goldens for visual regressions, and a small number of end-to-end flows.
+
+## Test pyramid
+
+| Level | What it protects | Tools |
+|---|---|---|
+| Unit | Money maths, status, defaults, numbering, commission, aging, parsing, validation | `flutter_test`, `test` |
+| DAO / database | Queries, transactions, migrations, aggregates, soft delete | `drift` testing, in-memory SQLite |
+| Widget | Forms, autocomplete, theme switching, adaptive shell, empty/error states | `flutter_test` |
+| Golden | Key screens in light/dark and at phone/tablet widths | `matchesGoldenFile` |
+| Integration | Customer → bill → payment → report → backup/restore | `integration_test` |
+| Manual device | Haptics, notifications, printing, sharing, keyboard, performance | Physical phone + Chrome |
+
+## Required unit tests
+
+- `Money` parsing, formatting, rounding, paise arithmetic.
+- `PaymentStatus` for 0, partial, exact, excess, zero-actual.
+- Balance/excess for positive/negative/zero.
+- From city/pin auto-fill matrix (city empty/pin empty, city typed/pin empty, city empty/pin typed, both set).
+- Bill number sequence, monthly reset, concurrency, immutability.
+- Commission: percentage, fixed, rule priority, effective dates, missing rate.
+- Couriers payable and settlement outstanding.
+- Aging bucket boundaries (15/16, 30/31, 60/61).
+- Period range and previous-period comparison.
+- Phone/pincode/amount/weight validation.
+- Duplicate warning predicate.
+- Search normalisation (case, spaces, phone digits).
+
+## DAO tests
+
+- Create bill + initial payment in one transaction; rollback on failure.
+- Partial payments update derived status.
+- Soft-deleted bills and payments disappear from totals but remain restorable.
+- Customer totals, period summary, source report, city report.
+- Bill number allocation under concurrent transactions.
+- Migration from previous schema version with seeded data.
+- FTS search (when enabled) returns expected ranking.
+
+## Widget tests
+
+- Bill composer: required fields, inline errors, live balance, auto-fill, save enabled state.
+- Customer autocomplete: debounce, keyboard selection, empty state, new customer path.
+- Adaptive shell: bottom nav under 600 dp, rail above, no overflow at 320 px and text scale 2.0.
+- Theme studio: switching mode/palette updates surfaces and persists.
+- Empty/loading/error states for each list.
+- Payment sheet: prefilled balance, partial payment, excess warning.
+- Filter sheet: apply/clear, result counts.
+- App lock: PIN entry, biometric fallback, auto-lock.
+- Accessibility: semantics labels for icon buttons and money.
+
+## Golden tests
+
+Capture at 390×844 (phone) and 1024×1366 (tablet), light and dark:
+
+- Home with data.
+- Bills list with filters.
+- Bill composer (empty and filled).
+- Bill detail.
+- Reports hub.
+- Customers list.
+- Appearance screen.
+- Empty states.
+
+Use stable fonts and seed data. Update goldens intentionally and review the diff.
+
+## Responsive matrix
+
+| Width × height | Device class | Must verify |
+|---|---|---|
+| 320×568 | small phone | no overflow, 2.0 text scale |
+| 360×640 | common Android | primary flow |
+| 390×844 | modern phone | goldens |
+| 412×915 | large phone | one-hand reach |
+| 600×960 | small tablet | rail breakpoint |
+| 800×1280 | tablet portrait | two-pane |
+| 1024×1366 | tablet landscape | master–detail |
+| 1280×800 | desktop-like | max width, rail |
+
+Run with text scale 1.0, 1.3 and 2.0. Record results in `STATE.md` for each milestone.
+
+## Commands
+
+```sh
+dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+flutter test --coverage
+flutter test test/widget/bill_composer_test.dart
+flutter test --update-goldens   # intentional visual change only
+tool/docs_check.sh
+```
+
+Android smoke test:
+
+```sh
+flutter devices
+flutter run -d <device-id>
+flutter build apk --debug
+```
+
+## Manual QA checklist
+
+- [ ] Fresh install → onboarding → Home.
+- [ ] Create a customer, then a bill using autocomplete; verify auto-fill and defaults.
+- [ ] Save a partial payment; verify status, balance and bill detail.
+- [ ] Record a second payment; verify Paid and excess behaviour.
+- [ ] Search by name, phone, bill number and AWB.
+- [ ] Update shipment status; verify timeline order and haptics.
+- [ ] Record a remittance; verify payable and cash book.
+- [ ] Add an expense; verify net profit.
+- [ ] Generate and share an invoice PDF; print preview.
+- [ ] Back up, change data, restore, verify counts.
+- [ ] Toggle light/dark/system, all palettes, AMOLED, text scale, reduce motion.
+- [ ] Rotate phone; open on tablet width; confirm no overflow.
+- [ ] Enable app lock; background/foreground; biometric fallback.
+- [ ] Trigger validation errors; confirm readable messages.
+- [ ] Kill and reopen; confirm data and theme persist.
+- [ ] Run `flutter analyze` and `flutter test` clean.
+
+## Bug severity
+
+| Severity | Definition | Response |
+|---|---|---|
+| Blocker | Data loss, wrong money, crash on core flow | Fix before any other work |
+| Critical | Core flow unusable, security issue | Fix in the same milestone |
+| Major | Wrong behaviour with a workaround | Fix next |
+| Minor | Visual or copy issue | Batch into polish |
+
+## Coverage
+
+Target 80%+ for domain and data layers. Widget coverage is behaviour-based; do not chase a number. Every business-rule change needs a test in the same commit.
+
+## Documentation gate
+
+`tool/docs_check.sh` runs locally and in CI. A milestone is not done until the check passes and `STATE.md` records the verification results.
