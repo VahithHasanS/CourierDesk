@@ -43,6 +43,7 @@ dev_dependencies:
   json_serializable: ^6.15.2
   mocktail: ^1.0.5
   riverpod_generator: ^4.0.10
+  sqlite3: ^3.5.2
 
 flutter:
   uses-material-design: true

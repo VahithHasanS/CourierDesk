@@ -271,6 +271,7 @@ class DataScreen extends ConsumerWidget {
     'awb': b.awb,
     'weightGrams': b.weightGrams,
     'remarks': b.remarks,
+    'commissionRateBp': b.commissionRateBp,
   };
 
   Bill _billFromJson(Map<String, dynamic> j) => Bill(
@@ -297,6 +298,7 @@ class DataScreen extends ConsumerWidget {
     awb: j['awb'] as String?,
     weightGrams: (j['weightGrams'] as num?)?.toInt(),
     remarks: (j['remarks'] as String?) ?? '',
+    commissionRateBp: (j['commissionRateBp'] as num?)?.toInt(),
   );
 
   Map<String, dynamic> _customerToJson(Customer c) => {

@@ -18,6 +18,8 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ### Changed
 
+- Payments are now an auditable ledger (schema v2): every payment is a row, bill paid totals/status derive from ledger sums, and each bill snapshots its commission rate (default 25%, editable in Settings). Existing data migrates automatically.
+
 - Release-first v1.0 plan approved by owner: commission 25% editable/snapshotted, A5 portrait PDF documents with amount in words, plain local-file backup, phone now/tablet future (ADR-013..016). Baseline verified: analyze clean, 75/75 tests.
 
 - Drift database implemented and wired: records now persist on-device across restarts (bills, customers, expenses, complaints); analysis is clean and persistence is covered by tests.

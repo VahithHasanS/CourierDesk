@@ -1,0 +1,77 @@
+import 'dart:io';
+
+import 'package:courierdesk/core/database/app_database.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite3;
+
+/// Real v1 -> v2 migration test (ADR-004/ADR-014): builds a v1-shaped
+/// database file by hand, inserts real bills, then opens it with the v2
+/// AppDatabase and verifies the upgrade backfilled snapshots + ledger rows.
+void main() {
+  test(
+    'v1 bills migrate: commission snapshot + opening payment rows',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('courierdesk_mig_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/v1.db');
+
+      final raw = sqlite3.sqlite3.open(file.path);
+      raw.execute('PRAGMA user_version = 1');
+      raw.execute('''
+CREATE TABLE bills_table (
+  id TEXT NOT NULL PRIMARY KEY,
+  bill_no TEXT NOT NULL,
+  customer_id TEXT NOT NULL,
+  from_name TEXT NOT NULL,
+  from_city TEXT NOT NULL,
+  from_phone TEXT NOT NULL,
+  to_name TEXT NOT NULL,
+  to_city TEXT NOT NULL,
+  to_phone TEXT NOT NULL,
+  actual_paise INTEGER NOT NULL,
+  paid_paise INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  account TEXT NOT NULL,
+  payment_method TEXT NOT NULL,
+  tracking_status TEXT NOT NULL,
+  awb TEXT,
+  weight_grams INTEGER,
+  remarks TEXT NOT NULL,
+  booking_date INTEGER NOT NULL,
+  submitted_at INTEGER NOT NULL
+)''');
+      final stamp = DateTime(2026, 12, 1).millisecondsSinceEpoch ~/ 1000;
+      raw.execute(
+        "INSERT INTO bills_table VALUES "
+        "('b-paid','CD-2612-0001','c1','Sender','Namakkal','9842011223',"
+        "'Receiver','Chennai','9842099887',185000,100000,'PC-4','CREDIT',"
+        "'UPI','booked','AWB1',2500,'',$stamp,$stamp)",
+      );
+      raw.execute(
+        "INSERT INTO bills_table VALUES "
+        "('b-unpaid','CD-2612-0002','c1','Sender','Namakkal','9842011223',"
+        "'Receiver','Salem','9842099887',50000,0,'Branch','CASH',"
+        "'Wallet','booked',NULL,NULL,'',$stamp,$stamp)",
+      );
+      raw.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+
+      final bills = await db.loadBills();
+      expect(bills, hasLength(2));
+      final paid = bills.firstWhere((b) => b.id == 'b-paid');
+      // Snapshot backfilled with the owner-confirmed 25%.
+      expect(paid.commissionRateBp, 2500);
+      expect(paid.paidPaise, 100000);
+
+      final payments = await db.loadPayments();
+      // Only the paid bill gets an opening payment row.
+      expect(payments, hasLength(1));
+      expect(payments.single.billId, 'b-paid');
+      expect(payments.single.amountPaise, 100000);
+      expect(payments.single.method, 'UPI');
+    },
+  );
+}

@@ -195,6 +195,17 @@ class $BillsTableTable extends BillsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _commissionRateBpMeta = const VerificationMeta(
+    'commissionRateBp',
+  );
+  @override
+  late final GeneratedColumn<int> commissionRateBp = GeneratedColumn<int>(
+    'commission_rate_bp',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bookingDateMeta = const VerificationMeta(
     'bookingDate',
   );
@@ -237,6 +248,7 @@ class $BillsTableTable extends BillsTable
     awb,
     weightGrams,
     remarks,
+    commissionRateBp,
     bookingDate,
     submittedAt,
   ];
@@ -401,6 +413,15 @@ class $BillsTableTable extends BillsTable
     } else if (isInserting) {
       context.missing(_remarksMeta);
     }
+    if (data.containsKey('commission_rate_bp')) {
+      context.handle(
+        _commissionRateBpMeta,
+        commissionRateBp.isAcceptableOrUnknown(
+          data['commission_rate_bp']!,
+          _commissionRateBpMeta,
+        ),
+      );
+    }
     if (data.containsKey('booking_date')) {
       context.handle(
         _bookingDateMeta,
@@ -504,6 +525,10 @@ class $BillsTableTable extends BillsTable
         DriftSqlType.string,
         data['${effectivePrefix}remarks'],
       )!,
+      commissionRateBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}commission_rate_bp'],
+      ),
       bookingDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}booking_date'],
@@ -540,6 +565,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   final String? awb;
   final int? weightGrams;
   final String remarks;
+  final int? commissionRateBp;
   final DateTime bookingDate;
   final DateTime submittedAt;
   const BillRow({
@@ -561,6 +587,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     this.awb,
     this.weightGrams,
     required this.remarks,
+    this.commissionRateBp,
     required this.bookingDate,
     required this.submittedAt,
   });
@@ -589,6 +616,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       map['weight_grams'] = Variable<int>(weightGrams);
     }
     map['remarks'] = Variable<String>(remarks);
+    if (!nullToAbsent || commissionRateBp != null) {
+      map['commission_rate_bp'] = Variable<int>(commissionRateBp);
+    }
     map['booking_date'] = Variable<DateTime>(bookingDate);
     map['submitted_at'] = Variable<DateTime>(submittedAt);
     return map;
@@ -616,6 +646,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ? const Value.absent()
           : Value(weightGrams),
       remarks: Value(remarks),
+      commissionRateBp: commissionRateBp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(commissionRateBp),
       bookingDate: Value(bookingDate),
       submittedAt: Value(submittedAt),
     );
@@ -645,6 +678,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       awb: serializer.fromJson<String?>(json['awb']),
       weightGrams: serializer.fromJson<int?>(json['weightGrams']),
       remarks: serializer.fromJson<String>(json['remarks']),
+      commissionRateBp: serializer.fromJson<int?>(json['commissionRateBp']),
       bookingDate: serializer.fromJson<DateTime>(json['bookingDate']),
       submittedAt: serializer.fromJson<DateTime>(json['submittedAt']),
     );
@@ -671,6 +705,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       'awb': serializer.toJson<String?>(awb),
       'weightGrams': serializer.toJson<int?>(weightGrams),
       'remarks': serializer.toJson<String>(remarks),
+      'commissionRateBp': serializer.toJson<int?>(commissionRateBp),
       'bookingDate': serializer.toJson<DateTime>(bookingDate),
       'submittedAt': serializer.toJson<DateTime>(submittedAt),
     };
@@ -695,6 +730,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     Value<String?> awb = const Value.absent(),
     Value<int?> weightGrams = const Value.absent(),
     String? remarks,
+    Value<int?> commissionRateBp = const Value.absent(),
     DateTime? bookingDate,
     DateTime? submittedAt,
   }) => BillRow(
@@ -716,6 +752,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     awb: awb.present ? awb.value : this.awb,
     weightGrams: weightGrams.present ? weightGrams.value : this.weightGrams,
     remarks: remarks ?? this.remarks,
+    commissionRateBp: commissionRateBp.present
+        ? commissionRateBp.value
+        : this.commissionRateBp,
     bookingDate: bookingDate ?? this.bookingDate,
     submittedAt: submittedAt ?? this.submittedAt,
   );
@@ -749,6 +788,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ? data.weightGrams.value
           : this.weightGrams,
       remarks: data.remarks.present ? data.remarks.value : this.remarks,
+      commissionRateBp: data.commissionRateBp.present
+          ? data.commissionRateBp.value
+          : this.commissionRateBp,
       bookingDate: data.bookingDate.present
           ? data.bookingDate.value
           : this.bookingDate,
@@ -779,6 +821,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ..write('awb: $awb, ')
           ..write('weightGrams: $weightGrams, ')
           ..write('remarks: $remarks, ')
+          ..write('commissionRateBp: $commissionRateBp, ')
           ..write('bookingDate: $bookingDate, ')
           ..write('submittedAt: $submittedAt')
           ..write(')'))
@@ -786,7 +829,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     billNo,
     customerId,
@@ -805,9 +848,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     awb,
     weightGrams,
     remarks,
+    commissionRateBp,
     bookingDate,
     submittedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -830,6 +874,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           other.awb == this.awb &&
           other.weightGrams == this.weightGrams &&
           other.remarks == this.remarks &&
+          other.commissionRateBp == this.commissionRateBp &&
           other.bookingDate == this.bookingDate &&
           other.submittedAt == this.submittedAt);
 }
@@ -853,6 +898,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
   final Value<String?> awb;
   final Value<int?> weightGrams;
   final Value<String> remarks;
+  final Value<int?> commissionRateBp;
   final Value<DateTime> bookingDate;
   final Value<DateTime> submittedAt;
   final Value<int> rowid;
@@ -875,6 +921,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     this.awb = const Value.absent(),
     this.weightGrams = const Value.absent(),
     this.remarks = const Value.absent(),
+    this.commissionRateBp = const Value.absent(),
     this.bookingDate = const Value.absent(),
     this.submittedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -898,6 +945,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     this.awb = const Value.absent(),
     this.weightGrams = const Value.absent(),
     required String remarks,
+    this.commissionRateBp = const Value.absent(),
     required DateTime bookingDate,
     required DateTime submittedAt,
     this.rowid = const Value.absent(),
@@ -938,6 +986,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     Expression<String>? awb,
     Expression<int>? weightGrams,
     Expression<String>? remarks,
+    Expression<int>? commissionRateBp,
     Expression<DateTime>? bookingDate,
     Expression<DateTime>? submittedAt,
     Expression<int>? rowid,
@@ -961,6 +1010,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
       if (awb != null) 'awb': awb,
       if (weightGrams != null) 'weight_grams': weightGrams,
       if (remarks != null) 'remarks': remarks,
+      if (commissionRateBp != null) 'commission_rate_bp': commissionRateBp,
       if (bookingDate != null) 'booking_date': bookingDate,
       if (submittedAt != null) 'submitted_at': submittedAt,
       if (rowid != null) 'rowid': rowid,
@@ -986,6 +1036,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     Value<String?>? awb,
     Value<int?>? weightGrams,
     Value<String>? remarks,
+    Value<int?>? commissionRateBp,
     Value<DateTime>? bookingDate,
     Value<DateTime>? submittedAt,
     Value<int>? rowid,
@@ -1009,6 +1060,7 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
       awb: awb ?? this.awb,
       weightGrams: weightGrams ?? this.weightGrams,
       remarks: remarks ?? this.remarks,
+      commissionRateBp: commissionRateBp ?? this.commissionRateBp,
       bookingDate: bookingDate ?? this.bookingDate,
       submittedAt: submittedAt ?? this.submittedAt,
       rowid: rowid ?? this.rowid,
@@ -1072,6 +1124,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     if (remarks.present) {
       map['remarks'] = Variable<String>(remarks.value);
     }
+    if (commissionRateBp.present) {
+      map['commission_rate_bp'] = Variable<int>(commissionRateBp.value);
+    }
     if (bookingDate.present) {
       map['booking_date'] = Variable<DateTime>(bookingDate.value);
     }
@@ -1105,8 +1160,416 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
           ..write('awb: $awb, ')
           ..write('weightGrams: $weightGrams, ')
           ..write('remarks: $remarks, ')
+          ..write('commissionRateBp: $commissionRateBp, ')
           ..write('bookingDate: $bookingDate, ')
           ..write('submittedAt: $submittedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BillPaymentsTableTable extends BillPaymentsTable
+    with TableInfo<$BillPaymentsTableTable, BillPaymentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BillPaymentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<String> billId = GeneratedColumn<String>(
+    'bill_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
+    'amountPaise',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+    'amount_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _methodMeta = const VerificationMeta('method');
+  @override
+  late final GeneratedColumn<String> method = GeneratedColumn<String>(
+    'method',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
+    'paid_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    billId,
+    amountPaise,
+    method,
+    paidAt,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bill_payments_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BillPaymentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billIdMeta);
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+        _amountPaiseMeta,
+        amountPaise.isAcceptableOrUnknown(
+          data['amount_paise']!,
+          _amountPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('method')) {
+      context.handle(
+        _methodMeta,
+        method.isAcceptableOrUnknown(data['method']!, _methodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_methodMeta);
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(
+        _paidAtMeta,
+        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paidAtMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BillPaymentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BillPaymentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_id'],
+      )!,
+      amountPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_paise'],
+      )!,
+      method: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method'],
+      )!,
+      paidAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}paid_at'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $BillPaymentsTableTable createAlias(String alias) {
+    return $BillPaymentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class BillPaymentRow extends DataClass implements Insertable<BillPaymentRow> {
+  final String id;
+  final String billId;
+  final int amountPaise;
+  final String method;
+  final DateTime paidAt;
+  final String note;
+  const BillPaymentRow({
+    required this.id,
+    required this.billId,
+    required this.amountPaise,
+    required this.method,
+    required this.paidAt,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bill_id'] = Variable<String>(billId);
+    map['amount_paise'] = Variable<int>(amountPaise);
+    map['method'] = Variable<String>(method);
+    map['paid_at'] = Variable<DateTime>(paidAt);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  BillPaymentsTableCompanion toCompanion(bool nullToAbsent) {
+    return BillPaymentsTableCompanion(
+      id: Value(id),
+      billId: Value(billId),
+      amountPaise: Value(amountPaise),
+      method: Value(method),
+      paidAt: Value(paidAt),
+      note: Value(note),
+    );
+  }
+
+  factory BillPaymentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BillPaymentRow(
+      id: serializer.fromJson<String>(json['id']),
+      billId: serializer.fromJson<String>(json['billId']),
+      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      method: serializer.fromJson<String>(json['method']),
+      paidAt: serializer.fromJson<DateTime>(json['paidAt']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'billId': serializer.toJson<String>(billId),
+      'amountPaise': serializer.toJson<int>(amountPaise),
+      'method': serializer.toJson<String>(method),
+      'paidAt': serializer.toJson<DateTime>(paidAt),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  BillPaymentRow copyWith({
+    String? id,
+    String? billId,
+    int? amountPaise,
+    String? method,
+    DateTime? paidAt,
+    String? note,
+  }) => BillPaymentRow(
+    id: id ?? this.id,
+    billId: billId ?? this.billId,
+    amountPaise: amountPaise ?? this.amountPaise,
+    method: method ?? this.method,
+    paidAt: paidAt ?? this.paidAt,
+    note: note ?? this.note,
+  );
+  BillPaymentRow copyWithCompanion(BillPaymentsTableCompanion data) {
+    return BillPaymentRow(
+      id: data.id.present ? data.id.value : this.id,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      amountPaise: data.amountPaise.present
+          ? data.amountPaise.value
+          : this.amountPaise,
+      method: data.method.present ? data.method.value : this.method,
+      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillPaymentRow(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('method: $method, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, billId, amountPaise, method, paidAt, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BillPaymentRow &&
+          other.id == this.id &&
+          other.billId == this.billId &&
+          other.amountPaise == this.amountPaise &&
+          other.method == this.method &&
+          other.paidAt == this.paidAt &&
+          other.note == this.note);
+}
+
+class BillPaymentsTableCompanion extends UpdateCompanion<BillPaymentRow> {
+  final Value<String> id;
+  final Value<String> billId;
+  final Value<int> amountPaise;
+  final Value<String> method;
+  final Value<DateTime> paidAt;
+  final Value<String> note;
+  final Value<int> rowid;
+  const BillPaymentsTableCompanion({
+    this.id = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.method = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BillPaymentsTableCompanion.insert({
+    required String id,
+    required String billId,
+    required int amountPaise,
+    required String method,
+    required DateTime paidAt,
+    required String note,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       billId = Value(billId),
+       amountPaise = Value(amountPaise),
+       method = Value(method),
+       paidAt = Value(paidAt),
+       note = Value(note);
+  static Insertable<BillPaymentRow> custom({
+    Expression<String>? id,
+    Expression<String>? billId,
+    Expression<int>? amountPaise,
+    Expression<String>? method,
+    Expression<DateTime>? paidAt,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (billId != null) 'bill_id': billId,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (method != null) 'method': method,
+      if (paidAt != null) 'paid_at': paidAt,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BillPaymentsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? billId,
+    Value<int>? amountPaise,
+    Value<String>? method,
+    Value<DateTime>? paidAt,
+    Value<String>? note,
+    Value<int>? rowid,
+  }) {
+    return BillPaymentsTableCompanion(
+      id: id ?? this.id,
+      billId: billId ?? this.billId,
+      amountPaise: amountPaise ?? this.amountPaise,
+      method: method ?? this.method,
+      paidAt: paidAt ?? this.paidAt,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<String>(billId.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (method.present) {
+      map['method'] = Variable<String>(method.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<DateTime>(paidAt.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillPaymentsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('method: $method, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2663,6 +3126,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BillsTableTable billsTable = $BillsTableTable(this);
+  late final $BillPaymentsTableTable billPaymentsTable =
+      $BillPaymentsTableTable(this);
   late final $CustomersTableTable customersTable = $CustomersTableTable(this);
   late final $ExpensesTableTable expensesTable = $ExpensesTableTable(this);
   late final $ComplaintsTableTable complaintsTable = $ComplaintsTableTable(
@@ -2674,6 +3139,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     billsTable,
+    billPaymentsTable,
     customersTable,
     expensesTable,
     complaintsTable,
@@ -2699,6 +3165,7 @@ typedef $$BillsTableTableCreateCompanionBuilder = BillsTableCompanion Function({
   Value<String?> awb,
   Value<int?> weightGrams,
   required String remarks,
+  Value<int?> commissionRateBp,
   required DateTime bookingDate,
   required DateTime submittedAt,
   Value<int> rowid,
@@ -2722,6 +3189,7 @@ typedef $$BillsTableTableUpdateCompanionBuilder = BillsTableCompanion Function({
   Value<String?> awb,
   Value<int?> weightGrams,
   Value<String> remarks,
+  Value<int?> commissionRateBp,
   Value<DateTime> bookingDate,
   Value<DateTime> submittedAt,
   Value<int> rowid,
@@ -2823,6 +3291,11 @@ class $$BillsTableTableFilterComposer
 
   ColumnFilters<String> get remarks => $composableBuilder(
     column: $table.remarks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get commissionRateBp => $composableBuilder(
+    column: $table.commissionRateBp,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2936,6 +3409,11 @@ class $$BillsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get commissionRateBp => $composableBuilder(
+    column: $table.commissionRateBp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get bookingDate => $composableBuilder(
     column: $table.bookingDate,
     builder: (column) => ColumnOrderings(column),
@@ -3020,6 +3498,11 @@ class $$BillsTableTableAnnotationComposer
   GeneratedColumn<String> get remarks =>
       $composableBuilder(column: $table.remarks, builder: (column) => column);
 
+  GeneratedColumn<int> get commissionRateBp => $composableBuilder(
+    column: $table.commissionRateBp,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get bookingDate => $composableBuilder(
     column: $table.bookingDate,
     builder: (column) => column,
@@ -3077,6 +3560,7 @@ class $$BillsTableTableTableManager
                 Value<String?> awb = const Value.absent(),
                 Value<int?> weightGrams = const Value.absent(),
                 Value<String> remarks = const Value.absent(),
+                Value<int?> commissionRateBp = const Value.absent(),
                 Value<DateTime> bookingDate = const Value.absent(),
                 Value<DateTime> submittedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3099,6 +3583,7 @@ class $$BillsTableTableTableManager
                 awb: awb,
                 weightGrams: weightGrams,
                 remarks: remarks,
+                commissionRateBp: commissionRateBp,
                 bookingDate: bookingDate,
                 submittedAt: submittedAt,
                 rowid: rowid,
@@ -3123,6 +3608,7 @@ class $$BillsTableTableTableManager
                 Value<String?> awb = const Value.absent(),
                 Value<int?> weightGrams = const Value.absent(),
                 required String remarks,
+                Value<int?> commissionRateBp = const Value.absent(),
                 required DateTime bookingDate,
                 required DateTime submittedAt,
                 Value<int> rowid = const Value.absent(),
@@ -3145,6 +3631,7 @@ class $$BillsTableTableTableManager
                 awb: awb,
                 weightGrams: weightGrams,
                 remarks: remarks,
+                commissionRateBp: commissionRateBp,
                 bookingDate: bookingDate,
                 submittedAt: submittedAt,
                 rowid: rowid,
@@ -3178,6 +3665,245 @@ typedef $$BillsTableTableProcessedTableManager =
       $$BillsTableTableUpdateCompanionBuilder,
       (BillRow, BaseReferences<_$AppDatabase, $BillsTableTable, BillRow>),
       BillRow,
+      PrefetchHooks Function()
+    >;
+typedef $$BillPaymentsTableTableCreateCompanionBuilder =
+    BillPaymentsTableCompanion Function({
+      required String id,
+      required String billId,
+      required int amountPaise,
+      required String method,
+      required DateTime paidAt,
+      required String note,
+      Value<int> rowid,
+    });
+typedef $$BillPaymentsTableTableUpdateCompanionBuilder =
+    BillPaymentsTableCompanion Function({
+      Value<String> id,
+      Value<String> billId,
+      Value<int> amountPaise,
+      Value<String> method,
+      Value<DateTime> paidAt,
+      Value<String> note,
+      Value<int> rowid,
+    });
+
+class $$BillPaymentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $BillPaymentsTableTable> {
+  $$BillPaymentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BillPaymentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $BillPaymentsTableTable> {
+  $$BillPaymentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BillPaymentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BillPaymentsTableTable> {
+  $$BillPaymentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get billId =>
+      $composableBuilder(column: $table.billId, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get paidAt =>
+      $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$BillPaymentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BillPaymentsTableTable,
+          BillPaymentRow,
+          $$BillPaymentsTableTableFilterComposer,
+          $$BillPaymentsTableTableOrderingComposer,
+          $$BillPaymentsTableTableAnnotationComposer,
+          $$BillPaymentsTableTableCreateCompanionBuilder,
+          $$BillPaymentsTableTableUpdateCompanionBuilder,
+          (
+            BillPaymentRow,
+            BaseReferences<
+              _$AppDatabase,
+              $BillPaymentsTableTable,
+              BillPaymentRow
+            >,
+          ),
+          BillPaymentRow,
+          PrefetchHooks Function()
+        > {
+  $$BillPaymentsTableTableTableManager(
+    _$AppDatabase db,
+    $BillPaymentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BillPaymentsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BillPaymentsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BillPaymentsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> billId = const Value.absent(),
+                Value<int> amountPaise = const Value.absent(),
+                Value<String> method = const Value.absent(),
+                Value<DateTime> paidAt = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BillPaymentsTableCompanion(
+                id: id,
+                billId: billId,
+                amountPaise: amountPaise,
+                method: method,
+                paidAt: paidAt,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String billId,
+                required int amountPaise,
+                required String method,
+                required DateTime paidAt,
+                required String note,
+                Value<int> rowid = const Value.absent(),
+              }) => BillPaymentsTableCompanion.insert(
+                id: id,
+                billId: billId,
+                amountPaise: amountPaise,
+                method: method,
+                paidAt: paidAt,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BillPaymentsTableTable, BillPaymentRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BillPaymentsTableTable,
+                    BillPaymentRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BillPaymentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BillPaymentsTableTable,
+      BillPaymentRow,
+      $$BillPaymentsTableTableFilterComposer,
+      $$BillPaymentsTableTableOrderingComposer,
+      $$BillPaymentsTableTableAnnotationComposer,
+      $$BillPaymentsTableTableCreateCompanionBuilder,
+      $$BillPaymentsTableTableUpdateCompanionBuilder,
+      (
+        BillPaymentRow,
+        BaseReferences<_$AppDatabase, $BillPaymentsTableTable, BillPaymentRow>,
+      ),
+      BillPaymentRow,
       PrefetchHooks Function()
     >;
 typedef $$CustomersTableTableCreateCompanionBuilder =
@@ -4000,6 +4726,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$BillsTableTableTableManager get billsTable =>
       $$BillsTableTableTableManager(_db, _db.billsTable);
+  $$BillPaymentsTableTableTableManager get billPaymentsTable =>
+      $$BillPaymentsTableTableTableManager(_db, _db.billPaymentsTable);
   $$CustomersTableTableTableManager get customersTable =>
       $$CustomersTableTableTableManager(_db, _db.customersTable);
   $$ExpensesTableTableTableManager get expensesTable =>

@@ -33,18 +33,18 @@ erDiagram
   COMPLAINTS ||--o{ COMPLAINT_FOLLOWUPS : has
 ```
 
-## Implemented in Drift (schema v1)
+## Implemented in Drift (schema v2)
 
 `lib/core/database/app_database.dart` (generated `app_database.g.dart`) is live and wired into the Riverpod controllers: startup loads all rows into the `initial*Provider`s, and every mutation (register/payment/tracking/customer/expense/complaint writes, clear-all, replace-all) persists back. Money stays integer paise; enums store their Dart names; primary keys are the existing text IDs.
 
 | Drift table | Backs | Notes |
 |---|---|---|
-| `bills_table` | bills list/detail, tracking, payments-as-amounts | status/paid are stored values today; derived payment status is computed in Dart (`Bill.paymentStatus`) |
-| `customers_table` | customers list/detail | outstanding/billCount denormalized, updated by controller methods |
+| `bills_table` | bills list/detail, tracking | `commission_rate_bp` snapshot column (v2); `paid_paise` is a derived cache of the ledger sum, recomputed on every payment write |
+| `bill_payments_table` | payment history per bill (v2) | Auditable rows (amount/method/paid_at/note). Register writes an opening row when paid>0; recordPayment appends rows; migration backfilled one opening row per previously-paid bill; bill status derives from sums |
 | `expenses_table` | expenses | category stored by enum name |
 | `complaints_table` | complaints | priority/status by enum name, nullable follow-up |
 
-Not yet implemented (planned entities below): separate `bill_payments` ledger table (payments currently adjust `paid_paise` on the bill), `branches`, `shipment_events`, remittances and commission-rule tables. Schema bumps go through `MigrationStrategy.onUpgrade` with `schemaVersion` incremented; never edit v1.
+Not yet implemented (planned entities below): `branches`, `shipment_events`, remittances and commission-rule tables. Schema bumps go through `MigrationStrategy.onUpgrade` with `schemaVersion` incremented; never edit a released migration. v1→v2 migration is covered by `test/core/migration_test.dart`.
 
 ## Tables
 

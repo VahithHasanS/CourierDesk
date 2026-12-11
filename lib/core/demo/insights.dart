@@ -69,8 +69,11 @@ abstract final class Insights {
       collected += bill.paidPaise;
       outstanding += bill.duePaise;
       excess += bill.excessPaise;
-      if (commissionRateBp != null && commissionRateBp > 0) {
-        final share = Money.commissionPaise(bill.actualPaise, commissionRateBp);
+      // Per-bill snapshot (ADR-014) wins over the current setting, so rate
+      // changes never rewrite history.
+      final rate = bill.commissionRateBp ?? commissionRateBp;
+      if (rate != null && rate > 0) {
+        final share = Money.commissionPaise(bill.actualPaise, rate);
         commission += share;
         payable += bill.actualPaise - share;
       } else {

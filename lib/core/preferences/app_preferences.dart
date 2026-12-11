@@ -61,7 +61,12 @@ class AppPreferences {
     ]);
   }
 
-  int? get commissionRateBp => _prefs.getInt(_kCommissionBp);
+  /// Owner-confirmed default: 25% (ADR-014). Editable anytime in Settings;
+  /// stored values always win over this default.
+  static const int defaultCommissionRateBp = 2500;
+
+  int? get commissionRateBp =>
+      _prefs.getInt(_kCommissionBp) ?? defaultCommissionRateBp;
 
   Future<void> setCommissionRateBp(int? value) async {
     if (value == null) {

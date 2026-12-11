@@ -72,6 +72,7 @@ class Bill {
     this.awb,
     this.weightGrams,
     this.remarks = '',
+    this.commissionRateBp,
   });
 
   final String id;
@@ -94,6 +95,17 @@ class Bill {
   final String? awb;
   final int? weightGrams;
   final String remarks;
+
+  /// Commission rate (basis points) snapshotted at booking time, so later
+  /// settings changes never rewrite this bill's settlement figures.
+  /// Null on bills created before the rate was known.
+  final int? commissionRateBp;
+
+  int? get commissionPaiseAmount {
+    final rate = commissionRateBp;
+    if (rate == null || rate <= 0 || actualPaise <= 0) return null;
+    return (actualPaise * rate / 10000).round();
+  }
 
   int get balancePaise => paidPaise - actualPaise;
 
@@ -140,6 +152,7 @@ class Bill {
       awb: awb ?? this.awb,
       weightGrams: weightGrams,
       remarks: remarks ?? this.remarks,
+      commissionRateBp: commissionRateBp,
     );
   }
 }
@@ -313,4 +326,25 @@ class AgingBucket {
   final String label;
   final int amountPaise;
   final int count;
+}
+
+/// One auditable payment against a bill (schema v2 ledger).
+/// A bill's paid total and payment status are always derived by summing
+/// these rows — never edited directly.
+class BillPayment {
+  const BillPayment({
+    required this.id,
+    required this.billId,
+    required this.amountPaise,
+    required this.method,
+    required this.paidAt,
+    this.note = '',
+  });
+
+  final String id;
+  final String billId;
+  final int amountPaise;
+  final String method;
+  final DateTime paidAt;
+  final String note;
 }

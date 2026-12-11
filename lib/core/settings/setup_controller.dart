@@ -14,8 +14,8 @@ class BusinessSetup {
 
   final String businessName;
 
-  /// Null means the branch has not told us the rate yet.
-  /// Never invent a value; surface a setup prompt instead.
+  /// Rate in basis points. Defaults to the owner-confirmed 25% (2500 bp)
+  /// when nothing is stored; editable in Settings at any time (ADR-014).
   final int? commissionRateBp;
 
   final bool onboardingCompleted;

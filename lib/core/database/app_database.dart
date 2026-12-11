@@ -29,8 +29,22 @@ class BillsTable extends Table {
   TextColumn get awb => text().nullable()();
   IntColumn get weightGrams => integer().nullable()();
   TextColumn get remarks => text()();
+  IntColumn get commissionRateBp => integer().nullable()();
   DateTimeColumn get bookingDate => dateTime()();
   DateTimeColumn get submittedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('BillPaymentRow')
+class BillPaymentsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get billId => text()();
+  IntColumn get amountPaise => integer()();
+  TextColumn get method => text()();
+  DateTimeColumn get paidAt => dateTime()();
+  TextColumn get note => text()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -86,18 +100,44 @@ class ComplaintsTable extends Table {
 // ---------------------------------------------------------------------------
 
 @DriftDatabase(
-  tables: [BillsTable, CustomersTable, ExpensesTable, ComplaintsTable],
+  tables: [
+    BillsTable,
+    BillPaymentsTable,
+    CustomersTable,
+    ExpensesTable,
+    ComplaintsTable,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // v2 (ADR-004/ADR-014): auditable payments ledger + per-bill
+        // commission snapshot. Existing paid totals become one opening
+        // payment row per bill; missing snapshots take the confirmed 25%.
+        await m.addColumn(billsTable, billsTable.commissionRateBp);
+        await m.createTable(billPaymentsTable);
+        await customStatement(
+          'UPDATE bills_table SET commission_rate_bp = 2500 '
+          'WHERE commission_rate_bp IS NULL',
+        );
+        await customStatement(
+          "INSERT INTO bill_payments_table "
+          "(id, bill_id, amount_paise, method, paid_at, note) "
+          "SELECT 'p-backfill-' || id, id, paid_paise, payment_method, "
+          "submitted_at, 'Opening balance (migrated)' "
+          "FROM bills_table WHERE paid_paise > 0",
+        );
+      }
     },
     // Future schema bumps: add onUpgrade steps here and increment
     // schemaVersion. Never edit an already-released migration.
@@ -113,7 +153,12 @@ class AppDatabase extends _$AppDatabase {
   Future<void> upsertBill(Bill bill) =>
       into(billsTable).insertOnConflictUpdate(_billToCompanion(bill));
 
-  Future<void> deleteAllBills() => delete(billsTable).go();
+  Future<void> deleteAllBills() async {
+    await transaction(() async {
+      await delete(billPaymentsTable).go();
+      await delete(billsTable).go();
+    });
+  }
 
   Future<void> replaceAllBills(List<Bill> bills) async {
     await transaction(() async {
@@ -121,6 +166,35 @@ class AppDatabase extends _$AppDatabase {
       if (bills.isNotEmpty) {
         await batch(
           (b) => b.insertAll(billsTable, bills.map(_billToCompanion).toList()),
+        );
+      }
+    });
+  }
+
+  // -- Payments ledger -----------------------------------------------------
+
+  Future<List<BillPayment>> loadPayments() async {
+    final rows = await select(billPaymentsTable).get();
+    return rows.map(_paymentFromRow).toList();
+  }
+
+  Future<void> upsertPayment(BillPayment payment) =>
+      into(billPaymentsTable)
+          .insertOnConflictUpdate(_paymentToCompanion(payment));
+
+  Future<void> deleteAllPayments() => delete(billPaymentsTable).go();
+
+  /// Replaces the whole ledger (backup restore). Bills are replaced
+  /// separately; payments are then re-pointed at the restored bills.
+  Future<void> replaceAllPayments(List<BillPayment> payments) async {
+    await transaction(() async {
+      await delete(billPaymentsTable).go();
+      if (payments.isNotEmpty) {
+        await batch(
+          (b) => b.insertAll(
+            billPaymentsTable,
+            payments.map(_paymentToCompanion).toList(),
+          ),
         );
       }
     });
@@ -209,6 +283,7 @@ class AppDatabase extends _$AppDatabase {
   /// Wipes every table. Used by Settings → Reset all data.
   Future<void> deleteAllData() async {
     await transaction(() async {
+      await delete(billPaymentsTable).go();
       await delete(billsTable).go();
       await delete(customersTable).go();
       await delete(expensesTable).go();
@@ -237,6 +312,7 @@ class AppDatabase extends _$AppDatabase {
     awb: Value(b.awb),
     weightGrams: Value(b.weightGrams),
     remarks: b.remarks,
+    commissionRateBp: Value(b.commissionRateBp),
     bookingDate: b.bookingDate,
     submittedAt: b.submittedAt,
   );
@@ -265,6 +341,26 @@ class AppDatabase extends _$AppDatabase {
     awb: r.awb,
     weightGrams: r.weightGrams,
     remarks: r.remarks,
+    commissionRateBp: r.commissionRateBp,
+  );
+
+  BillPaymentsTableCompanion _paymentToCompanion(BillPayment p) =>
+      BillPaymentsTableCompanion.insert(
+        id: p.id,
+        billId: p.billId,
+        amountPaise: p.amountPaise,
+        method: p.method,
+        paidAt: p.paidAt,
+        note: p.note,
+      );
+
+  BillPayment _paymentFromRow(BillPaymentRow r) => BillPayment(
+    id: r.id,
+    billId: r.billId,
+    amountPaise: r.amountPaise,
+    method: r.method,
+    paidAt: r.paidAt,
+    note: r.note,
   );
 
   CustomersTableCompanion _customerToCompanion(Customer c) =>

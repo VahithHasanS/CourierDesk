@@ -27,6 +27,9 @@ Future<void> main() async {
   final initialComplaints = database == null
       ? <Complaint>[]
       : await database.loadComplaints();
+  final initialPayments = database == null
+      ? <BillPayment>[]
+      : await database.loadPayments();
 
   runApp(
     ProviderScope(
@@ -37,6 +40,7 @@ Future<void> main() async {
         initialCustomersProvider.overrideWithValue(initialCustomers),
         initialExpensesProvider.overrideWithValue(initialExpenses),
         initialComplaintsProvider.overrideWithValue(initialComplaints),
+        initialPaymentsProvider.overrideWithValue(initialPayments),
       ],
       child: const CourierDeskApp(),
     ),

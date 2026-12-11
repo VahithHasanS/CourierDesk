@@ -1,10 +1,12 @@
 import 'package:courierdesk/core/database/app_database.dart';
 import 'package:courierdesk/core/demo/demo_providers.dart';
 import 'package:courierdesk/core/demo/models.dart';
+import 'package:courierdesk/core/preferences/app_preferences.dart';
 import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Waits until [condition] holds (controller writes are fire-and-forget).
 Future<void> untilTrue(Future<bool> Function() condition) async {
@@ -22,9 +24,15 @@ void main() {
     late ProviderContainer container;
 
     setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
       db = AppDatabase(NativeDatabase.memory());
       container = ProviderContainer(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          appPreferencesProvider.overrideWithValue(AppPreferences(preferences)),
+        ],
       );
     });
 
@@ -63,6 +71,15 @@ void main() {
         expect(loaded.single.trackingStatus, ShipmentStatus.booked);
         expect(loaded.single.awb, 'AWB1');
         expect(loaded.single.weightGrams, 2500);
+        // Commission snapshot (ADR-014): default 25% at booking time.
+        expect(loaded.single.commissionRateBp, 2500);
+
+        // Ledger: the initial payment is an auditable row.
+        await untilTrue(() async => (await db.loadPayments()).isNotEmpty);
+        final opening = (await db.loadPayments()).single;
+        expect(opening.billId, bill.id);
+        expect(opening.amountPaise, 100000);
+        expect(opening.method, 'UPI');
 
         container
             .read(billsProvider.notifier)
@@ -70,9 +87,17 @@ void main() {
         await untilTrue(
           () async => (await db.loadBills()).single.paidPaise == 185000,
         );
+        // Ledger holds opening + this payment; bill total derives from it.
+        expect(await db.loadPayments(), hasLength(2));
+        final ledgerTotal = (await db.loadPayments()).fold<int>(
+          0,
+          (sum, p) => sum + p.amountPaise,
+        );
+        expect(ledgerTotal, (await db.loadBills()).single.paidPaise);
 
         container.read(billsProvider.notifier).clearAll();
         await untilTrue(() async => (await db.loadBills()).isEmpty);
+        await untilTrue(() async => (await db.loadPayments()).isEmpty);
       },
     );
 

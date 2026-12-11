@@ -24,7 +24,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   final _businessName = TextEditingController(text: 'PC-4 Courier Desk');
-  final _rate = TextEditingController();
+  final _rate = TextEditingController(text: '25');
   final _rateFocus = FocusNode();
   var _page = 0;
   var _rateError = false;

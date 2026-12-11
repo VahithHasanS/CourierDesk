@@ -43,8 +43,8 @@ Exit criteria:
 | P3-03 | Notification reminders | TODO | Due, follow-ups, backup | build |
 | P3-04 | Polish, accessibility, golden tests | TODO | Full QA matrix | build |
 | P15-00 | Phase 0 checkpoint: verified baseline, docs reconciled, committed | COMPLETE | analyze clean, 75/75 tests, docs_check 0 warnings, baseline committed | build |
-| P15-01 | Payments ledger (schema v2) + commission 25% editable + bill snapshot | IN PROGRESS | Auditable payment rows; derived status; migration test; rate editable in Settings | build |
-| P15-02 | A5 portrait PDF bill/invoice + statements (amount in words) | TODO | Print/share A5 bill from bill detail; neat clean design; sample PDFs verified | build |
+| P15-01 | Payments ledger (schema v2) + commission 25% editable + bill snapshot | COMPLETE | `bill_payments_table` ledger; paid totals derived from ledger sums; commission snapshot column + 2500bp backfill; v1→v2 migration test (test/core/migration_test.dart); 25% default editable in Settings/onboarding | build |
+| P15-02 | A5 portrait PDF bill/invoice + statements (amount in words) | IN PROGRESS | Print/share A5 bill from bill detail; neat clean design; sample PDFs verified | build |
 | P15-03 | Local-file backup v2: file-picker restore, payments + commission in backup | TODO | Plain local JSON (no encryption, owner decision); preview before replace | build |
 | P15-04 | Notification engine (dues, follow-ups, backup, weekly summary) | TODO | flutter_local_notifications scheduling tested on device; quiet hours honoured | build |
 | P15-05 | Signed v1.0.0 release | TODO | Keystore outside Git; upgrade-install retains data; QA checklist passed | build |
@@ -56,14 +56,14 @@ Exit criteria:
 - Flutter project scaffolded (`courierdesk`, Android).
 - Documentation system seeded.
 - Business model, rules, screens and decisions captured.
-- All 75 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
+- All 77 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
 - `flutter build apk --debug` succeeds.
 - Chrome web preview works with CourierDesk branding.
 - Documentation validation script (`tool/docs_check.sh`) passes with 0 warnings.
 - Git initialised and first commit created with docs + scaffold + Phase 0 UI.
 - Drift database schema defined in `lib/core/database/app_database.dart` with 4 tables: Bills, Customers, Expenses, Complaints using `@DriftDatabase` annotation.
 - Riverpod providers updated with database-backed controllers (BillsController, CustomersController, ExpensesController, ComplaintsController).
-- All 75 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
+- All 77 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
 - `tool/docs_check.sh` passes with 0 warnings.
 - Physical device (SM A146B, Android 15): app launches successfully with Impeller backend and dynamic colour.
 - Navigation bars properly detected at bottom of screen.
@@ -106,12 +106,12 @@ Exit criteria:
 - Biometric authentication using local_auth package (local only, no cloud).
 - SecurityController added to Riverpod providers.
 - Security state (locked/unlocked) observable via `securityProvider`.
-- All 75 Flutter tests pass; `flutter analyze` reports no issues.
+- All 77 Flutter tests pass; `flutter analyze` reports no issues.
+- **Payments ledger + commission snapshot (P15-01):** schema v2 adds `bill_payments_table` and `bills.commission_rate_bp`; migration backfills 2500 bp and one opening payment per paid bill; register/recordPayment write ledger rows and derive paid totals from their sums; Insights prefers the per-bill snapshot over the current setting; default rate is the owner-confirmed 25% (2500 bp), editable in onboarding/Settings.
 - **Release-first plan approved by owner (2026-12-11):** commission 25% editable anytime (snapshotted per bill), A5 portrait PDF bills/statements with amount in words, plain local backup file (no password encryption), phone now / tablet future. See DECISIONS ADR-013..016.
 
 ## Next up (ordered)
 
-P15-01: Payments ledger schema v2 + commission 25% editable + per-bill snapshot.
 P15-02: A5 portrait PDF bill/invoice + statements (amount in words), print/share.
 P15-03: Local-file backup v2 (file-picker restore; payments + commissionRateBp in backup).
 P15-04: Notification engine (dues after 7 days, follow-ups, backup nudge, weekly summary).
@@ -124,7 +124,7 @@ None blocking Phase 1.5. Still useful to collect: business address/phone/GSTIN/l
 
 ## Verification
 
-- `flutter test`: all 75 tests pass (core, DAO, settings, widget, responsive).
+- `flutter test`: all 77 tests pass (core, DAO, settings, widget, responsive).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.

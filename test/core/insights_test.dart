@@ -10,6 +10,7 @@ Bill billAt({
   int paid = 0,
   String source = 'Branch',
   String method = 'Wallet',
+  int? commissionRateBp,
 }) {
   return Bill(
     id: id,
@@ -29,6 +30,7 @@ Bill billAt({
     account: 'CASH',
     paymentMethod: method,
     trackingStatus: ShipmentStatus.booked,
+    commissionRateBp: commissionRateBp,
   );
 }
 
@@ -211,5 +213,24 @@ void main() {
       expect(Insights.startOfYear(thursday), DateTime(2026, 1, 1));
       expect(Insights.startOfDay(thursday), DateTime(2026, 12, 10));
     });
+  });
+  test('Insights.compute per-bill snapshot wins over current setting', () {
+    final bills = [
+      billAt(
+        id: '9',
+        bookingDate: DateTime(2026, 12, 2),
+        actual: 100000,
+        commissionRateBp: 1000, // snapshotted 10% at booking time
+      ),
+    ];
+    final metrics = Insights.compute(
+      bills: bills,
+      expenses: const [],
+      from: from,
+      to: to,
+      commissionRateBp: 2500, // current setting changed to 25% later
+    );
+    expect(metrics.commissionPaise, 10000);
+    expect(metrics.courierPayablePaise, 90000);
   });
 }

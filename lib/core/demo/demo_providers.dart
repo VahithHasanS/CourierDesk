@@ -34,16 +34,51 @@ class BillsController extends Notifier<List<Bill>> {
   void add(Bill bill) {
     state = [bill, ...state];
     _save((db) => db.upsertBill(bill));
+    _ensureOpeningPayment(bill);
   }
 
   void clearAll() {
     state = const [];
+    ref.read(paymentsProvider.notifier).clearAll();
     _save((db) => db.deleteAllBills());
   }
 
   void replaceAll(List<Bill> bills) {
     state = bills;
     _save((db) => db.replaceAllBills(bills));
+    // Restore path: rebuild ledger rows from each bill's paid total.
+    // (Backups that carry real payment rows replace these afterwards.)
+    ref.read(paymentsProvider.notifier).replaceAll([
+      for (final bill in bills)
+        if (bill.paidPaise > 0)
+          BillPayment(
+            id: 'p-opening-${bill.id}',
+            billId: bill.id,
+            amountPaise: bill.paidPaise,
+            method: bill.paymentMethod,
+            paidAt: bill.submittedAt,
+            note: 'Opening balance',
+          ),
+    ]);
+  }
+
+  /// Guarantees a ledger row exists for a bill's initial paid amount.
+  void _ensureOpeningPayment(Bill bill) {
+    if (bill.paidPaise <= 0) return;
+    final payments = ref.read(paymentsProvider);
+    if (payments.any((p) => p.billId == bill.id)) return;
+    ref
+        .read(paymentsProvider.notifier)
+        .add(
+          BillPayment(
+            id: 'p-opening-${bill.id}',
+            billId: bill.id,
+            amountPaise: bill.paidPaise,
+            method: bill.paymentMethod,
+            paidAt: bill.submittedAt,
+            note: 'Opening balance',
+          ),
+        );
   }
 
   Bill register({
@@ -86,21 +121,39 @@ class BillsController extends Notifier<List<Bill>> {
       awb: awb,
       weightGrams: weightGrams,
       remarks: remarks.trim(),
+      // Snapshot the rate in force now (ADR-014); Settings edits later
+      // must never rewrite this bill's settlement figures.
+      commissionRateBp:
+          ref.read(setupControllerProvider).commissionRateBp ?? 2500,
     );
     state = [bill, ...state];
     _save((db) => db.upsertBill(bill));
+    _ensureOpeningPayment(bill);
     return bill;
   }
 
   void recordPayment(String billId, int amountPaise, String method) {
     if (amountPaise <= 0) return;
+    // Ledger first (ADR-004): the bill's paid total is the ledger sum.
+    ref
+        .read(paymentsProvider.notifier)
+        .add(
+          BillPayment(
+            id: 'p-${DateTime.now().microsecondsSinceEpoch}',
+            billId: billId,
+            amountPaise: amountPaise,
+            method: method,
+            paidAt: DateTime.now(),
+          ),
+        );
+    final paidTotal = ref
+        .read(paymentsProvider)
+        .where((p) => p.billId == billId)
+        .fold<int>(0, (sum, p) => sum + p.amountPaise);
     state = [
       for (final bill in state)
         if (bill.id == billId)
-          bill.copyWith(
-            paidPaise: bill.paidPaise + amountPaise,
-            paymentMethod: method,
-          )
+          bill.copyWith(paidPaise: paidTotal, paymentMethod: method)
         else
           bill,
     ];
@@ -309,7 +362,42 @@ class ComplaintsController extends Notifier<List<Complaint>> {
 
 /// Records loaded from Drift in `main` before the first frame. Empty by
 /// default (tests, web), so controllers start from these and then own state.
+/// Auditable payments ledger (schema v2). Bills derive paid totals and
+/// payment status from these rows.
+class PaymentsController extends Notifier<List<BillPayment>> {
+  @override
+  List<BillPayment> build() => ref.watch(initialPaymentsProvider);
+
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence, same policy as the other controllers.
+      }
+    }());
+  }
+
+  void add(BillPayment payment) {
+    state = [...state, payment];
+    _save((db) => db.upsertPayment(payment));
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllPayments());
+  }
+
+  void replaceAll(List<BillPayment> payments) {
+    state = payments;
+    _save((db) => db.replaceAllPayments(payments));
+  }
+}
+
 final initialBillsProvider = Provider<List<Bill>>((_) => const []);
+final initialPaymentsProvider = Provider<List<BillPayment>>((_) => const []);
 final initialCustomersProvider = Provider<List<Customer>>((_) => const []);
 final initialExpensesProvider = Provider<List<Expense>>((_) => const []);
 final initialComplaintsProvider = Provider<List<Complaint>>((_) => const []);
@@ -317,6 +405,22 @@ final initialComplaintsProvider = Provider<List<Complaint>>((_) => const []);
 final billsProvider = NotifierProvider<BillsController, List<Bill>>(
   BillsController.new,
 );
+
+final paymentsProvider =
+    NotifierProvider<PaymentsController, List<BillPayment>>(
+      PaymentsController.new,
+    );
+
+/// Ledger rows for one bill, oldest first (bill detail payment history).
+final paymentsForBillProvider = Provider.family<List<BillPayment>, String>((
+  ref,
+  billId,
+) {
+  final rows =
+      ref.watch(paymentsProvider).where((p) => p.billId == billId).toList()
+        ..sort((a, b) => a.paidAt.compareTo(b.paidAt));
+  return rows;
+});
 
 final complaintsProvider =
     NotifierProvider<ComplaintsController, List<Complaint>>(

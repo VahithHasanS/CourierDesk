@@ -91,12 +91,13 @@ void main() {
   });
 
   group('SetupController', () {
-    test('commission is unknown until the branch sets it', () async {
+    test('commission defaults to the owner-confirmed 25%', () async {
       final container = await makeContainer();
       addTearDown(container.dispose);
       final setup = container.read(setupControllerProvider);
-      expect(setup.commissionRateBp, isNull);
-      expect(setup.hasCommission, isFalse);
+      // ADR-014: 25% = 2500 bp until the branch edits it in Settings.
+      expect(setup.commissionRateBp, 2500);
+      expect(setup.hasCommission, isTrue);
       expect(setup.businessName, 'PC-4 Courier Desk');
     });
 
@@ -141,7 +142,7 @@ void main() {
       );
     });
 
-    test('commission can be cleared back to unknown', () async {
+    test('clearing the rate falls back to the 25% default on reload', () async {
       final container = await makeContainer(
         values: {'commission_rate_bp': 2000},
       );
@@ -149,8 +150,12 @@ void main() {
       await container
           .read(setupControllerProvider.notifier)
           .setCommissionRate(null);
-      expect(container.read(setupControllerProvider).commissionRateBp, isNull);
-      expect(container.read(setupControllerProvider).hasCommission, isFalse);
+      final reloaded = await makeContainer(
+        prefs: await SharedPreferences.getInstance(),
+      );
+      addTearDown(reloaded.dispose);
+      expect(reloaded.read(setupControllerProvider).commissionRateBp, 2500);
+      expect(reloaded.read(setupControllerProvider).hasCommission, isTrue);
     });
   });
 
