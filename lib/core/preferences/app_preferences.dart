@@ -76,9 +76,64 @@ class AppPreferences {
     }
   }
 
+  // Reminder preferences (P15-04). Defaults mirror the Reminders screen.
+  bool get reminderDue => _prefs.getBool('reminder_due') ?? true;
+  bool get reminderFollowUps => _prefs.getBool('reminder_followups') ?? true;
+  bool get reminderWeekly => _prefs.getBool('reminder_weekly') ?? true;
+  bool get reminderBackup => _prefs.getBool('reminder_backup') ?? false;
+  bool get reminderQuietHours => _prefs.getBool('reminder_quiet') ?? true;
+
+  ReminderPreferences loadReminderPreferences() => ReminderPreferences(
+    dueReminders: reminderDue,
+    followUps: reminderFollowUps,
+    weeklySummary: reminderWeekly,
+    backupNudge: reminderBackup,
+    quietHours: reminderQuietHours,
+  );
+
+  Future<void> saveReminderPreferences(ReminderPreferences prefs) =>
+      Future.wait([
+        _prefs.setBool('reminder_due', prefs.dueReminders),
+        _prefs.setBool('reminder_followups', prefs.followUps),
+        _prefs.setBool('reminder_weekly', prefs.weeklySummary),
+        _prefs.setBool('reminder_backup', prefs.backupNudge),
+        _prefs.setBool('reminder_quiet', prefs.quietHours),
+      ]);
+
   String get businessName =>
       _prefs.getString(_kBusinessName) ?? 'PC-4 Courier Desk';
 
   Future<void> setBusinessName(String value) =>
       _prefs.setString(_kBusinessName, value);
+}
+
+/// Reminder toggles from Settings → Reminders, persisted on-device.
+class ReminderPreferences {
+  const ReminderPreferences({
+    this.dueReminders = true,
+    this.followUps = true,
+    this.weeklySummary = true,
+    this.backupNudge = false,
+    this.quietHours = true,
+  });
+
+  final bool dueReminders;
+  final bool followUps;
+  final bool weeklySummary;
+  final bool backupNudge;
+  final bool quietHours;
+
+  ReminderPreferences copyWith({
+    bool? dueReminders,
+    bool? followUps,
+    bool? weeklySummary,
+    bool? backupNudge,
+    bool? quietHours,
+  }) => ReminderPreferences(
+    dueReminders: dueReminders ?? this.dueReminders,
+    followUps: followUps ?? this.followUps,
+    weeklySummary: weeklySummary ?? this.weeklySummary,
+    backupNudge: backupNudge ?? this.backupNudge,
+    quietHours: quietHours ?? this.quietHours,
+  );
 }

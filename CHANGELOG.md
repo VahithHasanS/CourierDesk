@@ -6,6 +6,8 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ### Added
 
+- Local notification engine: dues (after 7 days), complaint follow-ups, Monday weekly summary and a Sunday backup nudge — with quiet hours, persisted preferences and in-app Android permission flow.
+
 - Backup v2: dated plain local backup files including the payments ledger; restore from any chosen file with validation and preview; CSV import can pick a file instead of pasting.
 
 - Project documentation system: agent contract, memory, requirements, UX, architecture, data model, business rules, testing, release, roadmap, decisions, questions and glossary.

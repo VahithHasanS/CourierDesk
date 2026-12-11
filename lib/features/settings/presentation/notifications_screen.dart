@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/demo/demo_providers.dart';
+import '../../../core/notifications/notification_service.dart';
+import '../../../core/notifications/reminder_planner.dart';
+import '../../../core/preferences/app_preferences.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 
-/// Reminder preferences. Toggles are remembered on this device; actual
-/// scheduling lands with the reminder engine in Phase 3. Android controls
-/// whether notifications are allowed at all — the button below opens the
-/// system settings page for this app.
+/// Reminder preferences (P15-04). Toggles persist on-device and drive the
+/// local notification engine: enabling the first reminder requests the
+/// Android 13+ permission; the system settings button deep-links to the
+/// per-app page Android controls.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -24,6 +30,72 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   var _followUps = true;
   var _backupNudge = false;
   var _quietHours = true;
+  var _permissionEnabled = false;
+  late final AppPreferences _preferences;
+
+  @override
+  void initState() {
+    super.initState();
+    _preferences = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(appPreferencesProvider);
+    final saved = _preferences.loadReminderPreferences();
+    _dueReminders = saved.dueReminders;
+    _followUps = saved.followUps;
+    _weeklySummary = saved.weeklySummary;
+    _backupNudge = saved.backupNudge;
+    _quietHours = saved.quietHours;
+    _refreshPermission();
+  }
+
+  Future<void> _refreshPermission() async {
+    final enabled = await NotificationService.areEnabled();
+    if (!mounted) return;
+    setState(() => _permissionEnabled = enabled);
+  }
+
+  Future<void> _update({
+    bool? due,
+    bool? followUps,
+    bool? weekly,
+    bool? backup,
+    bool? quiet,
+  }) async {
+    setState(() {
+      if (due != null) _dueReminders = due;
+      if (followUps != null) _followUps = followUps;
+      if (weekly != null) _weeklySummary = weekly;
+      if (backup != null) _backupNudge = backup;
+      if (quiet != null) _quietHours = quiet;
+    });
+    final wantsReminder =
+        due == true || followUps == true || weekly == true || backup == true;
+    if (wantsReminder && !_permissionEnabled) {
+      final granted = await NotificationService.requestPermission();
+      if (mounted) setState(() => _permissionEnabled = granted);
+    }
+    await _saveAndReschedule();
+  }
+
+  Future<void> _saveAndReschedule() async {
+    final prefs = ReminderPreferences(
+      dueReminders: _dueReminders,
+      followUps: _followUps,
+      weeklySummary: _weeklySummary,
+      backupNudge: _backupNudge,
+      quietHours: _quietHours,
+    );
+    final container = ProviderScope.containerOf(context);
+    await _preferences.saveReminderPreferences(prefs);
+    final planned = ReminderPlanner.plan(
+      bills: container.read(billsProvider),
+      complaints: container.read(complaintsProvider),
+      prefs: prefs,
+      now: DateTime.now(),
+    );
+    await NotificationService.reschedule(planned);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,17 +135,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Notifications disabled',
+                                  _permissionEnabled
+                                      ? 'Reminders are on'
+                                      : 'Notifications are off',
                                   style: theme.textTheme.titleSmall,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Android has notifications for CourierDesk '
-                                  'turned off. Turn them on in system settings '
-                                  'using the button below. The toggles here '
-                                  'remember your choices for when the reminder '
-                                  'engine arrives in Phase 3 — nothing is sent '
-                                  'anywhere.',
+                                  _permissionEnabled
+                                      ? 'CourierDesk will remind you about '
+                                            'unpaid bills, complaint follow-ups '
+                                            'and your weekly settlement — all '
+                                            'on this phone, nothing is sent '
+                                            'anywhere else.'
+                                      : 'Android has notifications for '
+                                            'CourierDesk turned off. Turning a '
+                                            'reminder on below asks for '
+                                            'permission; you can also enable '
+                                            'them in system settings using '
+                                            'the button below.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
@@ -100,8 +180,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             subtitle:
                                 'Remind me when a bill is unpaid after 7 days.',
                             value: _dueReminders,
-                            onChanged: (value) =>
-                                setState(() => _dueReminders = value),
+                            onChanged: (value) => _update(due: value),
                           ),
                           const Divider(height: 1),
                           _ReminderRow(
@@ -111,8 +190,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 'Monday morning recap of bookings, dues and '
                                 'what to remit.',
                             value: _weeklySummary,
-                            onChanged: (value) =>
-                                setState(() => _weeklySummary = value),
+                            onChanged: (value) => _update(weekly: value),
                           ),
                         ],
                       ),
@@ -134,8 +212,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 'Ping me when a complaint follow-up date '
                                 'arrives.',
                             value: _followUps,
-                            onChanged: (value) =>
-                                setState(() => _followUps = value),
+                            onChanged: (value) => _update(followUps: value),
                           ),
                           const Divider(height: 1),
                           _ReminderRow(
@@ -145,8 +222,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 'Remind me when no backup has been taken for '
                                 'seven days.',
                             value: _backupNudge,
-                            onChanged: (value) =>
-                                setState(() => _backupNudge = value),
+                            onChanged: (value) => _update(backup: value),
                           ),
                           const Divider(height: 1),
                           _ReminderRow(
@@ -156,8 +232,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 'Stay silent between 21:00 and 08:00. Urgent '
                                 'complaints still show in the app.',
                             value: _quietHours,
-                            onChanged: (value) =>
-                                setState(() => _quietHours = value),
+                            onChanged: (value) => _update(quiet: value),
                           ),
                         ],
                       ),
@@ -179,11 +254,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   style: theme.textTheme.titleSmall,
                                 ),
                               ),
-                              const StatusPill(
-                                label: 'Off',
-                                tone: PillTone.warning,
+                              StatusPill(
+                                label: _permissionEnabled ? 'On' : 'Off',
+                                tone: _permissionEnabled
+                                    ? PillTone.success
+                                    : PillTone.warning,
                                 dense: true,
-                                icon: Icons.lock_clock_outlined,
+                                icon: _permissionEnabled
+                                    ? Icons.notifications_active_outlined
+                                    : Icons.lock_clock_outlined,
                               ),
                             ],
                           ),
@@ -229,13 +308,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                           const SizedBox(height: Space.sm),
                           OutlinedButton.icon(
-                            onPressed: () {
+                            onPressed: () async {
                               Haptics.tap();
+                              await _saveAndReschedule();
+                              await _refreshPermission();
+                              if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: Text(
-                                    'Reminder preferences saved for this '
-                                    'device. Scheduling arrives with Phase 3.',
+                                    _permissionEnabled
+                                        ? 'Reminder preferences saved and '
+                                              'scheduled.'
+                                        : 'Preferences saved. Android '
+                                              'notifications are still off — '
+                                              'use the settings button above.',
                                   ),
                                 ),
                               );

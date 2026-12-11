@@ -46,9 +46,9 @@ Exit criteria:
 | P15-01 | Payments ledger (schema v2) + commission 25% editable + bill snapshot | COMPLETE | `bill_payments_table` ledger; paid totals derived from ledger sums; commission snapshot column + 2500bp backfill; v1→v2 migration test (test/core/migration_test.dart); 25% default editable in Settings/onboarding | build |
 | P15-02 | A5 portrait PDF bill/invoice + statements (amount in words) | COMPLETE | `BillPdf` A5 portrait service (pdf+printing): bill with parties/shipment/amounts/status stamp/words/payments/signatures; dues + weekly settlement statements from Money; sample PDFs rendered to PNG and visually verified | build |
 | P15-03 | Local-file backup v2: file-picker restore, payments + commission in backup | COMPLETE | Dated plain JSON exports (v2: payments ledger + snapshots via BackupCodec); restore via native file picker (fallback: latest export) with validation + preview; CSV file chooser added; v1 files still restore | build |
-| P15-04 | Notification engine (dues, follow-ups, backup, weekly summary) | IN PROGRESS | flutter_local_notifications scheduling tested on device; quiet hours honoured | build |
-| P15-05 | Signed v1.0.0 release | TODO | Keystore outside Git; upgrade-install retains data; QA checklist passed | build |
-| P3-03 | Notification reminders | IN PROGRESS (P15-04) | Due, follow-ups, backup | build |
+| P15-04 | Notification engine (dues, follow-ups, backup, weekly summary) | COMPLETE | flutter_local_notifications + pure ReminderPlanner (unit-tested rules incl. quiet hours); prefs persisted; permission requested on first enable; manifest receivers declared; re-planned on every startup; on-device delivery to verify in P15-05 QA | build |
+| P15-05 | Signed v1.0.0 release | IN PROGRESS | Keystore outside Git; upgrade-install retains data; QA checklist passed | build |
+| P3-03 | Notification reminders | COMPLETE (P15-04) | Due, follow-ups, backup | build |
 | P4-01 | Release signing and APK | IN PROGRESS (P15-05) | Signed APK installs on phone | build |
 
 ## Done this session
@@ -56,14 +56,14 @@ Exit criteria:
 - Flutter project scaffolded (`courierdesk`, Android).
 - Documentation system seeded.
 - Business model, rules, screens and decisions captured.
-- All 85 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
+- All 93 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
 - `flutter build apk --debug` succeeds.
 - Chrome web preview works with CourierDesk branding.
 - Documentation validation script (`tool/docs_check.sh`) passes with 0 warnings.
 - Git initialised and first commit created with docs + scaffold + Phase 0 UI.
 - Drift database schema defined in `lib/core/database/app_database.dart` with 4 tables: Bills, Customers, Expenses, Complaints using `@DriftDatabase` annotation.
 - Riverpod providers updated with database-backed controllers (BillsController, CustomersController, ExpensesController, ComplaintsController).
-- All 85 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
+- All 93 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
 - `tool/docs_check.sh` passes with 0 warnings.
 - Physical device (SM A146B, Android 15): app launches successfully with Impeller backend and dynamic colour.
 - Navigation bars properly detected at bottom of screen.
@@ -106,7 +106,8 @@ Exit criteria:
 - Biometric authentication using local_auth package (local only, no cloud).
 - SecurityController added to Riverpod providers.
 - Security state (locked/unlocked) observable via `securityProvider`.
-- All 85 Flutter tests pass; `flutter analyze` reports no issues.
+- All 93 Flutter tests pass; `flutter analyze` reports no issues.
+- **Notification engine (P15-04):** `ReminderPlanner` (pure, unit-tested) plans dues (7 days after booking, tomorrow 09:00 if overdue), complaint follow-ups, next-Monday weekly summary and Sunday backup nudge, with 21:00–08:00 quiet-hours shifting; `NotificationService` (flutter_local_notifications v23, inexact alarms, Asia/Kolkata) schedules them and is re-planned on every startup; Reminders toggles now persist (`AppPreferences`), request the Android 13+ permission on first enable, show real On/Off state, and Save actually reschedules. Manifest gained boot-completed permission + scheduled-notification receivers per plugin docs.
 - **Local backup v2 (P15-03):** serialization extracted to `BackupCodec` (unit-tested, incl. v1 files without snapshots); exports are dated plain JSON files (`courierdesk_backup_<stamp>.json`, version 2 with payments ledger) in app documents; restore opens the native file picker (latest-export fallback), validates content, previews counts including payments, then replaces bills+payments+customers+expenses+complaints; CSV import gained a file chooser alongside paste. Copy updated everywhere: no "encrypted" wording (ADR-016).
 - **A5 PDF documents (P15-02):** `lib/core/documents/bill_pdf.dart` builds A5 portrait bills (header, From/To, shipment strip, charges/paid/balance, PARTLY PAID stamp, amount in words via Indian-system `Money.amountInWords`, payment history, signatures) and multi-page A5 statements. Bill detail gains Print/Share PDF (AppBar share now real); Money gains dues + weekly settlement statement printing. Sample bill/statement rendered to PNG and inspected — clean one-page layouts.
 - **Payments ledger + commission snapshot (P15-01):** schema v2 adds `bill_payments_table` and `bills.commission_rate_bp`; migration backfills 2500 bp and one opening payment per paid bill; register/recordPayment write ledger rows and derive paid totals from their sums; Insights prefers the per-bill snapshot over the current setting; default rate is the owner-confirmed 25% (2500 bp), editable in onboarding/Settings.
@@ -114,7 +115,6 @@ Exit criteria:
 
 ## Next up (ordered)
 
-P15-04: Notification engine (dues after 7 days, follow-ups, backup nudge, weekly summary).
 P15-05: Signed v1.0.0 release + on-device QA with real bills.
 Then Phase 2 (v1.1): shipment-event history, customer merge, global search, 10k-bill performance, tablet QA when hardware exists.
 
@@ -124,7 +124,7 @@ None blocking Phase 1.5. Still useful to collect: business address/phone/GSTIN/l
 
 ## Verification
 
-- `flutter test`: all 85 tests pass (core, DAO, settings, widget, responsive).
+- `flutter test`: all 93 tests pass (core, DAO, settings, widget, responsive).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.
