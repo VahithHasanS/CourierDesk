@@ -4,6 +4,23 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
+First signed release for the PC-4 branch phone (sideload).
+
+### Added
+
+- Payments ledger (schema v2) with derived payment status and per-bill commission snapshots; default commission 25%, editable in Settings.
+- A5 portrait PDF bills/invoices (amount in words, payment history) and A5 dues/settlement statements — print or share.
+- Local backup files (plain JSON, dated exports) with file-picker restore and CSV file import.
+- Local notification engine: payment-due, follow-up, weekly-summary and backup reminders with quiet hours and persisted preferences.
+- Real on-device Drift persistence across restarts (landed pre-1.0, P1).
+
+### Changed
+
+- Android: AGP 9.1.1, compileSdk 37, core-library desugaring; release builds are signed with the project keystore (debug fallback only when key.properties is absent).
+
+
 ### Added
 
 - Local notification engine: dues (after 7 days), complaint follow-ups, Monday weekly summary and a Sunday backup nudge — with quiet hours, persisted preferences and in-app Android permission flow.

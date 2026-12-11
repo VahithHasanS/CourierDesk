@@ -47,9 +47,9 @@ Exit criteria:
 | P15-02 | A5 portrait PDF bill/invoice + statements (amount in words) | COMPLETE | `BillPdf` A5 portrait service (pdf+printing): bill with parties/shipment/amounts/status stamp/words/payments/signatures; dues + weekly settlement statements from Money; sample PDFs rendered to PNG and visually verified | build |
 | P15-03 | Local-file backup v2: file-picker restore, payments + commission in backup | COMPLETE | Dated plain JSON exports (v2: payments ledger + snapshots via BackupCodec); restore via native file picker (fallback: latest export) with validation + preview; CSV file chooser added; v1 files still restore | build |
 | P15-04 | Notification engine (dues, follow-ups, backup, weekly summary) | COMPLETE | flutter_local_notifications + pure ReminderPlanner (unit-tested rules incl. quiet hours); prefs persisted; permission requested on first enable; manifest receivers declared; re-planned on every startup; on-device delivery to verify in P15-05 QA | build |
-| P15-05 | Signed v1.0.0 release | IN PROGRESS | Keystore outside Git; upgrade-install retains data; QA checklist passed | build |
+| P15-05 | Signed v1.0.0 release | COMPLETE (build) | Keystore at ~/.courierdesk/keystore.jks (outside Git), release signing wired via git-ignored android/key.properties; app-release.apk v1.0.0+1 verified with apksigner (SHA-256 cb35b93b…); AGP 9.1.1 + compileSdk 37 + desugaring. On-device install + father trial pending (no Android device connected this session) | build |
 | P3-03 | Notification reminders | COMPLETE (P15-04) | Due, follow-ups, backup | build |
-| P4-01 | Release signing and APK | IN PROGRESS (P15-05) | Signed APK installs on phone | build |
+| P4-01 | Release signing and APK | COMPLETE (build) | Signed v1.0.0 APK built + verified; device install is the owner's next step | build |
 
 ## Done this session
 
@@ -107,6 +107,7 @@ Exit criteria:
 - SecurityController added to Riverpod providers.
 - Security state (locked/unlocked) observable via `securityProvider`.
 - All 93 Flutter tests pass; `flutter analyze` reports no issues.
+- **Signed v1.0.0 release build (P15-05):** keystore generated outside the repo (~/.courierdesk/keystore.jks, RSA-4096, 10000 days); passwords live only in git-ignored android/key.properties (WARNING: back up both — losing them means no updates). Gradle release signing reads key.properties with debug fallback only when absent. Bump: AGP 9.1.0→9.1.1, compileSdk 37 (flutter_local_notifications 23 + androidx.core require it; targetSdk unchanged), core-library desugaring 2.1.4. Version 1.0.0+1. `apksigner verify` passes (CN=PC-4 Courier Desk, SHA-256 cb35b93beebb…e8dc — full digest in RELEASE.md). Debug APK also builds.
 - **Notification engine (P15-04):** `ReminderPlanner` (pure, unit-tested) plans dues (7 days after booking, tomorrow 09:00 if overdue), complaint follow-ups, next-Monday weekly summary and Sunday backup nudge, with 21:00–08:00 quiet-hours shifting; `NotificationService` (flutter_local_notifications v23, inexact alarms, Asia/Kolkata) schedules them and is re-planned on every startup; Reminders toggles now persist (`AppPreferences`), request the Android 13+ permission on first enable, show real On/Off state, and Save actually reschedules. Manifest gained boot-completed permission + scheduled-notification receivers per plugin docs.
 - **Local backup v2 (P15-03):** serialization extracted to `BackupCodec` (unit-tested, incl. v1 files without snapshots); exports are dated plain JSON files (`courierdesk_backup_<stamp>.json`, version 2 with payments ledger) in app documents; restore opens the native file picker (latest-export fallback), validates content, previews counts including payments, then replaces bills+payments+customers+expenses+complaints; CSV import gained a file chooser alongside paste. Copy updated everywhere: no "encrypted" wording (ADR-016).
 - **A5 PDF documents (P15-02):** `lib/core/documents/bill_pdf.dart` builds A5 portrait bills (header, From/To, shipment strip, charges/paid/balance, PARTLY PAID stamp, amount in words via Indian-system `Money.amountInWords`, payment history, signatures) and multi-page A5 statements. Bill detail gains Print/Share PDF (AppBar share now real); Money gains dues + weekly settlement statement printing. Sample bill/statement rendered to PNG and inspected — clean one-page layouts.
@@ -115,12 +116,12 @@ Exit criteria:
 
 ## Next up (ordered)
 
-P15-05: Signed v1.0.0 release + on-device QA with real bills.
-Then Phase 2 (v1.1): shipment-event history, customer merge, global search, 10k-bill performance, tablet QA when hardware exists.
+Owner device trial (P15-05 remainder): connect the SM A146B, export a backup from the currently installed test build if its data matters (the signed release uses a new key, so the first install needs uninstall → install; data in app-private storage does not carry over), install `app-release.apk`, then run the TESTING.md manual QA checklist with real bills — book, print A5 bill, part-pay, backup/restore via picker, enable reminders and confirm arrival.
+Then Phase 2 (v1.1): shipment-event history, customer merge, complaints attachments, global search, 10k-bill performance, tablet QA when hardware exists.
 
 ## Blocked / needs input
 
-None blocking Phase 1.5. Still useful to collect: business address/phone/GSTIN/logo for the PDF header defaults (Q-04, editable in Settings), partner names/tracking URLs (Q-08), and a printer test for A5 output. Physical device (SM A146B) available for iteration.
+Signed v1.0.0 is built; remaining gate is the owner device trial above. Still useful to collect: business address/phone/GSTIN/logo for the PDF header defaults (Q-04, editable in Settings), partner names/tracking URLs (Q-08), and a printer test for A5 output. Physical device (SM A146B) available for iteration.
 
 ## Verification
 

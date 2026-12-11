@@ -40,3 +40,4 @@ local.properties
 courierdesk_backup.json
 *.iml
 .flutter-plugins-dependencies
+*.jks

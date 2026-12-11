@@ -16,7 +16,7 @@ Last updated: 2026-12-11 14:08 IST
 | R-10 | Performance degrades with years of data | Medium | Medium | Indexes, pagination, SQL aggregates, 10k-bill benchmark | build |
 | R-11 | PDF/font rendering issues on device | Medium | Medium | Bundle fonts, test A4 and 80 mm, share/print on device | build |
 | R-12 | Future cloud sync conflicts | Medium | High | Sync-ready keys and timestamps, opt-in design, conflict strategy before implementation | build |
-| R-13 | Keystore lost, updates impossible | Low | Critical | Generate once, two offline backups, document in RELEASE, never commit | user |
+| R-13 | Keystore lost, updates impossible | Low | Critical | Generate once, two offline backups, document in RELEASE, never commit. v1.0.0 keystore: ~/.courierdesk/keystore.jks + git-ignored android/key.properties (back both up) | user |
 | R-14 | User finds the app too complex | Medium | High | 60-second bill flow, progressive disclosure, onboarding, customer testing | build/user |
 | R-15 | Tamil localisation delay | Low | Low | ARB from day one, Tamil fonts bundled, translate later | build |
 

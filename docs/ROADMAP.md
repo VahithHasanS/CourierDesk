@@ -32,7 +32,7 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 
 ## Phase 1.5 — Release hardening for v1.0 (owner-approved 2026-12-11)
 
-**Status: IN PROGRESS** — release first. See STATE.md P15-01..P15-05.
+**Status: DONE (build)** — signed v1.0.0 produced 2026-12-11; owner device trial pending. See STATE.md P15-01..P15-05.
 
 - Payments ledger table (schema v2) + commission 25% editable/snapshotted (ADR-014).
 - A5 portrait PDF bill/invoice + statements, amount in words (ADR-015).
