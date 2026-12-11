@@ -10,6 +10,8 @@ First signed release for the PC-4 branch phone (sideload).
 
 ### Added
 
+- Share backup file from Backup & import (system share sheet — WhatsApp, Drive, email). Found and fixed via live on-device QA, along with stale commission/backup copy from the pre-25% era.
+
 - Payments ledger (schema v2) with derived payment status and per-bill commission snapshots; default commission 25%, editable in Settings.
 - A5 portrait PDF bills/invoices (amount in words, payment history) and A5 dues/settlement statements — print or share.
 - Local backup files (plain JSON, dated exports) with file-picker restore and CSV file import.

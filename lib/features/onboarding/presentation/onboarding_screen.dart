@@ -494,8 +494,9 @@ class _BusinessPage extends StatelessWidget {
                     ),
                     const SizedBox(height: Space.xxs),
                     Text(
-                      'Not sure yet? Leave it blank. CourierDesk never guesses '
-                      'your rate; reports show a setup prompt until you add it.',
+                      'Defaults to 25% — the rate your branch confirmed. '
+                      'Change it any time in Settings; bills already booked '
+                      'keep the rate they were booked at.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

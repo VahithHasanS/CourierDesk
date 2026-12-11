@@ -86,9 +86,9 @@ Keep the previous signed APK. Reinstall it over the new version only if the sign
 
 ### v1.0.0 — 2026-12-11
 
-- Version: `1.0.0+1` (pubspec), git tag `v1.0.0`.
+- Version: `1.0.0+3` at tag (builds +1..+3; +3 adds Share backup fix), git tag `v1.0.0`.
 - Artifact: `build/app/outputs/flutter-apk/app-release.apk` (~70 MB), built with `flutter build apk --release`.
 - Signing: project keystore `~/.courierdesk/keystore.jks` (alias `courierdesk`, RSA-4096); passwords only in git-ignored `android/key.properties` on the build machine. Back up BOTH files in two safe places — losing them makes updates impossible (R-13).
 - Certificate SHA-256 (public): `cb35b93beebb6b5965f04899cbcbf54a80a0af9939c8a3ab07d029d00927e8dc`
 - Verified: `apksigner verify --print-certs` ✓, `flutter analyze` clean, `flutter test` 93/93, debug APK builds.
-- Pending owner step: install on the SM A146B (one-time uninstall of any previous debug-signed test install first — export a backup from the old app if its data matters) and run the TESTING.md manual QA checklist.
+- Device verification: installed and live-tested on SM A146B (Android 15) — onboarding, bill create/print/part-pay, restart persistence, backup export/restore/reset cycle, reminder permission + scheduled alarm, share-sheet backup. All passed (see journal 2026-12-11).

@@ -372,12 +372,10 @@ class _HeroCard extends StatelessWidget {
                           padding: const EdgeInsets.only(left: Space.md),
                           child: _HeroStat(
                             label: 'Commission this month',
-                            value: monthly.commissionPaise == 0
-                                ? 'Not set'
-                                : Money.format(
-                                    monthly.commissionPaise,
-                                    compact: true,
-                                  ),
+                            value: Money.format(
+                              monthly.commissionPaise,
+                              compact: true,
+                            ),
                           ),
                         ),
                       ),
@@ -668,7 +666,6 @@ class _MetricsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final colors = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -707,12 +704,8 @@ class _MetricsSection extends StatelessWidget {
                 label: 'Commission',
                 icon: Icons.percent_rounded,
                 tone: colors.success,
-                value: month.commissionPaise == 0
-                    ? Text('Not set', style: theme.textTheme.titleMedium)
-                    : MoneyText(month.commissionPaise, compact: true),
-                caption: month.commissionPaise == 0
-                    ? 'Add your rate'
-                    : 'Earned this month',
+                value: MoneyText(month.commissionPaise, compact: true),
+                caption: 'Earned this month',
               ),
               MetricTile(
                 label: 'Net profit',

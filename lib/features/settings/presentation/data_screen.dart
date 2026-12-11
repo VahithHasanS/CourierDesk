@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
@@ -117,6 +118,16 @@ class DataScreen extends ConsumerWidget {
                                 'Everything — bills, customers, payments, '
                                 'expenses, complaints — in one file.',
                             onTap: () => _exportBackup(context, ref),
+                          ),
+                          const Divider(height: 1),
+                          _ActionRow(
+                            icon: Icons.ios_share_rounded,
+                            title: 'Share backup file',
+                            subtitle:
+                                'Send a copy to WhatsApp, Drive or email. '
+                                'The file has no password — share it only '
+                                'with people you trust.',
+                            onTap: () => _shareBackup(context, ref),
                           ),
                           const Divider(height: 1),
                           _ActionRow(
@@ -270,14 +281,13 @@ class DataScreen extends ConsumerWidget {
     return candidates.first;
   }
 
-  Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
-    Haptics.tap();
+  Map<String, dynamic> _backupPayload(WidgetRef ref) {
     final bills = ref.read(billsProvider);
     final customers = ref.read(customersProvider);
     final expenses = ref.read(expensesProvider);
     final complaints = ref.read(complaintsProvider);
     final payments = ref.read(paymentsProvider);
-    final payload = {
+    return {
       'app': 'courierdesk',
       'version': 2,
       'exportedAt': DateTime.now().toIso8601String(),
@@ -287,6 +297,44 @@ class DataScreen extends ConsumerWidget {
       'expenses': expenses.map(BackupCodec.expenseToJson).toList(),
       'complaints': complaints.map(BackupCodec.complaintToJson).toList(),
     };
+  }
+
+  Future<void> _shareBackup(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    try {
+      // share_plus clears cache/share_plus/ then copies the given files
+      // into it — so write our copy in the cache root, NOT inside that
+      // folder, or it would delete our own file before sharing.
+      final cache = await getTemporaryDirectory();
+      final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+      final file = File('${cache.path}/courierdesk_backup_$stamp.json');
+      await file.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(_backupPayload(ref)),
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text:
+              'CourierDesk backup (plain file, no password). '
+              'Restore it from Settings \u2192 Backup and import.',
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share the backup file.')),
+      );
+    }
+  }
+
+  Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    final bills = ref.read(billsProvider);
+    final customers = ref.read(customersProvider);
+    final expenses = ref.read(expensesProvider);
+    final complaints = ref.read(complaintsProvider);
+    final payments = ref.read(paymentsProvider);
+    final payload = _backupPayload(ref);
     final file = await _backupFile();
     await file.writeAsString(
       const JsonEncoder.withIndent('  ').convert(payload),

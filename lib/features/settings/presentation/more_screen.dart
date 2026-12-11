@@ -205,8 +205,7 @@ class MoreScreen extends ConsumerWidget {
                             _MoreTile(
                               icon: Icons.backup_outlined,
                               title: 'Backup and import',
-                              subtitle:
-                                  'Encrypted backup, restore and CSV import',
+                              subtitle: 'Backup file, restore and CSV import',
                               onTap: () => context.push('/more/data'),
                             ),
                             const Divider(height: 1),
