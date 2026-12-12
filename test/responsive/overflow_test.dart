@@ -128,6 +128,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('bills and customers grid views stay clean at 320 px / 200%', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const BillsScreen());
+    await tester.ensureVisible(find.byTooltip('Grid view'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Grid view'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull, reason: 'bills grid overflowed');
+
+    await pumpScreen(tester, const CustomersScreen());
+    await tester.ensureVisible(find.byTooltip('Grid view'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Grid view'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull, reason: 'customers grid overflowed');
+  });
+
   testWidgets('money format stays tabular in metric tiles', (tester) async {
     await pumpScreen(tester, const MoneyScreen());
     expect(find.textContaining('₹'), findsWidgets);

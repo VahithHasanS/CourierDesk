@@ -19,6 +19,18 @@ class AppPreferences {
   static const _kReduceMotion = 'theme_reduce_motion';
   static const _kCommissionBp = 'commission_rate_bp';
   static const _kBusinessName = 'business_name';
+  static const _kBillsGridView = 'bills_grid_view';
+  static const _kCustomersGridView = 'customers_grid_view';
+
+  bool get billsGridView => _prefs.getBool(_kBillsGridView) ?? false;
+
+  Future<void> setBillsGridView(bool value) =>
+      _prefs.setBool(_kBillsGridView, value);
+
+  bool get customersGridView => _prefs.getBool(_kCustomersGridView) ?? false;
+
+  Future<void> setCustomersGridView(bool value) =>
+      _prefs.setBool(_kCustomersGridView, value);
 
   bool get onboardingCompleted => _prefs.getBool(_kOnboarding) ?? false;
 

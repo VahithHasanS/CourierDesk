@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -15,6 +16,7 @@ import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../core/widgets/view_mode_toggle.dart';
 import 'customer_detail_screen.dart';
 
 class CustomersScreen extends ConsumerStatefulWidget {
@@ -29,6 +31,13 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   var _query = '';
   var _onlyDues = false;
   String? _accountFilter;
+  var _gridView = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _gridView = ref.read(appPreferencesProvider).customersGridView;
+  }
 
   @override
   void dispose() {
@@ -92,6 +101,11 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       },
       selectedId: wide ? ref.watch(selectedCustomerIdProvider) : null,
       onAdd: () => showAddCustomerSheet(context, ref),
+      gridView: _gridView,
+      onGridChanged: (value) {
+        setState(() => _gridView = value);
+        ref.read(appPreferencesProvider).setCustomersGridView(value);
+      },
     );
 
     if (!wide) return SafeArea(bottom: false, child: pane);
@@ -137,6 +151,8 @@ class _CustomerListPane extends StatelessWidget {
     required this.onSelect,
     required this.selectedId,
     required this.onAdd,
+    required this.gridView,
+    required this.onGridChanged,
   });
 
   final TextEditingController queryController;
@@ -152,6 +168,8 @@ class _CustomerListPane extends StatelessWidget {
   final ValueChanged<Customer> onSelect;
   final String? selectedId;
   final VoidCallback onAdd;
+  final bool gridView;
+  final ValueChanged<bool> onGridChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -208,16 +226,24 @@ class _CustomerListPane extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontal),
-          child: AppSearchField(
-            hintText: 'Name, phone or city',
-            controller: queryController,
-            onChanged: onQueryChanged,
-            trailing: query.isEmpty
-                ? null
-                : IconButton(
-                    onPressed: onClearQuery,
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                  ),
+          child: Row(
+            children: [
+              Expanded(
+                child: AppSearchField(
+                  hintText: 'Name, phone or city',
+                  controller: queryController,
+                  onChanged: onQueryChanged,
+                  trailing: query.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: onClearQuery,
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                ),
+              ),
+              const SizedBox(width: Space.xs),
+              ViewModeToggle(grid: gridView, onChanged: onGridChanged),
+            ],
           ),
         ),
         const SizedBox(height: Space.xs),
@@ -271,23 +297,71 @@ class _CustomerListPane extends StatelessWidget {
                   actionLabel: query.isEmpty ? 'Add customer' : null,
                   onAction: query.isEmpty ? onAdd : null,
                 )
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontal,
-                    Space.xs,
-                    horizontal,
-                    120,
-                  ),
-                  itemCount: customers.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: Space.xs),
-                  itemBuilder: (context, index) {
-                    final customer = customers[index];
-                    return _CustomerTile(
-                      customer: customer,
-                      selected: selectedId == customer.id,
-                      onTap: () => onSelect(customer),
+              : AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) {
+                    final slide =
+                        Tween<Offset>(
+                          begin: const Offset(0, 0.04),
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOut,
+                          ),
+                        );
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(position: slide, child: child),
                     );
                   },
+                  child: gridView
+                      ? GridView.builder(
+                          key: const ValueKey('customers-grid'),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontal,
+                            Space.xs,
+                            horizontal,
+                            120,
+                          ),
+                          gridDelegate:
+                              SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 240,
+                                mainAxisExtent: MediaQuery.textScalerOf(context)
+                                    .scale(166),
+                                crossAxisSpacing: Space.xs,
+                                mainAxisSpacing: Space.xs,
+                              ),
+                          itemCount: customers.length,
+                          itemBuilder: (context, index) {
+                            final customer = customers[index];
+                            return _CustomerGridTile(
+                              customer: customer,
+                              selected: selectedId == customer.id,
+                              onTap: () => onSelect(customer),
+                            );
+                          },
+                        )
+                      : ListView.separated(
+                          key: const ValueKey('customers-list'),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontal,
+                            Space.xs,
+                            horizontal,
+                            120,
+                          ),
+                          itemCount: customers.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: Space.xs),
+                          itemBuilder: (context, index) {
+                            final customer = customers[index];
+                            return _CustomerTile(
+                              customer: customer,
+                              selected: selectedId == customer.id,
+                              onTap: () => onSelect(customer),
+                            );
+                          },
+                        ),
                 ),
         ),
       ],
@@ -346,7 +420,10 @@ class _CustomerTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${customer.phone} · ${customer.city}',
+                  [
+                    if (customer.phone.isNotEmpty) customer.phone,
+                    if (customer.city.isNotEmpty) customer.city,
+                  ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -389,6 +466,107 @@ class _CustomerTile extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact grid card for a customer: same facts as the list tile, laid
+/// out for a narrow cell so 320 px / 200% text stays clean.
+class _CustomerGridTile extends StatelessWidget {
+  const _CustomerGridTile({
+    required this.customer,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Customer customer;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final hasDues = customer.outstandingPaise > 0;
+    return AppCard(
+      onTap: onTap,
+      borderColor: selected ? theme.colorScheme.primary : colors.outlineSoft,
+      padding: const EdgeInsets.all(Space.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CustomerAvatar(name: customer.name, customer: customer, size: 36),
+              const SizedBox(width: Space.xs),
+              Expanded(
+                child: Text(
+                  customer.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Text(
+            [
+              if (customer.phone.isNotEmpty) customer.phone,
+              if (customer.city.isNotEmpty) customer.city,
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          Row(
+            children: [
+              StatusPill(
+                label: customer.account,
+                tone: customer.account == 'CREDIT'
+                    ? PillTone.warning
+                    : PillTone.neutral,
+                dense: true,
+              ),
+              const SizedBox(width: Space.xxs),
+              Expanded(
+                child: Text(
+                  '${customer.billCount} bills',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          if (hasDues)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: MoneyText(
+                customer.outstandingPaise,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: colors.danger,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            )
+          else
+            Text(
+              'Settled',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.success,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
         ],
       ),
     );

@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
+import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/providers/app_providers.dart';
+import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
@@ -14,6 +17,7 @@ import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../core/widgets/view_mode_toggle.dart';
 import 'bill_detail_screen.dart';
 
 enum BillsView { bookings, shipments }
@@ -23,6 +27,23 @@ enum BookingFilter { all, unpaid, pending, paid }
 enum ShipmentFilter { all, moving, delivered, issue }
 
 enum BulkFilter { all, inProgress, completed, amountPending }
+
+/// Date-range presets for the bills filter (plus a custom calendar range).
+enum _BillsDatePreset { all, today, week, month, last30, custom }
+
+extension _BillsDatePresetX on _BillsDatePreset {
+  String get label => switch (this) {
+    _BillsDatePreset.all => 'All time',
+    _BillsDatePreset.today => 'Today',
+    _BillsDatePreset.week => 'Week',
+    _BillsDatePreset.month => 'Month',
+    _BillsDatePreset.last30 => '30 days',
+    _BillsDatePreset.custom => 'Custom',
+  };
+}
+
+/// Booked-by sources offered as filter chips (same set as the composer).
+const _billSources = ['Branch', 'Route', 'CCC', 'PC-4', 'Other'];
 
 class BillsScreen extends ConsumerStatefulWidget {
   const BillsScreen({super.key});
@@ -38,11 +59,90 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   var _bookingFilter = BookingFilter.all;
   var _shipmentFilter = ShipmentFilter.all;
   var _bulkFilter = BulkFilter.all;
+  var _datePreset = _BillsDatePreset.all;
+  DateTimeRange? _customRange;
+  String? _sourceFilter;
+  var _gridView = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _gridView = ref.read(appPreferencesProvider).billsGridView;
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Inclusive booking-date window for the active preset, or null for
+  /// All time. Custom ranges cover whole days.
+  ({DateTime from, DateTime to})? get _activeRange {
+    final now = DateTime.now();
+    return switch (_datePreset) {
+      _BillsDatePreset.all => null,
+      _BillsDatePreset.today => (
+        from: Insights.startOfDay(now),
+        to: Insights.startOfDay(now).add(const Duration(days: 1)),
+      ),
+      _BillsDatePreset.week => (
+        from: Insights.startOfWeek(now),
+        to: Insights.startOfWeek(now).add(const Duration(days: 7)),
+      ),
+      _BillsDatePreset.month => (
+        from: Insights.startOfMonth(now),
+        to: Insights.startOfMonth(DateTime(now.year, now.month + 1)),
+      ),
+      _BillsDatePreset.last30 => (
+        from: Insights.startOfDay(now.subtract(const Duration(days: 29))),
+        to: Insights.startOfDay(now).add(const Duration(days: 1)),
+      ),
+      _BillsDatePreset.custom =>
+        _customRange == null
+            ? null
+            : (
+                from: Insights.startOfDay(_customRange!.start),
+                to: Insights.startOfDay(_customRange!.end)
+                    .add(const Duration(days: 1)),
+              ),
+    };
+  }
+
+  bool _inDateRange(Bill bill) {
+    final range = _activeRange;
+    if (range == null) return true;
+    return !bill.bookingDate.isBefore(range.from) &&
+        bill.bookingDate.isBefore(range.to);
+  }
+
+  bool _matchesSource(Bill bill) =>
+      _sourceFilter == null || bill.source == _sourceFilter;
+
+  Future<void> _pickCustomRange() async {
+    Haptics.tap();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2015),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDateRange: _customRange,
+      helpText: 'Filter bookings by date',
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _datePreset = _BillsDatePreset.custom;
+        _customRange = picked;
+      });
+    }
+  }
+
+  void _onDatePresetChanged(_BillsDatePreset preset) {
+    if (preset == _BillsDatePreset.custom) {
+      _pickCustomRange();
+      return;
+    }
+    Haptics.tap();
+    setState(() => _datePreset = preset);
   }
 
   List<Bill> _filtered(
@@ -81,6 +181,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       if (billKind == BillKind.bulk && bill.kind != BillKind.bulk) {
         return false;
       }
+      if (!_inDateRange(bill) || !_matchesSource(bill)) return false;
       if (billKind == BillKind.bulk) {
         final done = doneByBill[bill.id] ?? 0;
         return switch (_bulkFilter) {
@@ -118,7 +219,16 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     final documents = ref.watch(bulkDocumentsProvider);
     final billKind = ref.watch(billKindTabProvider);
     final filtered = _filtered(bills, documents, billKind);
-    final kindScoped = bills.where((bill) => bill.kind == billKind).toList();
+    // Analytics scope (owner-confirmed): kind + date range + booked-by.
+    // Search text and payment chips do not change the headline figures.
+    final kindScoped = bills
+        .where(
+          (bill) =>
+              bill.kind == billKind &&
+              _inDateRange(bill) &&
+              _matchesSource(bill),
+        )
+        .toList();
     final doneByBill = <String, int>{};
     for (final document in documents) {
       doneByBill[document.billId] = (doneByBill[document.billId] ?? 0) + 1;
@@ -156,6 +266,19 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               setState(() => _bulkFilter = BulkFilter.all);
             },
             onBulkFilterChanged: (value) => setState(() => _bulkFilter = value),
+            datePreset: _datePreset,
+            customRange: _customRange,
+            sourceFilter: _sourceFilter,
+            gridView: _gridView,
+            onDatePresetChanged: _onDatePresetChanged,
+            onSourceChanged: (value) {
+              Haptics.tap();
+              setState(() => _sourceFilter = value);
+            },
+            onGridChanged: (value) {
+              setState(() => _gridView = value);
+              ref.read(appPreferencesProvider).setBillsGridView(value);
+            },
             statsBills: kindScoped,
             doneByBill: doneByBill,
           );
@@ -209,6 +332,13 @@ class _ListPane extends StatelessWidget {
     required this.bulkFilter,
     required this.onBillKindChanged,
     required this.onBulkFilterChanged,
+    required this.datePreset,
+    required this.customRange,
+    required this.sourceFilter,
+    required this.gridView,
+    required this.onDatePresetChanged,
+    required this.onSourceChanged,
+    required this.onGridChanged,
     required this.statsBills,
     required this.doneByBill,
   });
@@ -231,6 +361,13 @@ class _ListPane extends StatelessWidget {
   final BulkFilter bulkFilter;
   final ValueChanged<BillKind> onBillKindChanged;
   final ValueChanged<BulkFilter> onBulkFilterChanged;
+  final _BillsDatePreset datePreset;
+  final DateTimeRange? customRange;
+  final String? sourceFilter;
+  final bool gridView;
+  final ValueChanged<_BillsDatePreset> onDatePresetChanged;
+  final ValueChanged<String?> onSourceChanged;
+  final ValueChanged<bool> onGridChanged;
 
   /// Bills of the current kind, used for the summary statistics strip.
   final List<Bill> statsBills;
@@ -310,16 +447,24 @@ class _ListPane extends StatelessWidget {
         const SizedBox(height: Space.sm),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontal),
-          child: AppSearchField(
-            hintText: 'Name, phone, bill, AWB or Tracking ID',
-            controller: queryController,
-            onChanged: onQueryChanged,
-            trailing: query.isEmpty
-                ? null
-                : IconButton(
-                    onPressed: onClearQuery,
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                  ),
+          child: Row(
+            children: [
+              Expanded(
+                child: AppSearchField(
+                  hintText: 'Name, phone, bill, AWB or Tracking ID',
+                  controller: queryController,
+                  onChanged: onQueryChanged,
+                  trailing: query.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: onClearQuery,
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                ),
+              ),
+              const SizedBox(width: Space.xs),
+              ViewModeToggle(grid: gridView, onChanged: onGridChanged),
+            ],
           ),
         ),
         const SizedBox(height: Space.sm),
@@ -378,6 +523,73 @@ class _ListPane extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Space.xs),
+        // Date range presets (+ custom calendar) — applies to list & stats.
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
+            children: [
+              for (final preset in _BillsDatePreset.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: Space.xs),
+                  child: ChoiceChip(
+                    avatar: preset == _BillsDatePreset.custom
+                        ? const Icon(Icons.calendar_month_rounded, size: 16)
+                        : null,
+                    label: Text(
+                      preset == _BillsDatePreset.custom && customRange != null
+                          ? '${Dates.date(customRange!.start)} – '
+                                '${Dates.date(customRange!.end)}'
+                          : preset.label,
+                    ),
+                    selected: datePreset == preset,
+                    onSelected: (_) => onDatePresetChanged(preset),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        // Booked-by sources — applies to list & stats, both tabs.
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: Space.xs),
+                child: Center(
+                  child: Text(
+                    'BOOKED BY',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: Space.xs),
+                child: ChoiceChip(
+                  label: const Text('All'),
+                  selected: sourceFilter == null,
+                  onSelected: (_) => onSourceChanged(null),
+                ),
+              ),
+              for (final source in _billSources)
+                Padding(
+                  padding: const EdgeInsets.only(right: Space.xs),
+                  child: ChoiceChip(
+                    label: Text(source),
+                    selected: sourceFilter == source,
+                    onSelected: (_) => onSourceChanged(source),
+                  ),
+                ),
+            ],
+          ),
+        ),
         SizedBox(
           height: 44,
           child: ListView(
@@ -465,27 +677,79 @@ class _ListPane extends StatelessWidget {
                         )
                       : null,
                 )
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontal,
-                    Space.xs,
-                    horizontal,
-                    120,
-                  ),
-                  itemCount: bills.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: Space.xs),
-                  itemBuilder: (context, index) {
-                    final bill = bills[index];
-                    return _BillTile(
-                      bill: bill,
-                      selected: selectedId == bill.id,
-                      showShipment:
-                          billKind == BillKind.small &&
-                          view == BillsView.shipments,
-                      completedDocuments: doneByBill[bill.id] ?? 0,
-                      onTap: () => onSelect(bill),
+              : AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) {
+                    final slide =
+                        Tween<Offset>(
+                          begin: const Offset(0, 0.04),
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOut,
+                          ),
+                        );
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(position: slide, child: child),
                     );
                   },
+                  child: gridView
+                      ? GridView.builder(
+                          key: const ValueKey('bills-grid'),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontal,
+                            Space.xs,
+                            horizontal,
+                            120,
+                          ),
+                          gridDelegate:
+                              SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 240,
+                                mainAxisExtent: MediaQuery.textScalerOf(context)
+                                    .scale(176),
+                                crossAxisSpacing: Space.xs,
+                                mainAxisSpacing: Space.xs,
+                              ),
+                          itemCount: bills.length,
+                          itemBuilder: (context, index) {
+                            final bill = bills[index];
+                            return _BillGridTile(
+                              bill: bill,
+                              selected: selectedId == bill.id,
+                              showShipment:
+                                  billKind == BillKind.small &&
+                                  view == BillsView.shipments,
+                              completedDocuments: doneByBill[bill.id] ?? 0,
+                              onTap: () => onSelect(bill),
+                            );
+                          },
+                        )
+                      : ListView.separated(
+                          key: const ValueKey('bills-list'),
+                          padding: EdgeInsets.fromLTRB(
+                            horizontal,
+                            Space.xs,
+                            horizontal,
+                            120,
+                          ),
+                          itemCount: bills.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: Space.xs),
+                          itemBuilder: (context, index) {
+                            final bill = bills[index];
+                            return _BillTile(
+                              bill: bill,
+                              selected: selectedId == bill.id,
+                              showShipment:
+                                  billKind == BillKind.small &&
+                                  view == BillsView.shipments,
+                              completedDocuments: doneByBill[bill.id] ?? 0,
+                              onTap: () => onSelect(bill),
+                            );
+                          },
+                        ),
                 ),
         ),
         if (query.isNotEmpty)
@@ -807,6 +1071,170 @@ class _BillTile extends StatelessWidget {
               completedDocuments >= bill.quantity
                   ? 'All $completedDocuments documents completed'
                   : '$completedDocuments of ${bill.quantity} documents completed',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact grid card for a bill: same facts as the list tile, laid out for
+/// a narrow cell. Text ellipsises and money scales down, so cells stay
+/// clean from 320 px phones to 200% text.
+class _BillGridTile extends StatelessWidget {
+  const _BillGridTile({
+    required this.bill,
+    required this.selected,
+    required this.showShipment,
+    required this.completedDocuments,
+    required this.onTap,
+  });
+
+  final Bill bill;
+  final bool selected;
+  final bool showShipment;
+  final int completedDocuments;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    return AppCard(
+      onTap: onTap,
+      borderColor: selected ? theme.colorScheme.primary : colors.outlineSoft,
+      padding: const EdgeInsets.all(Space.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CustomerAvatar(name: bill.fromName, size: 34),
+              const SizedBox(width: Space.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bill.fromName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      bill.isBulk ? '${bill.quantity} documents' : bill.toCity,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Row(
+            children: [
+              Expanded(
+                child: bill.actualKnown
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: MoneyText(
+                          bill.actualPaise,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        'Amount pending',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: colors.warning,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: Space.xxs),
+              Text(
+                bill.billNo,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Wrap(
+            spacing: Space.xxs,
+            runSpacing: Space.xxs,
+            children: [
+              if (showShipment)
+                StatusPill.shipment(bill.trackingStatus, dense: true)
+              else
+                StatusPill.payment(bill.paymentStatus, dense: true),
+              if (bill.isCredit)
+                const StatusPill(
+                  label: 'Credit',
+                  tone: PillTone.warning,
+                  dense: true,
+                  icon: Icons.credit_card_rounded,
+                ),
+              if (bill.trackingId != null)
+                StatusPill(
+                  label: bill.trackingId!,
+                  tone: PillTone.info,
+                  dense: true,
+                  icon: Icons.qr_code_2_rounded,
+                )
+              else if (bill.awb != null)
+                StatusPill(
+                  label: bill.awb!,
+                  tone: PillTone.neutral,
+                  dense: true,
+                  icon: Icons.qr_code_2_rounded,
+                ),
+              if (bill.actualKnown && bill.duePaise > 0)
+                Text(
+                  '${Money.format(bill.duePaise)} due',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.danger,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          if (bill.isBulk) ...[
+            const SizedBox(height: Space.xs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              child: LinearProgressIndicator(
+                value: bill.quantity == 0
+                    ? 0
+                    : (completedDocuments / bill.quantity).clamp(0.0, 1.0),
+                minHeight: 5,
+                backgroundColor: colors.sunkenSurface,
+                valueColor: AlwaysStoppedAnimation(
+                  completedDocuments >= bill.quantity
+                      ? colors.success
+                      : theme.colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$completedDocuments/${bill.quantity} completed',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
