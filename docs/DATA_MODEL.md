@@ -300,3 +300,23 @@ For concurrency-safe bill and ticket numbers.
 - Payment methods: Wallet, UPI, Bank Transfer, Cheque, Other.
 - Expense categories as above.
 - No fake customers or bills in release; demo data only when the user opts in.
+## Cloud sync schema (v4 client + server, 2026-12-13)
+
+Client (Drift v4, migration `from < 4`, column adds are pragma-guarded
+because tables created by earlier steps in the same upgrade already use
+the current definition):
+
+- `sync_outbox` — id, mutation_id UNIQUE, entity, entity_id, op,
+  base_seq, payload_json, created_at, attempts, last_error. Written in
+  the same transaction as the entity change.
+- `sync_meta` — single row (id=1): device_id, account_id, email,
+  last_seq, epoch, last_sync_at, last_error.
+- `sync_conflicts` — push conflicts awaiting Keep mine / Use server.
+- `sync_version`, `deleted_at`, `updated_at` added to bills,
+  bulk_documents (version+deleted only), customers, expenses, complaints.
+
+Server (PostgreSQL, `server/src/migrations/0001_init.sql`): tenant
+tables mirror the client fields (text PKs, BIGINT paise) plus
+`accounts`, `users`, `devices`, `sync_changes` (BIGSERIAL feed),
+`processed_mutations` (idempotency), `audit_log` (append-only).
+See docs/SYNC.md for the protocol and docs/ARCHITECTURE.md for topology.

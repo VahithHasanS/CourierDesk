@@ -139,3 +139,21 @@ Target 80%+ for domain and data layers. Widget coverage is behaviour-based; do n
 ## Documentation gate
 
 `tool/docs_check.sh` runs locally and in CI. A milestone is not done until the check passes and `STATE.md` records the verification results.
+
+
+## Cloud sync tests (2026-12-13)
+
+- Server smoke (local Postgres + compiled API): login, wrong-password
+  401, push customer+bill+payment with deliberately wrong client
+  `paidPaise` → pull returns ledger-derived total; mutation replay
+  dedupes to identical seqs; stale-baseSeq push returns conflict with
+  the server copy; correct-version update accepted; CASH amount-pending
+  rejected; refresh rotation + old-token reuse revokes the device.
+- Client engine (`test/core/sync_engine_test.dart`, fake SyncApi +
+  in-memory Drift): outbox drains and stamps server versions; remote
+  change pulls down; conflict recorded with server copy applied;
+  Keep-mine re-queues against the server version.
+- Migration: schema v3→v4 covered by the hand-built v1/v2 migration
+  tests opening with the v4 database plus guarded column adds.
+- Live device QA: airplane-mode creates sync after reconnect (manual
+  checklist in RELEASE runbook).

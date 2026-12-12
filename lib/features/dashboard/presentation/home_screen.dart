@@ -8,6 +8,7 @@ import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/settings/setup_controller.dart';
+import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -129,13 +130,20 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _GreetingHeader extends StatelessWidget {
+class _GreetingHeader extends ConsumerWidget {
   const _GreetingHeader({required this.businessName});
 
   final String businessName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(syncEngineProvider);
+    final (syncIcon, syncBadge) = switch (sync.phase) {
+      SyncPhase.signedOut => (Icons.cloud_off_outlined, false),
+      SyncPhase.syncing => (Icons.cloud_sync_rounded, false),
+      SyncPhase.failed => (Icons.cloud_off_rounded, true),
+      SyncPhase.idle => (Icons.cloud_done_rounded, sync.conflicts > 0),
+    };
     final theme = Theme.of(context);
     final now = DateTime.now();
     return Row(
@@ -173,6 +181,13 @@ class _GreetingHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Space.sm),
+        _HeaderAction(
+          icon: syncIcon,
+          tooltip: 'Cloud sync',
+          badge: syncBadge,
+          onTap: () => context.push('/more/cloud-sync'),
+        ),
+        const SizedBox(width: Space.xxs),
         _HeaderAction(
           icon: Icons.search_rounded,
           tooltip: 'Search',

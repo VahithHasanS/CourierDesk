@@ -138,14 +138,22 @@ Each feature owns its routes, providers, widgets and tests. Shared visual primit
 
 - Offline by default. No network permission required for core use.
 - Optional PIN + biometric lock; PIN hash in secure storage, never plain text.
-- Encrypted backups with a user password; restore validates before writing.
+- Plain local JSON backups (ADR-016, no password); restore validates content and previews counts before writing. Cloud sync, when signed in, goes only to the owner's own server (docs/SYNC.md).
 - Screenshot protection optional.
 - No secrets, keystores or customer data in Git.
 - Audit trail for financial edits and deletes.
 
-## Future cloud sync
+## Cloud sync (implemented, ADR-020..024, spec: docs/SYNC.md)
 
-Schema is sync-ready: UUID keys, `created_at`, `updated_at`, `deleted_at`, `branch_id`. Sync is absent in v1. When added, it will be an explicit, opt-in repository layer with conflict resolution; the UI and domain rules must not change.
+Offline-first sync to a self-hosted backend on the owner's instabox VM:
+Fastify/TypeScript API + PostgreSQL 16 + Caddy under Docker Compose
+(`server/`, `infra/`), pilot ingress via the instabox published URL.
+The client engine lives in `lib/core/sync/` (outbox pattern over Drift
+schema v4, delta push/pull against a server change feed, per-op
+conflict results, derived money). No account = app behaves exactly as
+the offline build. The same protocol serves future Windows/Linux builds;
+platform seams (secure storage, connectivity, lifecycle) stay behind
+interfaces in `core/`.
 
 ## Future Windows/Linux
 

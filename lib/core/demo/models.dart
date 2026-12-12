@@ -86,6 +86,9 @@ class Bill {
     this.trackingId,
     this.actualKnown = true,
     this.awb,
+    this.syncVersion = 0,
+    this.deletedAt,
+    this.updatedAt,
     this.weightGrams,
     this.remarks = '',
     this.commissionRateBp,
@@ -129,6 +132,12 @@ class Bill {
   final String? awb;
   final int? weightGrams;
   final String remarks;
+
+  /// Cloud-sync bookkeeping (schema v4): last server change sequence for
+  /// this row (0 = never synced), tombstone time, last local edit time.
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
 
   /// Commission rate (basis points) snapshotted at booking time, so later
   /// settings changes never rewrite this bill's settlement figures.
@@ -189,6 +198,10 @@ class Bill {
     String? account,
     String? source,
     int? commissionRateBp,
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    DateTime? updatedAt,
   }) {
     return Bill(
       id: id,
@@ -216,6 +229,9 @@ class Bill {
       weightGrams: weightGrams,
       remarks: remarks ?? this.remarks,
       commissionRateBp: commissionRateBp ?? this.commissionRateBp,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
@@ -236,6 +252,8 @@ class BulkDocument {
     this.toPincode = '',
     this.toAddress = '',
     this.trackingId,
+    this.syncVersion = 0,
+    this.deletedAt,
   });
 
   final String id;
@@ -250,6 +268,10 @@ class BulkDocument {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Cloud-sync bookkeeping (schema v4), see [Bill.syncVersion].
+  final int syncVersion;
+  final DateTime? deletedAt;
+
   BulkDocument copyWith({
     String? toName,
     String? toCity,
@@ -260,6 +282,9 @@ class BulkDocument {
     bool clearTrackingId = false,
     ShipmentStatus? status,
     DateTime? updatedAt,
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
   }) {
     return BulkDocument(
       id: id,
@@ -273,6 +298,8 @@ class BulkDocument {
       status: status ?? this.status,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
     );
   }
 }
@@ -288,6 +315,9 @@ class Customer {
     required this.billCount,
     required this.lastBooking,
     this.notes = '',
+    this.syncVersion = 0,
+    this.deletedAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -299,6 +329,11 @@ class Customer {
   final int billCount;
   final DateTime lastBooking;
   final String notes;
+
+  /// Cloud-sync bookkeeping (schema v4), see [Bill.syncVersion].
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
 
   String get initials {
     final parts = name
@@ -322,6 +357,10 @@ class Customer {
     int? billCount,
     DateTime? lastBooking,
     String? notes,
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    DateTime? updatedAt,
   }) {
     return Customer(
       id: id,
@@ -333,6 +372,9 @@ class Customer {
       billCount: billCount ?? this.billCount,
       lastBooking: lastBooking ?? this.lastBooking,
       notes: notes ?? this.notes,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
@@ -345,6 +387,9 @@ class Expense {
     required this.spentAt,
     required this.method,
     this.note = '',
+    this.syncVersion = 0,
+    this.deletedAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -353,6 +398,35 @@ class Expense {
   final DateTime spentAt;
   final String method;
   final String note;
+
+  /// Cloud-sync bookkeeping (schema v4), see [Bill.syncVersion].
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
+
+  Expense copyWith({
+    ExpenseCategory? category,
+    int? amountPaise,
+    DateTime? spentAt,
+    String? method,
+    String? note,
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    DateTime? updatedAt,
+  }) {
+    return Expense(
+      id: id,
+      category: category ?? this.category,
+      amountPaise: amountPaise ?? this.amountPaise,
+      spentAt: spentAt ?? this.spentAt,
+      method: method ?? this.method,
+      note: note ?? this.note,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
 }
 
 enum ComplaintPriority { low, medium, high }
@@ -386,6 +460,9 @@ class Complaint {
     required this.createdAt,
     this.billNo,
     this.followUpAt,
+    this.syncVersion = 0,
+    this.deletedAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -398,11 +475,20 @@ class Complaint {
   final String? billNo;
   final DateTime? followUpAt;
 
+  /// Cloud-sync bookkeeping (schema v4), see [Bill.syncVersion].
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
+
   Complaint copyWith({
     ComplaintStatus? status,
     ComplaintPriority? priority,
     DateTime? followUpAt,
     bool clearFollowUp = false,
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    DateTime? updatedAt,
   }) {
     return Complaint(
       id: id,
@@ -414,6 +500,9 @@ class Complaint {
       createdAt: createdAt,
       billNo: billNo,
       followUpAt: clearFollowUp ? null : (followUpAt ?? this.followUpAt),
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }

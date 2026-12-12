@@ -1,0 +1,138 @@
+# CourierDesk Sync Protocol
+
+Version 1.0 (2026-12-13). The app is **offline-first**: Drift/SQLite on
+the device is the source of truth for the UI. The server is a replica
+and multi-device hub. With no account signed in, the app behaves exactly
+like the offline-only build — sync is strictly opt-in.
+
+Server: Fastify/TypeScript + PostgreSQL 16 behind Caddy, deployed with
+Docker Compose on the owner's instabox box (`infra/` in this repo).
+Pilot ingress: the instabox published URL for port 8080.
+
+## Principles
+
+1. Writes happen locally first, in one Drift transaction together with
+   an outbox row (schema v4). Nothing is ever lost offline.
+2. Payments are an append-only ledger on both sides. Paid totals and
+   payment status are always derived; the server recomputes them and
+   ignores client-supplied derived values.
+3. Every push op carries a unique `mutationId`; the server dedupes by
+   `(account_id, mutation_id)`, so retries after network failure are safe.
+4. Conflicts never overwrite silently: the server returns its copy, the
+   client records a conflict for explicit user resolution.
+5. Tenant isolation: every row carries `account_id`; the API scopes all
+   queries from the JWT claims, never from client-sent account ids.
+
+## Endpoints
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `GET /healthz` | none | Liveness (also the keepalive wake target) |
+| `POST /v1/auth/login` | — | `{email, password, deviceName}` → tokens + deviceId |
+| `POST /v1/auth/refresh` | refresh token | Rotates refresh token; replaying a rotated-away token revokes the device |
+| `POST /v1/auth/logout` | access | Revokes this device |
+| `POST /v1/auth/change-password` | access | Verifies current password, revokes other devices |
+| `GET /v1/me` | access | User, account, epoch, device |
+| `POST /v1/sync/push` | access | Batch of ops (≤200), per-op results |
+| `GET /v1/sync/pull?since=&limit=&epoch=` | access | Delta page from the change feed |
+| `GET /v1/sync/status` | access | Latest seq, epoch, server time |
+
+Errors: `{ "error": { "code": "...", "message": "..." } }` with 400
+validation, 401 auth, 429 login rate-limit.
+
+Access tokens are HS256 JWTs (15 min). Refresh tokens are opaque,
+rotating, stored hashed per device (90 days sliding).
+
+## Push
+
+```json
+POST /v1/sync/push
+{ "protocol": 1, "ops": [
+  { "mutationId": "019…uuidv7", "entity": "bills", "entityId": "b-…",
+    "op": "upsert", "baseSeq": 12, "payload": { …BackupCodec v3 shape… } }
+]}
+```
+
+Payloads use exactly the `BackupCodec` v3 JSON shapes (bills, payments,
+bulk documents, customers, expenses, complaints). The server validates
+with Zod schemas mirroring those shapes: money is integer paise ≥ 0,
+quantity 1–5000, `actualKnown: false` only for CREDIT accounts.
+
+Per-op results:
+
+- `accepted` (+ `serverSeq`): applied; change-feed row written.
+- `conflict` (+ `serverVersion`, `serverPayload`): `baseSeq` did not
+  match the server's current version; nothing was overwritten.
+- `rejected` (+ `error`): validation or rule failure; client parks the op.
+
+Payments (`bill_payments`) are insert-only and dedupe by id — two devices
+recording payments merge by derivation. Deletes of payments are rejected
+except through the account reset op.
+
+### Account reset (epoch)
+
+`{ "entity": "_account", "op": "reset", "payload": { "epoch": N } }`
+with `N` greater than the account epoch wipes all tenant rows and the
+change feed atomically and sets the new epoch. Other devices detect the
+epoch change on pull, wipe locally, and full-sync from 0 — a stale device
+can never resurrect cleared data.
+
+## Pull
+
+`GET /v1/sync/pull?since=<seq>&limit=500&epoch=<known epoch>`
+
+Response: `{ epoch, epochMismatch, resyncRequired, changes[], cursor, hasMore, latestSeq }`
+
+Each change: `{ seq, entity, entityId, op: upsert|delete, payload|null }`.
+Bill payloads carry the server-derived `paidPaise`. Cursor paging only
+(never OFFSET). If the client's epoch is stale, or its cursor fell behind
+the purge horizon, `epochMismatch`/`resyncRequired` tell it to wipe local
+synced tables and pull from 0.
+
+## Change feed & versions
+
+`sync_changes(seq BIGSERIAL, account_id, entity, entity_id, op)` is the
+single ordered feed per account. Each entity row stores `version_seq` =
+the seq of its last accepted change; that is the `baseSeq` clients push
+against. Tombstones (`deleted_at`) are purged with their change rows
+after 90 days by a nightly job (clients behind the horizon resync).
+
+## Client engine (lib/core/sync/)
+
+- Outbox rows are written in the same Drift transaction as the entity
+  change (`persistWithOutbox` in demo_providers via controllers).
+- `SyncCoordinator.syncNow()` is single-flight: push (≤200/page) then
+  pull until `!hasMore`, then controllers reload from Drift.
+- Triggers: app start, foreground resume, connectivity restored,
+  600 ms-debounced after local writes, manual Sync now.
+- Failures: token refresh once on 401; network errors back off
+  (2s…60s cap + upcoming attempts park on `rejected` with the server
+  error shown in Settings → Cloud sync).
+- Conflicts land in `sync_conflicts`; the user picks **Keep mine**
+  (re-push against the server version, audited) or **Use server**
+  (server copy was already applied locally).
+
+## Keepalive & box lifecycle
+
+The instabox free plan idle-pauses after ~30 min and caps each run
+(120 min growing with use toward 480 min) with cooldowns after runtime
+expiry. Mitigations, in order of importance:
+
+1. **External watchdog** (`infra/keepalive/keepalive.sh`, PC cron every
+   25 min, plus an optional GitHub Actions schedule): a GET to the
+   published `/healthz` wakes an idle-paused box and counts as use.
+2. **In-box systemd timers** (`infra/box-setup.sh`): stack at boot,
+   25-min in-box ping, nightly 02:15 `pg_dump` backup (14 dumps kept).
+3. **Client tolerance:** 20–60 s timeouts, retry/backoff, and full
+   offline operation mean pauses only delay sync — they never lose data.
+
+A published-port request wakes an idle-paused box; a user-stopped box
+must be started manually (`instabox start`). Long-term production
+recommendation: a paid always-on plan or small VPS (see DECISIONS).
+
+## Backups
+
+- Server: nightly `pg_dump` (custom format) on the box +
+  `instabox pull` copies to the owner PC. Restore drill per release.
+- Device: existing plain-JSON backup v3 remains the disaster path and
+  now also carries `bulkDocuments` (it always carried bills/payments).

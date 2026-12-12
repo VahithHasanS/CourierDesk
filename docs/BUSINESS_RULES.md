@@ -159,3 +159,21 @@ Definitions used everywhere:
 - Audit rows are append-only and include actor (local user/device), timestamp, entity and before/after JSON.
 - No financial record is hard-deleted by the UI.
 - Backups include audit events and attachments.
+
+## Cloud sync rules (ADR-020..024)
+
+- Local writes always succeed offline and enqueue a sync op atomically.
+- Payments are the money authority on both sides: immutable, append-only,
+  inserted by id. Bill paid totals and payment status are derived from
+  the ledger everywhere; the server recomputes and ignores client-sent
+  derived values.
+- `actualKnown=false` is accepted by the server only for CREDIT bills.
+- Push conflicts (stale base version) never overwrite: the user resolves
+  per record (Keep mine re-pushes audited; Use server accepts the cloud
+  copy). There is no silent last-write-wins for money records.
+- Deletes sync as tombstones and purge after 90 days. Typed RESET bumps
+  the account sync epoch; stale devices wipe and re-pull instead of
+  resurrecting cleared rows.
+- One owner login per account in v1 (staff role exists in schema);
+  each device holds its own rotating refresh token and can be revoked
+  independently. Sync is off until the owner signs in on a device.

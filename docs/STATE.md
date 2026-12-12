@@ -72,6 +72,12 @@ Exit criteria:
 | P11-07 | Schema v3 + migration + bulk-doc DAO | COMPLETE | `kind`, `quantity`, `trackingId`, `actualKnown` columns; bulk_documents_table; v2→v3 migration tested | build |
 | P11-08 | BackupCodec v3 round-trip | COMPLETE | v3 fields (kind/quantity/trackingId/actualKnown) round-trip; v1/v2 still restore | build |
 | P11-09 | Responsive overflow @ 320 px / 200% | COMPLETE | All screens clean at 320 px width and 200% text scale, both orientations | build |
+| C0 | Server skeleton on instabox (Compose Caddy+API+Postgres, published URL, systemd timers, keepalive) | COMPLETE | Stack healthy on box-663e0b; /healthz via published URL; timers enabled | build |
+| C1 | Auth (closed signup, scrypt, JWT + rotating device refresh tokens, seed CLI) | COMPLETE | Login/refresh/reuse-revocation verified locally + through published URL | build |
+| C2 | Sync protocol server (push/pull change feed, idempotency, conflicts, tombstones, epoch reset) | COMPLETE | Smoke: derived paid totals, replay dedupe, conflict w/ server copy, CASH-pending rejection | build |
+| C3 | Client engine (schema v4 outbox/meta/conflicts, SyncCoordinator, dio client, secure storage) | COMPLETE | Fake-server tests: drain+versions, pull apply, conflict record, keep-mine | build |
+| C4 | Cloud sync UI (login/status/conflicts screens, Home header state, More tile) | COMPLETE | Signed-out local behaviour unchanged; screens render in overflow matrix | build |
+| C5 | Hardening + docs + signed APK | IN PROGRESS | Docs done (SYNC.md + mapped docs); 1.2.0+5 APK built/saved. Remaining: install on SM A146B + live sign-in/sync QA (phone disconnected 2026-12-13, reconnect USB to finish) | build |
 
 ## Done this session
 
@@ -138,6 +144,8 @@ Exit criteria:
 - **v1.1 Small/Bulk implementation:** Bills screen top tabs Small/Bulk; Tracking ID + Code128 barcode on small bills; Bulk bills with No of documents; Customer account types + analytics; Reports breakdown cards; CREDIT actual amount optional/amount pending; Schema v3 + migration + bulk-doc DAO; BackupCodec v3 round-trip; All 110 tests pass; `flutter analyze` clean; docs updated; committed.
 - **Tests updated:** migration_test.dart (v2→v3 + bulk-doc persist), bill_test.dart (kind/quantity/trackingId/actualKnown), insights_test.dart (bulk docs count as bookings, pending amounts excluded), backup_codec_test.dart (v3 bulk bill + tracking + pending round-trip), bill_pdf_test.dart (small bill with trackingId, bulk receipt with documents), widget_test.dart (bills screen tab switch), overflow_test.dart (bulk bills tab clean at 320/200%).
 
+- **Cloud sync C0–C4 (2026-12-13):** backend deployed on instabox box-663e0b (Caddy+Fastify+Postgres via Compose, published URL, systemd boot/keepalive/backup timers, PC-cron watchdog every 25 min). Owner seeded (login file on box only). Client: schema v4 outbox, SyncCoordinator (push/pull/conflicts/refresh), secure token storage, Settings → Cloud sync UI with conflict resolution, Home header sync state. Server smoke + client fake-server tests green; live device sync QA in C5.
+
 ## Next up (ordered)
 
 Owner device trial PASSED on SM A146B (2026-12-11). v1.1 hardening pass (2026-12-13): Small/Bulk tabs fully wired (bulk filters, tracking search, progress tiles, wide bulk detail), bills summary stats strip, CREDIT small-bill amount-pending fixed, bulk documents hydrate at startup and round-trip in backup v3, real Reports CSV/PDF export + donut breakdowns, editable business address/phone/GSTIN printed on PDFs. Remaining niceties: print one bill on the office printer (A5 paper-size selection), and confirm a due reminder fires for a real unpaid bill after 7 days.
@@ -149,7 +157,7 @@ Signed v1.0.0 built and device-verified. Note: an exported test backup file from
 
 ## Verification
 
-- `flutter test`: all 113 tests pass (core, DAO, settings, widget, responsive).
+- `flutter test`: all 119 tests pass (core, DAO, settings, widget, responsive, sync engine).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.

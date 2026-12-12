@@ -74,6 +74,31 @@ For a Play Store future: `flutter build appbundle --release`.
 - [ ] No secrets or keystore in Git.
 - [ ] Release notes prepared for the user.
 
+## Cloud server (instabox pilot)
+
+- Stack: Docker Compose in `infra/` (Caddy :8080, Fastify API,
+  PostgreSQL 16) deployed under `/data/home/courierdesk/` on the box.
+  Data bind-mounts live in `infra/data/` on the persistent `/data` disk.
+- Deploy: push `server/` + `infra/`, create `infra/.env` on the box
+  (600, never committed), `docker compose up -d --build`, then
+  `instabox port publish <box> 8080` and verify `GET /healthz`.
+- Owner account: `docker compose exec api node dist/seed.js <email> <password>`
+  (prints nothing secret; the generated pilot password was stored in
+  `/data/home/courierdesk/OWNER_LOGIN.txt` on the box only).
+- Boot/keepalive/backups: `sudo bash infra/box-setup.sh` installs
+  systemd units (stack at boot, 25-min in-box ping, nightly 02:15
+  pg_dump). External watchdog: owner's PC cron every 25 min running
+  `infra/keepalive/keepalive.sh` with `HEALTH_URL` set to the published
+  `/healthz`; optional GitHub Actions schedule mirrors it (secret needed).
+- Backup/restore drill: nightly dumps in `infra/backups/` (14 kept);
+  pull copies to the owner PC with `instabox pull`; restore with
+  `pg_restore` into a scratch DB before trusting a dump.
+- Rollback: app rollback stays `git revert` to the tagged checkpoint;
+  server rollback is `docker compose down` + redeploy of the previous
+  image tag — client data is safe offline regardless.
+- Known pilot limits: free-plan idle pause and runtime cooldowns can
+  delay sync (first request wakes the box); see docs/SYNC.md.
+
 ## Play Store (future)
 
 Requires a developer account, privacy policy, store listing, screenshots, content rating, data safety declaration and a signed AAB. Because the app is offline and stores customer data locally, the privacy policy must be explicit. Do not publish until the user approves.

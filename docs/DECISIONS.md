@@ -193,3 +193,52 @@ Architecture Decision Records. New decisions are appended, never rewritten. Form
 **Decision:** A new Drift table `bulk_documents_table` stores per-document data: id, bill_id, to_name, to_city, to_phone, to_pincode, to_address, tracking_id?, status (ShipmentStatus, default booked), created_at, updated_at. The Bills screen shows a progress tile ("X of Y documents completed"). Users can add/edit/remove documents via a sheet. Each document has its own status timeline. The bulk receipt PDF (`buildBulkReceipt`) renders the bill header, document table with consignee details, payments, and signatures. No per-document invoices are generated — one bulk receipt per bill.
 
 **Consequences:** New database table and DAO methods. Composer must send quantity and kind. Detail screen shows document rows with print/share. Reports must count bulk documents as bookings (quantity) and track their stages independently.
+
+## ADR-020 — Offline-first sync: device is source of truth, server is replica
+
+Accepted 2026-12-13. Drift/SQLite remains authoritative for the UI; all
+writes commit locally with an outbox op in the same transaction. The
+cloud (self-hosted backend) is a replica/hub. No account = identical
+offline behaviour. Sync triggers: start, foreground, connectivity
+restored, write (debounced), manual.
+
+## ADR-021 — Custom delta protocol instead of CRDT/off-the-shelf engines
+
+Accepted 2026-12-13. Push (batched, idempotent by mutationId) + pull
+(cursor over a BIGSERIAL change feed) over HTTPS/JSON, payloads equal to
+BackupCodec v3 shapes. PowerSync/ElectricSQL/Replicache were considered
+and rejected for v1: operational weight (MongoDB/services) and Flutter
+maturity vs. a simple single-branch domain. Revisit if multi-branch
+real-time collaboration is ever required.
+
+## ADR-022 — Backend stack and hosting: Fastify + PostgreSQL + Caddy on instabox
+
+Accepted 2026-12-13. TypeScript API (Fastify, Zod validation, raw `pg`
+with versioned SQL migrations), PostgreSQL 16, Caddy reverse proxy,
+Docker Compose on the owner's instabox VM under
+`/data/home/courierdesk/`. Pilot ingress is the instabox published URL
+(port 8080); it wakes an idle-paused box on request. Free-plan runtime
+caps/cooldowns are accepted for the pilot because the client is
+offline-first; production recommendation is a paid always-on plan or a
+small VPS. Systemd timers on the box handle boot, keepalive ping and
+nightly pg_dump backups; an external watchdog (owner PC cron / optional
+GitHub Actions schedule) pings /healthz every 25 minutes.
+
+## ADR-023 — Closed signup, one owner login, rotating device refresh tokens
+
+Accepted 2026-12-13. Owners are seeded by CLI on the server; there is no
+registration endpoint. Passwords are hashed with built-in scrypt;
+access tokens are short-lived HS256 JWTs (15 min); refresh tokens are
+opaque, rotating, hashed at rest per device, and reuse of a rotated
+token revokes the device. One login across devices in v1 (staff role in
+schema, no staff UI yet).
+
+## ADR-024 — Conflicts: server copy wins by default, user resolves; payments immutable
+
+Accepted 2026-12-13. Mutable entities carry a server version sequence;
+stale pushes return the server copy and record a conflict for explicit
+Keep mine / Use server resolution. Payments are insert-only and merge by
+derivation, so they never conflict. Money fields are re-derived
+server-side from the ledger; client-sent derived values are ignored.
+Deletes are tombstones (90-day purge); account RESET bumps a sync epoch
+so stale devices wipe and re-pull rather than resurrecting rows.

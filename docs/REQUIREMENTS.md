@@ -115,6 +115,18 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 | FR-SET-06 | Local notifications for dues, follow-ups, backup and daily summary. | Permission is requested contextually; reminders can be disabled. |
 | FR-SET-07 | Global search across customers, bills, AWB and complaints. | Results are grouped and ranked; tapping opens the record. |
 
+### Cloud sync (FR-SYNC)
+
+| ID | Requirement | Acceptance criteria |
+|---|---|---|
+| FR-SYNC-01 | Offline-first outbox: every mutation syncs later without loss. | Airplane-mode edits appear on the server after reconnect; outbox drains to zero. |
+| FR-SYNC-02 | Delta push/pull with idempotent mutations. | Replayed batches produce identical results; pull is cursor-based. |
+| FR-SYNC-03 | Conflict surfacing (never silent overwrite). | Stale-version push returns the server copy; user resolves Keep mine / Use server in Settings. |
+| FR-SYNC-04 | Server-derived money. | Bill paid totals on the server equal ledger sums regardless of client-sent values. |
+| FR-SYNC-05 | Owner sign-in with per-device rotating refresh tokens. | Login/refresh/logout/change-password work; token reuse revokes the device; closed signup. |
+| FR-SYNC-06 | Sync status visibility. | Settings shows account, last sync, pending count, conflicts; Home header icon reflects state. |
+| FR-SYNC-07 | Reset epoch. | Typed RESET on one device clears the account everywhere without resurrection. |
+
 ## Non-functional requirements
 
 | ID | Requirement |
@@ -147,4 +159,4 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 
 ## Out of scope for v1
 
-Cloud sync, multi-branch, staff roles, courier API tracking, OCR, COD/extra charges, Windows/Linux builds, Play Store publishing.
+Multi-branch tenancy UI, staff-role management UI (schema supports owner/staff), attachment sync (MinIO phase), courier API tracking, OCR, COD/extra charges, Windows/Linux builds, Play Store publishing.

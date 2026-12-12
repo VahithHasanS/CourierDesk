@@ -6,11 +6,26 @@ import '../../../app/shell/brand_mark.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/settings/setup_controller.dart';
+import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../core/sync/sync_engine.dart';
+
+String _cloudSubtitle(WidgetRef ref) {
+  final state = ref.watch(syncEngineProvider);
+  return switch (state.phase) {
+    SyncPhase.signedOut => 'Connect your server (optional)',
+    SyncPhase.syncing => 'Syncing…',
+    SyncPhase.failed => 'Sync needs attention — tap to retry',
+    SyncPhase.idle =>
+      state.lastSyncAt == null
+          ? 'Signed in · not synced yet'
+          : 'Synced ${Dates.relative(state.lastSyncAt!)}',
+  };
+}
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -203,6 +218,13 @@ class MoreScreen extends ConsumerWidget {
                         child: Column(
                           children: [
                             _MoreTile(
+                              icon: Icons.cloud_sync_outlined,
+                              title: 'Cloud sync',
+                              subtitle: _cloudSubtitle(ref),
+                              onTap: () => context.push('/more/cloud-sync'),
+                            ),
+                            const Divider(height: 1),
+                            _MoreTile(
                               icon: Icons.backup_outlined,
                               title: 'Backup and import',
                               subtitle: 'Backup file, restore and CSV import',
@@ -230,7 +252,7 @@ class MoreScreen extends ConsumerWidget {
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              'Offline-first. No cloud, no analytics, no tracking.',
+                              'Offline-first. Syncs only to your own server. No analytics, no tracking.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,

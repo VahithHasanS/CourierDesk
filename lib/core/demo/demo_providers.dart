@@ -9,43 +9,83 @@ import '../providers/app_providers.dart';
 import '../settings/setup_controller.dart';
 import 'insights.dart';
 import 'models.dart';
+import '../sync/outbox.dart';
+import '../sync/sync_engine.dart';
 
 /// In-memory state. Starts empty — no seed/demo records are loaded, so a
 /// fresh install shows empty states until the user adds real data. Phase 1
 /// swaps these controllers for repository-backed notifiers without changing
 /// the widget layer.
+
+/// Persists a mutation and its sync outbox ops in one transaction, then
+/// nudges the sync engine. No-op when there is no database (web/tests
+/// without Drift keep the previous in-memory behaviour).
+void _persist(
+  Ref ref,
+  Future<void> Function(AppDatabase) apply,
+  List<OutboxDraft> drafts,
+) {
+  final db = ref.read(appDatabaseProvider);
+  if (db == null) return;
+  unawaited(() async {
+    try {
+      await persistWithOutbox(db, apply, drafts);
+      _notifySync(ref);
+    } catch (_) {
+      // Best-effort persistence, same policy as before: in-memory state
+      // stays authoritative for this session if a write fails.
+    }
+  }());
+}
+
+void _notifySync(Ref ref) {
+  try {
+    ref.read(syncEngineProvider.notifier).notifyLocalChange();
+  } catch (_) {}
+}
+
 class BillsController extends Notifier<List<Bill>> {
   @override
   List<Bill> build() => ref.watch(initialBillsProvider);
 
-  void _save(Future<void> Function(AppDatabase) op) {
-    final db = ref.read(appDatabaseProvider);
-    if (db == null) return;
-    unawaited(() async {
-      try {
-        await op(db);
-      } catch (_) {
-        // Best-effort persistence: in-memory state stays authoritative
-        // for this session if a write fails.
-      }
-    }());
-  }
-
   void add(Bill bill) {
     state = [bill, ...state];
-    _save((db) => db.upsertBill(bill));
+    _persist(ref, (db) => db.upsertBill(bill), [billDraft(bill, baseSeq: 0)]);
     _ensureOpeningPayment(bill);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadBills();
   }
 
   void clearAll() {
     state = const [];
     ref.read(paymentsProvider.notifier).clearAll();
-    _save((db) => db.deleteAllBills());
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        final meta = await db.loadSyncMeta();
+        await persistWithOutbox(db, (d) => d.deleteAllBills(), [
+          resetDraft(meta.epoch + 1),
+        ]);
+        _notifySync(ref);
+      } catch (_) {}
+    }());
   }
 
   void replaceAll(List<Bill> bills) {
+    final previous = state;
     state = bills;
-    _save((db) => db.replaceAllBills(bills));
+    final incomingIds = bills.map((b) => b.id).toSet();
+    _persist(ref, (db) => db.replaceAllBills(bills), [
+      for (final bill in bills) billDraft(bill, baseSeq: bill.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('bills', old.id, old.syncVersion),
+    ]);
     // Restore path: rebuild ledger rows from each bill's paid total.
     // (Backups that carry real payment rows replace these afterwards.)
     ref.read(paymentsProvider.notifier).replaceAll([
@@ -142,7 +182,7 @@ class BillsController extends Notifier<List<Bill>> {
           ref.read(setupControllerProvider).commissionRateBp ?? 2500,
     );
     state = [bill, ...state];
-    _save((db) => db.upsertBill(bill));
+    _persist(ref, (db) => db.upsertBill(bill), [billDraft(bill, baseSeq: 0)]);
     _ensureOpeningPayment(bill);
     return bill;
   }
@@ -151,6 +191,7 @@ class BillsController extends Notifier<List<Bill>> {
   /// Snapshots the current commission rate if the bill never had one.
   void setAmount(String billId, int actualPaise) {
     if (actualPaise <= 0) return;
+    final before = state.firstWhereOrNull((b) => b.id == billId);
     final rate = ref.read(setupControllerProvider).commissionRateBp ?? 2500;
     state = [
       for (final bill in state)
@@ -164,21 +205,31 @@ class BillsController extends Notifier<List<Bill>> {
           bill,
     ];
     final updated = state.firstWhereOrNull((bill) => bill.id == billId);
-    if (updated != null) _save((db) => db.upsertBill(updated));
+    if (updated != null) {
+      _persist(ref, (db) => db.upsertBill(updated), [
+        billDraft(updated, baseSeq: before?.syncVersion ?? 0),
+      ]);
+    }
   }
 
   void updateQuantity(String billId, int quantity) {
     if (quantity < 1) return;
+    final before = state.firstWhereOrNull((b) => b.id == billId);
     state = [
       for (final bill in state)
         if (bill.id == billId) bill.copyWith(quantity: quantity) else bill,
     ];
     final updated = state.firstWhereOrNull((bill) => bill.id == billId);
-    if (updated != null) _save((db) => db.upsertBill(updated));
+    if (updated != null) {
+      _persist(ref, (db) => db.upsertBill(updated), [
+        billDraft(updated, baseSeq: before?.syncVersion ?? 0),
+      ]);
+    }
   }
 
   void recordPayment(String billId, int amountPaise, String method) {
     if (amountPaise <= 0) return;
+    final beforePayment = state.firstWhereOrNull((b) => b.id == billId);
     // Ledger first (ADR-004): the bill's paid total is the ledger sum.
     ref
         .read(paymentsProvider.notifier)
@@ -203,7 +254,11 @@ class BillsController extends Notifier<List<Bill>> {
           bill,
     ];
     final updated = state.firstWhereOrNull((bill) => bill.id == billId);
-    if (updated != null) _save((db) => db.upsertBill(updated));
+    if (updated != null) {
+      _persist(ref, (db) => db.upsertBill(updated), [
+        billDraft(updated, baseSeq: beforePayment?.syncVersion ?? 0),
+      ]);
+    }
   }
 
   void updateTracking(
@@ -213,6 +268,7 @@ class BillsController extends Notifier<List<Bill>> {
     String? trackingId,
     bool clearTrackingId = false,
   }) {
+    final beforeTracking = state.firstWhereOrNull((b) => b.id == billId);
     state = [
       for (final bill in state)
         if (bill.id == billId)
@@ -226,7 +282,11 @@ class BillsController extends Notifier<List<Bill>> {
           bill,
     ];
     final updated = state.firstWhereOrNull((bill) => bill.id == billId);
-    if (updated != null) _save((db) => db.upsertBill(updated));
+    if (updated != null) {
+      _persist(ref, (db) => db.upsertBill(updated), [
+        billDraft(updated, baseSeq: beforeTracking?.syncVersion ?? 0),
+      ]);
+    }
   }
 
   String _nextBillNo(DateTime date) {
@@ -271,8 +331,21 @@ class CustomersController extends Notifier<List<Customer>> {
   }
 
   void replaceAll(List<Customer> customers) {
+    final previous = state;
     state = customers;
-    _save((db) => db.replaceAllCustomers(customers));
+    final incomingIds = customers.map((c) => c.id).toSet();
+    _persist(ref, (db) => db.replaceAllCustomers(customers), [
+      for (final c in customers) customerDraft(c, baseSeq: c.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('customers', old.id, old.syncVersion),
+    ]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadCustomers();
   }
 
   Customer add({
@@ -294,16 +367,21 @@ class CustomersController extends Notifier<List<Customer>> {
       notes: notes.trim(),
     );
     state = [customer, ...state];
-    _save((db) => db.upsertCustomer(customer));
+    _persist(ref, (db) => db.upsertCustomer(customer), [
+      customerDraft(customer, baseSeq: 0),
+    ]);
     return customer;
   }
 
   void update(Customer customer) {
+    final before = state.firstWhereOrNull((c) => c.id == customer.id);
     state = [
       for (final item in state)
         if (item.id == customer.id) customer else item,
     ];
-    _save((db) => db.upsertCustomer(customer));
+    _persist(ref, (db) => db.upsertCustomer(customer), [
+      customerDraft(customer, baseSeq: before?.syncVersion ?? 0),
+    ]);
   }
 
   void applyBooking({
@@ -328,10 +406,14 @@ class CustomersController extends Notifier<List<Customer>> {
         else
           state[i],
     ];
-    _save((db) => db.upsertCustomer(state[index]));
+    final updated = state[index];
+    _persist(ref, (db) => db.upsertCustomer(updated), [
+      customerDraft(updated, baseSeq: customer.syncVersion),
+    ]);
   }
 
   void reduceDue(String customerId, int paidPaise) {
+    final beforeDue = state.firstWhereOrNull((c) => c.id == customerId);
     state = [
       for (final customer in state)
         if (customer.id == customerId)
@@ -345,7 +427,11 @@ class CustomersController extends Notifier<List<Customer>> {
           customer,
     ];
     final updated = state.firstWhereOrNull((c) => c.id == customerId);
-    if (updated != null) _save((db) => db.upsertCustomer(updated));
+    if (updated != null) {
+      _persist(ref, (db) => db.upsertCustomer(updated), [
+        customerDraft(updated, baseSeq: beforeDue?.syncVersion ?? 0),
+      ]);
+    }
   }
 }
 
@@ -372,13 +458,28 @@ class ExpensesController extends Notifier<List<Expense>> {
   }
 
   void replaceAll(List<Expense> expenses) {
+    final previous = state;
     state = expenses;
-    _save((db) => db.replaceAllExpenses(expenses));
+    final incomingIds = expenses.map((e) => e.id).toSet();
+    _persist(ref, (db) => db.replaceAllExpenses(expenses), [
+      for (final e in expenses) expenseDraft(e, baseSeq: e.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('expenses', old.id, old.syncVersion),
+    ]);
   }
 
   void add(Expense expense) {
     state = [expense, ...state];
-    _save((db) => db.upsertExpense(expense));
+    _persist(ref, (db) => db.upsertExpense(expense), [
+      expenseDraft(expense, baseSeq: 0),
+    ]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadExpenses();
   }
 }
 
@@ -405,16 +506,32 @@ class ComplaintsController extends Notifier<List<Complaint>> {
   }
 
   void replaceAll(List<Complaint> complaints) {
+    final previous = state;
     state = complaints;
-    _save((db) => db.replaceAllComplaints(complaints));
+    final incomingIds = complaints.map((c) => c.id).toSet();
+    _persist(ref, (db) => db.replaceAllComplaints(complaints), [
+      for (final c in complaints) complaintDraft(c, baseSeq: c.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('complaints', old.id, old.syncVersion),
+    ]);
   }
 
   void add(Complaint complaint) {
     state = [complaint, ...state];
-    _save((db) => db.upsertComplaint(complaint));
+    _persist(ref, (db) => db.upsertComplaint(complaint), [
+      complaintDraft(complaint, baseSeq: 0),
+    ]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadComplaints();
   }
 
   void setStatus(String id, ComplaintStatus status) {
+    final before = state.firstWhereOrNull((c) => c.id == id);
     state = [
       for (final complaint in state)
         if (complaint.id == id)
@@ -423,7 +540,11 @@ class ComplaintsController extends Notifier<List<Complaint>> {
           complaint,
     ];
     final updated = state.firstWhereOrNull((c) => c.id == id);
-    if (updated != null) _save((db) => db.upsertComplaint(updated));
+    if (updated != null) {
+      _persist(ref, (db) => db.upsertComplaint(updated), [
+        complaintDraft(updated, baseSeq: before?.syncVersion ?? 0),
+      ]);
+    }
   }
 }
 
@@ -449,7 +570,13 @@ class PaymentsController extends Notifier<List<BillPayment>> {
 
   void add(BillPayment payment) {
     state = [...state, payment];
-    _save((db) => db.upsertPayment(payment));
+    _persist(ref, (db) => db.upsertPayment(payment), [paymentDraft(payment)]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadPayments();
   }
 
   void clearAll() {
@@ -459,7 +586,9 @@ class PaymentsController extends Notifier<List<BillPayment>> {
 
   void replaceAll(List<BillPayment> payments) {
     state = payments;
-    _save((db) => db.replaceAllPayments(payments));
+    _persist(ref, (db) => db.replaceAllPayments(payments), [
+      for (final payment in payments) paymentDraft(payment),
+    ]);
   }
 }
 
@@ -483,29 +612,51 @@ class BulkDocumentsController extends Notifier<List<BulkDocument>> {
 
   void add(BulkDocument document) {
     state = [...state, document];
-    _save((db) => db.upsertBulkDocument(document));
+    _persist(ref, (db) => db.upsertBulkDocument(document), [
+      bulkDocumentDraft(document, baseSeq: 0),
+    ]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadBulkDocuments();
   }
 
   void update(BulkDocument document) {
+    final before = state.firstWhereOrNull((d) => d.id == document.id);
     state = [
       for (final item in state)
         if (item.id == document.id) document else item,
     ];
-    _save((db) => db.upsertBulkDocument(document));
+    _persist(ref, (db) => db.upsertBulkDocument(document), [
+      bulkDocumentDraft(document, baseSeq: before?.syncVersion ?? 0),
+    ]);
   }
 
   void remove(String id) {
+    final before = state.firstWhereOrNull((d) => d.id == id);
     state = state.where((document) => document.id != id).toList();
-    _save((db) => db.deleteBulkDocument(id));
+    _persist(ref, (db) => db.deleteBulkDocument(id), [
+      deleteDraft('bulk_documents', id, before?.syncVersion ?? 0),
+    ]);
   }
 
   void removeForBill(String billId) {
+    final removed = state.where((d) => d.billId == billId).toList();
     state = state.where((document) => document.billId != billId).toList();
-    _save((db) async {
-      await (db.delete(
-        db.bulkDocumentsTable,
-      )..where((t) => t.billId.equals(billId))).go();
-    });
+    _persist(
+      ref,
+      (db) async {
+        await (db.delete(
+          db.bulkDocumentsTable,
+        )..where((t) => t.billId.equals(billId))).go();
+      },
+      [
+        for (final d in removed)
+          deleteDraft('bulk_documents', d.id, d.syncVersion),
+      ],
+    );
   }
 
   void clearAll() {
@@ -514,8 +665,15 @@ class BulkDocumentsController extends Notifier<List<BulkDocument>> {
   }
 
   void replaceAll(List<BulkDocument> documents) {
+    final previous = state;
     state = documents;
-    _save((db) => db.replaceAllBulkDocuments(documents));
+    final incomingIds = documents.map((d) => d.id).toSet();
+    _persist(ref, (db) => db.replaceAllBulkDocuments(documents), [
+      for (final d in documents) bulkDocumentDraft(d, baseSeq: d.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('bulk_documents', old.id, old.syncVersion),
+    ]);
   }
 }
 

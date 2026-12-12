@@ -34,6 +34,10 @@ class BillsTable extends Table {
   IntColumn get quantity => integer().withDefault(const Constant(1))();
   TextColumn get trackingId => text().nullable()();
   BoolColumn get actualKnown => boolean().withDefault(const Constant(true))();
+  // Cloud sync (schema v4): server change sequence, tombstone, local edit.
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
   DateTimeColumn get bookingDate => dateTime()();
   DateTimeColumn get submittedAt => dateTime()();
 
@@ -56,6 +60,8 @@ class BulkDocumentsTable extends Table {
   TextColumn get status => text()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -85,6 +91,10 @@ class CustomersTable extends Table {
   IntColumn get billCount => integer()();
   DateTimeColumn get lastBooking => dateTime()();
   TextColumn get notes => text()();
+  // Cloud sync (schema v4): server change sequence, tombstone, local edit.
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -98,6 +108,10 @@ class ExpensesTable extends Table {
   DateTimeColumn get spentAt => dateTime()();
   TextColumn get method => text()();
   TextColumn get note => text()();
+  // Cloud sync (schema v4): server change sequence, tombstone, local edit.
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -114,9 +128,59 @@ class ComplaintsTable extends Table {
   DateTimeColumn get createdAt => dateTime()();
   TextColumn get billNo => text().nullable()();
   DateTimeColumn get followUpAt => dateTime().nullable()();
+  // Cloud sync (schema v4): server change sequence, tombstone, local edit.
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Pending outbound sync operations (schema v4). Written in the same
+/// transaction as the entity change they describe, so offline work is
+/// never lost; drained by the sync engine when online.
+@DataClassName('SyncOutboxRow')
+class SyncOutboxTable extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get mutationId => text().unique()();
+  TextColumn get entity => text()();
+  TextColumn get entityId => text()();
+  TextColumn get op => text()();
+  IntColumn get baseSeq => integer().withDefault(const Constant(0))();
+  TextColumn get payloadJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+}
+
+/// Single-row sync cursors/state (schema v4). Row id is always 1.
+@DataClassName('SyncMetaRow')
+class SyncMetaTable extends Table {
+  IntColumn get id => integer()();
+  TextColumn get deviceId => text().nullable()();
+  TextColumn get accountId => text().nullable()();
+  TextColumn get email => text().nullable()();
+  IntColumn get lastSeq => integer().withDefault(const Constant(0))();
+  IntColumn get epoch => integer().withDefault(const Constant(1))();
+  DateTimeColumn get lastSyncAt => dateTime().nullable()();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Push conflicts awaiting the user's Keep mine / Use server choice.
+@DataClassName('SyncConflictRow')
+class SyncConflictsTable extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get mutationId => text()();
+  TextColumn get entity => text()();
+  TextColumn get entityId => text()();
+  TextColumn get localPayloadJson => text()();
+  TextColumn get serverPayloadJson => text().nullable()();
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
 }
 
 // ---------------------------------------------------------------------------
@@ -131,13 +195,16 @@ class ComplaintsTable extends Table {
     CustomersTable,
     ExpensesTable,
     ComplaintsTable,
+    SyncOutboxTable,
+    SyncMetaTable,
+    SyncConflictsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -177,6 +244,40 @@ class AppDatabase extends _$AppDatabase {
           "actual_known = 1 WHERE kind IS NULL OR quantity IS NULL "
           "OR actual_known IS NULL",
         );
+      }
+      if (from < 4) {
+        // v4 (cloud sync): outbox + sync meta/conflicts, tombstones and
+        // per-row server versions on every synced table. Existing rows
+        // start at version 0 (never synced) with no tombstone.
+        // Columns are added defensively: tables created by an earlier
+        // migration step in this same upgrade use the *current* table
+        // definition, so they may already carry some v4 columns.
+        Future<void> addCol(String table, String name, String def) async {
+          final rows = await customSelect('PRAGMA table_info($table)').get();
+          if (rows.isEmpty) return; // table absent in partial/legacy DBs
+          final names = rows.map((r) => r.read<String>('name')).toSet();
+          if (!names.contains(name)) {
+            await customStatement('ALTER TABLE $table ADD COLUMN $def');
+          }
+        }
+
+        const v = 'INTEGER NOT NULL DEFAULT 0';
+        const ts = 'INTEGER';
+        for (final table in [
+          'bills_table',
+          'customers_table',
+          'expenses_table',
+          'complaints_table',
+        ]) {
+          await addCol(table, 'sync_version', 'sync_version $v');
+          await addCol(table, 'deleted_at', 'deleted_at $ts');
+          await addCol(table, 'updated_at', 'updated_at $ts');
+        }
+        await addCol('bulk_documents_table', 'sync_version', 'sync_version $v');
+        await addCol('bulk_documents_table', 'deleted_at', 'deleted_at $ts');
+        await m.createTable(syncOutboxTable);
+        await m.createTable(syncMetaTable);
+        await m.createTable(syncConflictsTable);
       }
     },
     // Future schema bumps: add onUpgrade steps here and increment
@@ -391,6 +492,9 @@ class AppDatabase extends _$AppDatabase {
     actualKnown: Value(b.actualKnown),
     bookingDate: b.bookingDate,
     submittedAt: b.submittedAt,
+    syncVersion: Value(b.syncVersion),
+    deletedAt: Value(b.deletedAt),
+    updatedAt: Value(b.updatedAt),
   );
 
   Bill _billFromRow(BillRow r) => Bill(
@@ -425,6 +529,9 @@ class AppDatabase extends _$AppDatabase {
     quantity: r.quantity,
     trackingId: r.trackingId,
     actualKnown: r.actualKnown,
+    syncVersion: r.syncVersion,
+    deletedAt: r.deletedAt,
+    updatedAt: r.updatedAt,
   );
 
   BulkDocumentsTableCompanion _bulkDocumentToCompanion(BulkDocument d) =>
@@ -440,6 +547,8 @@ class AppDatabase extends _$AppDatabase {
         status: d.status.name,
         createdAt: d.createdAt,
         updatedAt: d.updatedAt,
+        syncVersion: Value(d.syncVersion),
+        deletedAt: Value(d.deletedAt),
       );
 
   BulkDocument _bulkDocumentFromRow(BulkDocumentRow r) => BulkDocument(
@@ -457,6 +566,8 @@ class AppDatabase extends _$AppDatabase {
     ),
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
+    syncVersion: r.syncVersion,
+    deletedAt: r.deletedAt,
   );
 
   BillPaymentsTableCompanion _paymentToCompanion(BillPayment p) =>
@@ -489,6 +600,9 @@ class AppDatabase extends _$AppDatabase {
         billCount: c.billCount,
         lastBooking: c.lastBooking,
         notes: c.notes,
+        syncVersion: Value(c.syncVersion),
+        deletedAt: Value(c.deletedAt),
+        updatedAt: Value(c.updatedAt),
       );
 
   Customer _customerFromRow(CustomerRow r) => Customer(
@@ -501,6 +615,9 @@ class AppDatabase extends _$AppDatabase {
     billCount: r.billCount,
     lastBooking: r.lastBooking,
     notes: r.notes,
+    syncVersion: r.syncVersion,
+    deletedAt: r.deletedAt,
+    updatedAt: r.updatedAt,
   );
 
   ExpensesTableCompanion _expenseToCompanion(Expense e) =>
@@ -511,6 +628,9 @@ class AppDatabase extends _$AppDatabase {
         spentAt: e.spentAt,
         method: e.method,
         note: e.note,
+        syncVersion: Value(e.syncVersion),
+        deletedAt: Value(e.deletedAt),
+        updatedAt: Value(e.updatedAt),
       );
 
   Expense _expenseFromRow(ExpenseRow r) => Expense(
@@ -523,6 +643,9 @@ class AppDatabase extends _$AppDatabase {
     spentAt: r.spentAt,
     method: r.method,
     note: r.note,
+    syncVersion: r.syncVersion,
+    deletedAt: r.deletedAt,
+    updatedAt: r.updatedAt,
   );
 
   ComplaintsTableCompanion _complaintToCompanion(Complaint c) =>
@@ -536,6 +659,9 @@ class AppDatabase extends _$AppDatabase {
         createdAt: c.createdAt,
         billNo: Value(c.billNo),
         followUpAt: Value(c.followUpAt),
+        syncVersion: Value(c.syncVersion),
+        deletedAt: Value(c.deletedAt),
+        updatedAt: Value(c.updatedAt),
       );
 
   Complaint _complaintFromRow(ComplaintRow r) => Complaint(
@@ -554,5 +680,175 @@ class AppDatabase extends _$AppDatabase {
     createdAt: r.createdAt,
     billNo: r.billNo,
     followUpAt: r.followUpAt,
+    syncVersion: r.syncVersion,
+    deletedAt: r.deletedAt,
+    updatedAt: r.updatedAt,
   );
+
+  // -- Cloud sync (schema v4) ------------------------------------------------
+
+  Future<List<SyncOutboxRow>> loadOutbox({int limit = 200}) {
+    return (select(syncOutboxTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(limit))
+        .get();
+  }
+
+  Future<int> countOutbox() async {
+    final rows = await select(syncOutboxTable).get();
+    return rows.length;
+  }
+
+  Future<void> enqueueOutbox({
+    required String mutationId,
+    required String entity,
+    required String entityId,
+    required String op,
+    required int baseSeq,
+    String? payloadJson,
+  }) {
+    return into(syncOutboxTable).insert(
+      SyncOutboxTableCompanion.insert(
+        mutationId: mutationId,
+        entity: entity,
+        entityId: entityId,
+        op: op,
+        baseSeq: Value(baseSeq),
+        payloadJson: Value(payloadJson),
+        createdAt: DateTime.now(),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  Future<void> deleteOutboxByMutationId(String mutationId) {
+    return (delete(
+      syncOutboxTable,
+    )..where((t) => t.mutationId.equals(mutationId))).go();
+  }
+
+  Future<void> touchOutbox(String mutationId, String error) async {
+    final row = await (select(
+      syncOutboxTable,
+    )..where((t) => t.mutationId.equals(mutationId))).getSingleOrNull();
+    if (row == null) return;
+    await (update(syncOutboxTable)..where((t) => t.id.equals(row.id))).write(
+      SyncOutboxTableCompanion(
+        attempts: Value(row.attempts + 1),
+        lastError: Value(error),
+      ),
+    );
+  }
+
+  Future<SyncMetaRow> loadSyncMeta() async {
+    final existing = await (select(
+      syncMetaTable,
+    )..where((t) => t.id.equals(1))).getSingleOrNull();
+    if (existing != null) return existing;
+    const fallback = SyncMetaRow(
+      id: 1,
+      deviceId: null,
+      accountId: null,
+      email: null,
+      lastSeq: 0,
+      epoch: 1,
+      lastSyncAt: null,
+      lastError: null,
+    );
+    await into(syncMetaTable).insert(
+      SyncMetaTableCompanion.insert(id: const Value(1)),
+      mode: InsertMode.insertOrIgnore,
+    );
+    return (await (select(
+          syncMetaTable,
+        )..where((t) => t.id.equals(1))).getSingleOrNull()) ??
+        fallback;
+  }
+
+  /// Partial updates merge onto the stored row so callers can set single
+  /// fields (e.g. lastSeq) without resetting the rest to defaults.
+  Future<void> saveSyncMeta(SyncMetaTableCompanion meta) async {
+    final existing = await loadSyncMeta();
+    await into(syncMetaTable).insertOnConflictUpdate(
+      existing
+          .toCompanion(true)
+          .copyWith(
+            id: const Value(1),
+            deviceId: meta.deviceId,
+            accountId: meta.accountId,
+            email: meta.email,
+            lastSeq: meta.lastSeq,
+            epoch: meta.epoch,
+            lastSyncAt: meta.lastSyncAt,
+            lastError: meta.lastError,
+          ),
+    );
+  }
+
+  Future<List<SyncConflictRow>> loadConflicts() {
+    return (select(
+      syncConflictsTable,
+    )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+  }
+
+  Future<void> insertConflict({
+    required String mutationId,
+    required String entity,
+    required String entityId,
+    required String localPayloadJson,
+    String? serverPayloadJson,
+    required int serverVersion,
+  }) {
+    return into(syncConflictsTable).insert(
+      SyncConflictsTableCompanion.insert(
+        mutationId: mutationId,
+        entity: entity,
+        entityId: entityId,
+        localPayloadJson: localPayloadJson,
+        serverPayloadJson: Value(serverPayloadJson),
+        serverVersion: Value(serverVersion),
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<void> deleteConflict(int id) {
+    return (delete(syncConflictsTable)..where((t) => t.id.equals(id))).go();
+  }
+
+  /// Records the server sequence for an entity without touching user data.
+  Future<void> setSyncVersion(String entity, String entityId, int seq) async {
+    switch (entity) {
+      case 'bills':
+        await (update(billsTable)..where((t) => t.id.equals(entityId))).write(
+          BillsTableCompanion(syncVersion: Value(seq)),
+        );
+      case 'bulk_documents':
+        await (update(bulkDocumentsTable)..where((t) => t.id.equals(entityId)))
+            .write(BulkDocumentsTableCompanion(syncVersion: Value(seq)));
+      case 'customers':
+        await (update(customersTable)..where((t) => t.id.equals(entityId)))
+            .write(CustomersTableCompanion(syncVersion: Value(seq)));
+      case 'expenses':
+        await (update(expensesTable)..where((t) => t.id.equals(entityId)))
+            .write(ExpensesTableCompanion(syncVersion: Value(seq)));
+      case 'complaints':
+        await (update(complaintsTable)..where((t) => t.id.equals(entityId)))
+            .write(ComplaintsTableCompanion(syncVersion: Value(seq)));
+    }
+  }
+
+  /// Wipes every synced entity locally (sync epoch reset / account switch).
+  Future<void> deleteAllSyncedEntities() async {
+    await transaction(() async {
+      await delete(billPaymentsTable).go();
+      await delete(bulkDocumentsTable).go();
+      await delete(billsTable).go();
+      await delete(customersTable).go();
+      await delete(expensesTable).go();
+      await delete(complaintsTable).go();
+      await delete(syncOutboxTable).go();
+      await delete(syncConflictsTable).go();
+    });
+  }
 }

@@ -1,7 +1,7 @@
 name: courierdesk
 description: "CourierDesk — offline-first operations cockpit for a courier branch."
 publish_to: "none"
-version: 1.1.0+4
+version: 1.2.0+5
 
 environment:
   sdk: ^3.13.4
@@ -38,6 +38,9 @@ dependencies:
   share_plus: ^13.3.1
   barcode_widget: ^2.0.4
   barcode: ^2.2.9
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:

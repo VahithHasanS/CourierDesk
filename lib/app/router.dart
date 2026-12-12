@@ -17,6 +17,7 @@ import '../features/reports/presentation/reports_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/appearance_screen.dart';
 import '../features/settings/presentation/business_screen.dart';
+import '../features/settings/presentation/cloud_sync_screen.dart';
 import '../features/settings/presentation/data_screen.dart';
 import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/notifications_screen.dart';
@@ -136,6 +137,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/more/business',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const BusinessProfileScreen(),
+      ),
+      GoRoute(
+        path: '/more/cloud-sync',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CloudSyncScreen(),
       ),
       GoRoute(
         path: '/more/data',

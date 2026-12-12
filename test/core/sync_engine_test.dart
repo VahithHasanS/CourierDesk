@@ -1,0 +1,338 @@
+import 'dart:convert';
+
+import 'package:courierdesk/core/database/app_database.dart';
+import 'package:courierdesk/core/demo/models.dart';
+import 'package:courierdesk/core/documents/backup_codec.dart';
+import 'package:courierdesk/core/sync/outbox.dart';
+import 'package:courierdesk/core/sync/sync_api.dart';
+import 'package:courierdesk/core/sync/sync_engine.dart';
+import 'package:courierdesk/core/sync/token_store.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// In-memory stand-in for the cloud backend: accepts pushes, assigns
+/// sequence numbers, serves pulls. Enough to exercise the coordinator's
+/// outbox/pull/conflict logic without a network.
+class FakeSyncApi implements SyncApi {
+  var seq = 0;
+  final changes = <PullChange>[];
+  final entities = <String, Map<String, dynamic>>{};
+  final seenMutations = <String, int>{};
+  String? conflictOnMutationId;
+
+  @override
+  Future<AuthSession> login({
+    required String baseUrl,
+    required String email,
+    required String password,
+    required String deviceName,
+  }) async {
+    return AuthSession(
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      deviceId: 'dev-1',
+      userId: 'user-1',
+      accountId: 'acc-1',
+      email: email,
+    );
+  }
+
+  @override
+  Future<AuthSession> refresh({
+    required String baseUrl,
+    required String deviceId,
+    required String refreshToken,
+  }) async {
+    return AuthSession(
+      accessToken: 'access-2',
+      refreshToken: 'refresh-2',
+      deviceId: deviceId,
+      userId: '',
+      accountId: '',
+      email: '',
+    );
+  }
+
+  @override
+  Future<void> logout({
+    required String baseUrl,
+    required String accessToken,
+  }) async {}
+
+  @override
+  Future<void> changePassword({
+    required String baseUrl,
+    required String accessToken,
+    required String currentPassword,
+    required String newPassword,
+  }) async {}
+
+  @override
+  Future<List<OpResult>> push({
+    required String baseUrl,
+    required String accessToken,
+    required List<Map<String, dynamic>> ops,
+  }) async {
+    final results = <OpResult>[];
+    for (final op in ops) {
+      final mutationId = op['mutationId'] as String;
+      final seen = seenMutations[mutationId];
+      if (seen != null) {
+        results.add(
+          OpResult(mutationId: mutationId, status: 'accepted', serverSeq: seen),
+        );
+        continue;
+      }
+      if (mutationId == conflictOnMutationId) {
+        final key = '${op['entity']}:${op['entityId']}';
+        results.add(
+          OpResult(
+            mutationId: mutationId,
+            status: 'conflict',
+            serverVersion: 99,
+            serverPayload: entities[key],
+          ),
+        );
+        seenMutations[mutationId] = 99;
+        continue;
+      }
+      seq++;
+      seenMutations[mutationId] = seq;
+      final key = '${op['entity']}:${op['entityId']}';
+      if (op['op'] == 'delete') {
+        entities.remove(key);
+        changes.add(
+          PullChange(
+            seq: seq,
+            entity: op['entity'] as String,
+            entityId: op['entityId'] as String,
+            op: 'delete',
+          ),
+        );
+      } else {
+        final payload = (op['payload'] as Map).cast<String, dynamic>();
+        entities[key] = payload;
+        changes.add(
+          PullChange(
+            seq: seq,
+            entity: op['entity'] as String,
+            entityId: op['entityId'] as String,
+            op: 'upsert',
+            payload: payload,
+          ),
+        );
+      }
+      results.add(
+        OpResult(mutationId: mutationId, status: 'accepted', serverSeq: seq),
+      );
+    }
+    return results;
+  }
+
+  @override
+  Future<PullPage> pull({
+    required String baseUrl,
+    required String accessToken,
+    required int since,
+    required int limit,
+    required int epoch,
+  }) async {
+    final page = changes.where((c) => c.seq > since).take(limit).toList();
+    return PullPage(
+      epoch: epoch,
+      epochMismatch: false,
+      resyncRequired: false,
+      changes: page,
+      cursor: page.isEmpty ? since : page.last.seq,
+      hasMore: changes.any(
+        (c) => c.seq > (page.isEmpty ? since : page.last.seq),
+      ),
+      latestSeq: seq,
+    );
+  }
+
+  /// Simulates another device changing an entity on the server.
+  void remoteUpsert(
+    String entity,
+    String entityId,
+    Map<String, dynamic> payload,
+  ) {
+    seq++;
+    entities['$entity:$entityId'] = payload;
+    changes.add(
+      PullChange(
+        seq: seq,
+        entity: entity,
+        entityId: entityId,
+        op: 'upsert',
+        payload: payload,
+      ),
+    );
+  }
+}
+
+Bill testBill({int actualPaise = 10000, int syncVersion = 0}) {
+  final now = DateTime(2026, 12, 13, 10);
+  return Bill(
+    id: 'b-1',
+    billNo: 'CD-2612-0001',
+    customerId: 'c-1',
+    fromName: 'Zarira',
+    fromCity: 'Namakkal',
+    fromPhone: '9842011223',
+    toName: 'Kumar',
+    toCity: 'Salem',
+    toPhone: '90000',
+    actualPaise: actualPaise,
+    paidPaise: 0,
+    bookingDate: now,
+    submittedAt: now,
+    source: 'Branch',
+    account: 'CASH',
+    paymentMethod: 'Wallet',
+    trackingStatus: ShipmentStatus.booked,
+    syncVersion: syncVersion,
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AppDatabase db;
+  late FakeSyncApi api;
+  late SyncCoordinator coordinator;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    api = FakeSyncApi();
+    coordinator = SyncCoordinator(
+      db: db,
+      api: api,
+      storage: MemoryTokenStore(),
+      reloadAll: () async {},
+      onState: (_) {},
+      listenConnectivity: false,
+    );
+    await coordinator.login(
+      email: 'owner@pc4.test',
+      password: 'password-123',
+      serverUrl: 'http://fake.local',
+      deviceName: 'test-device',
+    );
+  });
+
+  tearDown(() async {
+    coordinator.dispose();
+    await db.close();
+  });
+
+  test('local write drains outbox and stamps the server version', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    expect(await db.countOutbox(), 1);
+
+    await coordinator.syncNow();
+
+    expect(await db.countOutbox(), 0);
+    final saved = (await db.loadBills()).single;
+    expect(saved.syncVersion, 1);
+    expect(api.entities['bills:b-1']?['billNo'], 'CD-2612-0001');
+  });
+
+  test('remote change pulls down and overwrites the local row', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    await coordinator.syncNow();
+
+    // Another device edits the amount on the server.
+    api.remoteUpsert('bills', 'b-1', {
+      ...awaitedBillPayload(),
+      'actualPaise': 25000,
+    });
+    await coordinator.syncNow();
+
+    final saved = (await db.loadBills()).single;
+    expect(saved.actualPaise, 25000);
+    expect(saved.syncVersion, 2);
+  });
+
+  test('conflict is recorded and the server copy is applied', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    await coordinator.syncNow();
+
+    final edited = testBill(actualPaise: 30000, syncVersion: 1);
+    await persistWithOutbox(db, (d) => d.upsertBill(edited), [
+      billDraft(edited, baseSeq: 1),
+    ]);
+    // Find the queued mutation id and force the fake to conflict it.
+    final queued = await db.loadOutbox();
+    api.conflictOnMutationId = queued.single.mutationId;
+    api.entities['bills:b-1'] = {...awaitedBillPayload(), 'actualPaise': 11111};
+
+    await coordinator.syncNow();
+
+    expect(await db.countOutbox(), 0);
+    final conflicts = await db.loadConflicts();
+    expect(conflicts, hasLength(1));
+    expect(conflicts.single.entityId, 'b-1');
+    final saved = (await db.loadBills()).single;
+    expect(saved.actualPaise, 11111);
+  });
+
+  test(
+    'first sign-in sweeps pre-existing offline rows to the server',
+    () async {
+      // Row written before sync existed: in the DB, but no outbox op.
+      await db.upsertBill(testBill());
+      expect(await db.countOutbox(), 0);
+
+      await coordinator.login(
+        email: 'owner@pc4.test',
+        password: 'password-123',
+        serverUrl: 'http://fake.local',
+        deviceName: 'test-device',
+      );
+
+      expect(api.entities['bills:b-1']?['billNo'], 'CD-2612-0001');
+      expect(await db.countOutbox(), 0);
+      final saved = (await db.loadBills()).single;
+      expect(saved.syncVersion, greaterThan(0));
+    },
+  );
+
+  test('keep-mine resolution re-queues against the server version', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    await coordinator.syncNow();
+
+    final edited = testBill(actualPaise: 30000, syncVersion: 1);
+    await persistWithOutbox(db, (d) => d.upsertBill(edited), [
+      billDraft(edited, baseSeq: 1),
+    ]);
+    final queued = await db.loadOutbox();
+    api.conflictOnMutationId = queued.single.mutationId;
+    api.entities['bills:b-1'] = {...awaitedBillPayload(), 'actualPaise': 11111};
+    await coordinator.syncNow();
+    expect(await db.loadConflicts(), hasLength(1));
+
+    api.conflictOnMutationId = null;
+    final conflict = (await db.loadConflicts()).single;
+    await coordinator.resolveConflict(conflict.id, keepMine: true);
+
+    expect(await db.loadConflicts(), isEmpty);
+    expect(await db.countOutbox(), 0);
+    expect(api.entities['bills:b-1']?['actualPaise'], 30000);
+    expect(jsonEncode(api.entities['bills:b-1']), contains('30000'));
+  });
+}
+
+Map<String, dynamic> awaitedBillPayload() => BackupCodec.billToJson(testBill());

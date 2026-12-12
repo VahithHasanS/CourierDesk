@@ -254,6 +254,40 @@ class $BillsTableTable extends BillsTable
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bookingDateMeta = const VerificationMeta(
     'bookingDate',
   );
@@ -301,6 +335,9 @@ class $BillsTableTable extends BillsTable
     quantity,
     trackingId,
     actualKnown,
+    syncVersion,
+    deletedAt,
+    updatedAt,
     bookingDate,
     submittedAt,
   ];
@@ -501,6 +538,27 @@ class $BillsTableTable extends BillsTable
         ),
       );
     }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('booking_date')) {
       context.handle(
         _bookingDateMeta,
@@ -624,6 +682,18 @@ class $BillsTableTable extends BillsTable
         DriftSqlType.bool,
         data['${effectivePrefix}actual_known'],
       )!,
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
       bookingDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}booking_date'],
@@ -665,6 +735,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   final int quantity;
   final String? trackingId;
   final bool actualKnown;
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
   final DateTime bookingDate;
   final DateTime submittedAt;
   const BillRow({
@@ -691,6 +764,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     required this.quantity,
     this.trackingId,
     required this.actualKnown,
+    required this.syncVersion,
+    this.deletedAt,
+    this.updatedAt,
     required this.bookingDate,
     required this.submittedAt,
   });
@@ -728,6 +804,13 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       map['tracking_id'] = Variable<String>(trackingId);
     }
     map['actual_known'] = Variable<bool>(actualKnown);
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     map['booking_date'] = Variable<DateTime>(bookingDate);
     map['submitted_at'] = Variable<DateTime>(submittedAt);
     return map;
@@ -764,6 +847,13 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ? const Value.absent()
           : Value(trackingId),
       actualKnown: Value(actualKnown),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
       bookingDate: Value(bookingDate),
       submittedAt: Value(submittedAt),
     );
@@ -798,6 +888,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       quantity: serializer.fromJson<int>(json['quantity']),
       trackingId: serializer.fromJson<String?>(json['trackingId']),
       actualKnown: serializer.fromJson<bool>(json['actualKnown']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       bookingDate: serializer.fromJson<DateTime>(json['bookingDate']),
       submittedAt: serializer.fromJson<DateTime>(json['submittedAt']),
     );
@@ -829,6 +922,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       'quantity': serializer.toJson<int>(quantity),
       'trackingId': serializer.toJson<String?>(trackingId),
       'actualKnown': serializer.toJson<bool>(actualKnown),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'bookingDate': serializer.toJson<DateTime>(bookingDate),
       'submittedAt': serializer.toJson<DateTime>(submittedAt),
     };
@@ -858,6 +954,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     int? quantity,
     Value<String?> trackingId = const Value.absent(),
     bool? actualKnown,
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
     DateTime? bookingDate,
     DateTime? submittedAt,
   }) => BillRow(
@@ -886,6 +985,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     quantity: quantity ?? this.quantity,
     trackingId: trackingId.present ? trackingId.value : this.trackingId,
     actualKnown: actualKnown ?? this.actualKnown,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
     bookingDate: bookingDate ?? this.bookingDate,
     submittedAt: submittedAt ?? this.submittedAt,
   );
@@ -930,6 +1032,11 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       actualKnown: data.actualKnown.present
           ? data.actualKnown.value
           : this.actualKnown,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       bookingDate: data.bookingDate.present
           ? data.bookingDate.value
           : this.bookingDate,
@@ -965,6 +1072,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ..write('quantity: $quantity, ')
           ..write('trackingId: $trackingId, ')
           ..write('actualKnown: $actualKnown, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('bookingDate: $bookingDate, ')
           ..write('submittedAt: $submittedAt')
           ..write(')'))
@@ -996,6 +1106,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     quantity,
     trackingId,
     actualKnown,
+    syncVersion,
+    deletedAt,
+    updatedAt,
     bookingDate,
     submittedAt,
   ]);
@@ -1026,6 +1139,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           other.quantity == this.quantity &&
           other.trackingId == this.trackingId &&
           other.actualKnown == this.actualKnown &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt &&
           other.bookingDate == this.bookingDate &&
           other.submittedAt == this.submittedAt);
 }
@@ -1054,6 +1170,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
   final Value<int> quantity;
   final Value<String?> trackingId;
   final Value<bool> actualKnown;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> updatedAt;
   final Value<DateTime> bookingDate;
   final Value<DateTime> submittedAt;
   final Value<int> rowid;
@@ -1081,6 +1200,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     this.quantity = const Value.absent(),
     this.trackingId = const Value.absent(),
     this.actualKnown = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.bookingDate = const Value.absent(),
     this.submittedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1109,6 +1231,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     this.quantity = const Value.absent(),
     this.trackingId = const Value.absent(),
     this.actualKnown = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required DateTime bookingDate,
     required DateTime submittedAt,
     this.rowid = const Value.absent(),
@@ -1154,6 +1279,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     Expression<int>? quantity,
     Expression<String>? trackingId,
     Expression<bool>? actualKnown,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
     Expression<DateTime>? bookingDate,
     Expression<DateTime>? submittedAt,
     Expression<int>? rowid,
@@ -1182,6 +1310,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
       if (quantity != null) 'quantity': quantity,
       if (trackingId != null) 'tracking_id': trackingId,
       if (actualKnown != null) 'actual_known': actualKnown,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (bookingDate != null) 'booking_date': bookingDate,
       if (submittedAt != null) 'submitted_at': submittedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1212,6 +1343,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     Value<int>? quantity,
     Value<String?>? trackingId,
     Value<bool>? actualKnown,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? updatedAt,
     Value<DateTime>? bookingDate,
     Value<DateTime>? submittedAt,
     Value<int>? rowid,
@@ -1240,6 +1374,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
       quantity: quantity ?? this.quantity,
       trackingId: trackingId ?? this.trackingId,
       actualKnown: actualKnown ?? this.actualKnown,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       bookingDate: bookingDate ?? this.bookingDate,
       submittedAt: submittedAt ?? this.submittedAt,
       rowid: rowid ?? this.rowid,
@@ -1318,6 +1455,15 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     if (actualKnown.present) {
       map['actual_known'] = Variable<bool>(actualKnown.value);
     }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (bookingDate.present) {
       map['booking_date'] = Variable<DateTime>(bookingDate.value);
     }
@@ -1356,6 +1502,9 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
           ..write('quantity: $quantity, ')
           ..write('trackingId: $trackingId, ')
           ..write('actualKnown: $actualKnown, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('bookingDate: $bookingDate, ')
           ..write('submittedAt: $submittedAt, ')
           ..write('rowid: $rowid')
@@ -1888,6 +2037,29 @@ class $BulkDocumentsTableTable extends BulkDocumentsTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1901,6 +2073,8 @@ class $BulkDocumentsTableTable extends BulkDocumentsTable
     status,
     createdAt,
     updatedAt,
+    syncVersion,
+    deletedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1997,6 +2171,21 @@ class $BulkDocumentsTableTable extends BulkDocumentsTable
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -2050,6 +2239,14 @@ class $BulkDocumentsTableTable extends BulkDocumentsTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
     );
   }
 
@@ -2071,6 +2268,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
   final String status;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final int syncVersion;
+  final DateTime? deletedAt;
   const BulkDocumentRow({
     required this.id,
     required this.billId,
@@ -2083,6 +2282,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
     required this.status,
     required this.createdAt,
     required this.updatedAt,
+    required this.syncVersion,
+    this.deletedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2100,6 +2301,10 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
     map['status'] = Variable<String>(status);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     return map;
   }
 
@@ -2118,6 +2323,10 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
       status: Value(status),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
     );
   }
 
@@ -2138,6 +2347,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
   @override
@@ -2155,6 +2366,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
 
@@ -2170,6 +2383,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
     String? status,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
   }) => BulkDocumentRow(
     id: id ?? this.id,
     billId: billId ?? this.billId,
@@ -2182,6 +2397,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
   BulkDocumentRow copyWithCompanion(BulkDocumentsTableCompanion data) {
     return BulkDocumentRow(
@@ -2198,6 +2415,10 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -2214,7 +2435,9 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
           ..write('trackingId: $trackingId, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
@@ -2232,6 +2455,8 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
     status,
     createdAt,
     updatedAt,
+    syncVersion,
+    deletedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2247,7 +2472,9 @@ class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
           other.trackingId == this.trackingId &&
           other.status == this.status &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt);
 }
 
 class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
@@ -2262,6 +2489,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
   final Value<String> status;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const BulkDocumentsTableCompanion({
     this.id = const Value.absent(),
@@ -2275,6 +2504,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BulkDocumentsTableCompanion.insert({
@@ -2289,6 +2520,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
     required String status,
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        billId = Value(billId),
@@ -2312,6 +2545,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
     Expression<String>? status,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2326,6 +2561,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2342,6 +2579,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
     Value<String>? status,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
     Value<int>? rowid,
   }) {
     return BulkDocumentsTableCompanion(
@@ -2356,6 +2595,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2396,6 +2637,12 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2416,6 +2663,8 @@ class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2517,6 +2766,40 @@ class $CustomersTableTable extends CustomersTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2528,6 +2811,9 @@ class $CustomersTableTable extends CustomersTable
     billCount,
     lastBooking,
     notes,
+    syncVersion,
+    deletedAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2616,6 +2902,27 @@ class $CustomersTableTable extends CustomersTable
     } else if (isInserting) {
       context.missing(_notesMeta);
     }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -2661,6 +2968,18 @@ class $CustomersTableTable extends CustomersTable
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
     );
   }
 
@@ -2680,6 +2999,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
   final int billCount;
   final DateTime lastBooking;
   final String notes;
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
   const CustomerRow({
     required this.id,
     required this.name,
@@ -2690,6 +3012,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
     required this.billCount,
     required this.lastBooking,
     required this.notes,
+    required this.syncVersion,
+    this.deletedAt,
+    this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2703,6 +3028,13 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
     map['bill_count'] = Variable<int>(billCount);
     map['last_booking'] = Variable<DateTime>(lastBooking);
     map['notes'] = Variable<String>(notes);
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     return map;
   }
 
@@ -2717,6 +3049,13 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
       billCount: Value(billCount),
       lastBooking: Value(lastBooking),
       notes: Value(notes),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
     );
   }
 
@@ -2735,6 +3074,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
       billCount: serializer.fromJson<int>(json['billCount']),
       lastBooking: serializer.fromJson<DateTime>(json['lastBooking']),
       notes: serializer.fromJson<String>(json['notes']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
   }
   @override
@@ -2750,6 +3092,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
       'billCount': serializer.toJson<int>(billCount),
       'lastBooking': serializer.toJson<DateTime>(lastBooking),
       'notes': serializer.toJson<String>(notes),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
   }
 
@@ -2763,6 +3108,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
     int? billCount,
     DateTime? lastBooking,
     String? notes,
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
   }) => CustomerRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2773,6 +3121,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
     billCount: billCount ?? this.billCount,
     lastBooking: lastBooking ?? this.lastBooking,
     notes: notes ?? this.notes,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
   );
   CustomerRow copyWithCompanion(CustomersTableCompanion data) {
     return CustomerRow(
@@ -2789,6 +3140,11 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
           ? data.lastBooking.value
           : this.lastBooking,
       notes: data.notes.present ? data.notes.value : this.notes,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -2803,7 +3159,10 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
           ..write('outstandingPaise: $outstandingPaise, ')
           ..write('billCount: $billCount, ')
           ..write('lastBooking: $lastBooking, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -2819,6 +3178,9 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
     billCount,
     lastBooking,
     notes,
+    syncVersion,
+    deletedAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2832,7 +3194,10 @@ class CustomerRow extends DataClass implements Insertable<CustomerRow> {
           other.outstandingPaise == this.outstandingPaise &&
           other.billCount == this.billCount &&
           other.lastBooking == this.lastBooking &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
@@ -2845,6 +3210,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
   final Value<int> billCount;
   final Value<DateTime> lastBooking;
   final Value<String> notes;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> updatedAt;
   final Value<int> rowid;
   const CustomersTableCompanion({
     this.id = const Value.absent(),
@@ -2856,6 +3224,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
     this.billCount = const Value.absent(),
     this.lastBooking = const Value.absent(),
     this.notes = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CustomersTableCompanion.insert({
@@ -2868,6 +3239,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
     required int billCount,
     required DateTime lastBooking,
     required String notes,
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2888,6 +3262,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
     Expression<int>? billCount,
     Expression<DateTime>? lastBooking,
     Expression<String>? notes,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2900,6 +3277,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
       if (billCount != null) 'bill_count': billCount,
       if (lastBooking != null) 'last_booking': lastBooking,
       if (notes != null) 'notes': notes,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2914,6 +3294,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
     Value<int>? billCount,
     Value<DateTime>? lastBooking,
     Value<String>? notes,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? updatedAt,
     Value<int>? rowid,
   }) {
     return CustomersTableCompanion(
@@ -2926,6 +3309,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
       billCount: billCount ?? this.billCount,
       lastBooking: lastBooking ?? this.lastBooking,
       notes: notes ?? this.notes,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2960,6 +3346,15 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2978,6 +3373,9 @@ class CustomersTableCompanion extends UpdateCompanion<CustomerRow> {
           ..write('billCount: $billCount, ')
           ..write('lastBooking: $lastBooking, ')
           ..write('notes: $notes, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3050,6 +3448,40 @@ class $ExpensesTableTable extends ExpensesTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3058,6 +3490,9 @@ class $ExpensesTableTable extends ExpensesTable
     spentAt,
     method,
     note,
+    syncVersion,
+    deletedAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3119,6 +3554,27 @@ class $ExpensesTableTable extends ExpensesTable
     } else if (isInserting) {
       context.missing(_noteMeta);
     }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -3152,6 +3608,18 @@ class $ExpensesTableTable extends ExpensesTable
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
     );
   }
 
@@ -3168,6 +3636,9 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   final DateTime spentAt;
   final String method;
   final String note;
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
   const ExpenseRow({
     required this.id,
     required this.category,
@@ -3175,6 +3646,9 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     required this.spentAt,
     required this.method,
     required this.note,
+    required this.syncVersion,
+    this.deletedAt,
+    this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3185,6 +3659,13 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     map['spent_at'] = Variable<DateTime>(spentAt);
     map['method'] = Variable<String>(method);
     map['note'] = Variable<String>(note);
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     return map;
   }
 
@@ -3196,6 +3677,13 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
       spentAt: Value(spentAt),
       method: Value(method),
       note: Value(note),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
     );
   }
 
@@ -3211,6 +3699,9 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
       spentAt: serializer.fromJson<DateTime>(json['spentAt']),
       method: serializer.fromJson<String>(json['method']),
       note: serializer.fromJson<String>(json['note']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
   }
   @override
@@ -3223,6 +3714,9 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
       'spentAt': serializer.toJson<DateTime>(spentAt),
       'method': serializer.toJson<String>(method),
       'note': serializer.toJson<String>(note),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
   }
 
@@ -3233,6 +3727,9 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     DateTime? spentAt,
     String? method,
     String? note,
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
   }) => ExpenseRow(
     id: id ?? this.id,
     category: category ?? this.category,
@@ -3240,6 +3737,9 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     spentAt: spentAt ?? this.spentAt,
     method: method ?? this.method,
     note: note ?? this.note,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
   );
   ExpenseRow copyWithCompanion(ExpensesTableCompanion data) {
     return ExpenseRow(
@@ -3251,6 +3751,11 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
       spentAt: data.spentAt.present ? data.spentAt.value : this.spentAt,
       method: data.method.present ? data.method.value : this.method,
       note: data.note.present ? data.note.value : this.note,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -3262,14 +3767,26 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
           ..write('amountPaise: $amountPaise, ')
           ..write('spentAt: $spentAt, ')
           ..write('method: $method, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, category, amountPaise, spentAt, method, note);
+  int get hashCode => Object.hash(
+    id,
+    category,
+    amountPaise,
+    spentAt,
+    method,
+    note,
+    syncVersion,
+    deletedAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3279,7 +3796,10 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
           other.amountPaise == this.amountPaise &&
           other.spentAt == this.spentAt &&
           other.method == this.method &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
@@ -3289,6 +3809,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
   final Value<DateTime> spentAt;
   final Value<String> method;
   final Value<String> note;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> updatedAt;
   final Value<int> rowid;
   const ExpensesTableCompanion({
     this.id = const Value.absent(),
@@ -3297,6 +3820,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
     this.spentAt = const Value.absent(),
     this.method = const Value.absent(),
     this.note = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ExpensesTableCompanion.insert({
@@ -3306,6 +3832,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
     required DateTime spentAt,
     required String method,
     required String note,
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        category = Value(category),
@@ -3320,6 +3849,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
     Expression<DateTime>? spentAt,
     Expression<String>? method,
     Expression<String>? note,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3329,6 +3861,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
       if (spentAt != null) 'spent_at': spentAt,
       if (method != null) 'method': method,
       if (note != null) 'note': note,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3340,6 +3875,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
     Value<DateTime>? spentAt,
     Value<String>? method,
     Value<String>? note,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? updatedAt,
     Value<int>? rowid,
   }) {
     return ExpensesTableCompanion(
@@ -3349,6 +3887,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
       spentAt: spentAt ?? this.spentAt,
       method: method ?? this.method,
       note: note ?? this.note,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3374,6 +3915,15 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3389,6 +3939,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpenseRow> {
           ..write('spentAt: $spentAt, ')
           ..write('method: $method, ')
           ..write('note: $note, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3494,6 +4047,40 @@ class $ComplaintsTableTable extends ComplaintsTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3505,6 +4092,9 @@ class $ComplaintsTableTable extends ComplaintsTable
     createdAt,
     billNo,
     followUpAt,
+    syncVersion,
+    deletedAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3592,6 +4182,27 @@ class $ComplaintsTableTable extends ComplaintsTable
         ),
       );
     }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -3637,6 +4248,18 @@ class $ComplaintsTableTable extends ComplaintsTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}follow_up_at'],
       ),
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
     );
   }
 
@@ -3656,6 +4279,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
   final DateTime createdAt;
   final String? billNo;
   final DateTime? followUpAt;
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
   const ComplaintRow({
     required this.id,
     required this.customerName,
@@ -3666,6 +4292,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     required this.createdAt,
     this.billNo,
     this.followUpAt,
+    required this.syncVersion,
+    this.deletedAt,
+    this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3682,6 +4311,13 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     }
     if (!nullToAbsent || followUpAt != null) {
       map['follow_up_at'] = Variable<DateTime>(followUpAt);
+    }
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
     }
     return map;
   }
@@ -3701,6 +4337,13 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       followUpAt: followUpAt == null && nullToAbsent
           ? const Value.absent()
           : Value(followUpAt),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
     );
   }
 
@@ -3719,6 +4362,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       billNo: serializer.fromJson<String?>(json['billNo']),
       followUpAt: serializer.fromJson<DateTime?>(json['followUpAt']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
   }
   @override
@@ -3734,6 +4380,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'billNo': serializer.toJson<String?>(billNo),
       'followUpAt': serializer.toJson<DateTime?>(followUpAt),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
   }
 
@@ -3747,6 +4396,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     DateTime? createdAt,
     Value<String?> billNo = const Value.absent(),
     Value<DateTime?> followUpAt = const Value.absent(),
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
   }) => ComplaintRow(
     id: id ?? this.id,
     customerName: customerName ?? this.customerName,
@@ -3757,6 +4409,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     createdAt: createdAt ?? this.createdAt,
     billNo: billNo.present ? billNo.value : this.billNo,
     followUpAt: followUpAt.present ? followUpAt.value : this.followUpAt,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
   );
   ComplaintRow copyWithCompanion(ComplaintsTableCompanion data) {
     return ComplaintRow(
@@ -3775,6 +4430,11 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       followUpAt: data.followUpAt.present
           ? data.followUpAt.value
           : this.followUpAt,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -3789,7 +4449,10 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('billNo: $billNo, ')
-          ..write('followUpAt: $followUpAt')
+          ..write('followUpAt: $followUpAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3805,6 +4468,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     createdAt,
     billNo,
     followUpAt,
+    syncVersion,
+    deletedAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -3818,7 +4484,10 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.billNo == this.billNo &&
-          other.followUpAt == this.followUpAt);
+          other.followUpAt == this.followUpAt &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
@@ -3831,6 +4500,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
   final Value<DateTime> createdAt;
   final Value<String?> billNo;
   final Value<DateTime?> followUpAt;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> updatedAt;
   final Value<int> rowid;
   const ComplaintsTableCompanion({
     this.id = const Value.absent(),
@@ -3842,6 +4514,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     this.createdAt = const Value.absent(),
     this.billNo = const Value.absent(),
     this.followUpAt = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ComplaintsTableCompanion.insert({
@@ -3854,6 +4529,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     required DateTime createdAt,
     this.billNo = const Value.absent(),
     this.followUpAt = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        customerName = Value(customerName),
@@ -3872,6 +4550,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     Expression<DateTime>? createdAt,
     Expression<String>? billNo,
     Expression<DateTime>? followUpAt,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3884,6 +4565,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (billNo != null) 'bill_no': billNo,
       if (followUpAt != null) 'follow_up_at': followUpAt,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3898,6 +4582,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     Value<DateTime>? createdAt,
     Value<String?>? billNo,
     Value<DateTime?>? followUpAt,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? updatedAt,
     Value<int>? rowid,
   }) {
     return ComplaintsTableCompanion(
@@ -3910,6 +4597,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
       createdAt: createdAt ?? this.createdAt,
       billNo: billNo ?? this.billNo,
       followUpAt: followUpAt ?? this.followUpAt,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3944,6 +4634,15 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     if (followUpAt.present) {
       map['follow_up_at'] = Variable<DateTime>(followUpAt.value);
     }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3962,7 +4661,1629 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
           ..write('createdAt: $createdAt, ')
           ..write('billNo: $billNo, ')
           ..write('followUpAt: $followUpAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncOutboxTableTable extends SyncOutboxTable
+    with TableInfo<$SyncOutboxTableTable, SyncOutboxRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncOutboxTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mutationIdMeta = const VerificationMeta(
+    'mutationId',
+  );
+  @override
+  late final GeneratedColumn<String> mutationId = GeneratedColumn<String>(
+    'mutation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _entityMeta = const VerificationMeta('entity');
+  @override
+  late final GeneratedColumn<String> entity = GeneratedColumn<String>(
+    'entity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _opMeta = const VerificationMeta('op');
+  @override
+  late final GeneratedColumn<String> op = GeneratedColumn<String>(
+    'op',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseSeqMeta = const VerificationMeta(
+    'baseSeq',
+  );
+  @override
+  late final GeneratedColumn<int> baseSeq = GeneratedColumn<int>(
+    'base_seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    mutationId,
+    entity,
+    entityId,
+    op,
+    baseSeq,
+    payloadJson,
+    createdAt,
+    attempts,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_outbox_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncOutboxRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('mutation_id')) {
+      context.handle(
+        _mutationIdMeta,
+        mutationId.isAcceptableOrUnknown(data['mutation_id']!, _mutationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mutationIdMeta);
+    }
+    if (data.containsKey('entity')) {
+      context.handle(
+        _entityMeta,
+        entity.isAcceptableOrUnknown(data['entity']!, _entityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('op')) {
+      context.handle(_opMeta, op.isAcceptableOrUnknown(data['op']!, _opMeta));
+    } else if (isInserting) {
+      context.missing(_opMeta);
+    }
+    if (data.containsKey('base_seq')) {
+      context.handle(
+        _baseSeqMeta,
+        baseSeq.isAcceptableOrUnknown(data['base_seq']!, _baseSeqMeta),
+      );
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncOutboxRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncOutboxRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mutationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mutation_id'],
+      )!,
+      entity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      op: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op'],
+      )!,
+      baseSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_seq'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $SyncOutboxTableTable createAlias(String alias) {
+    return $SyncOutboxTableTable(attachedDatabase, alias);
+  }
+}
+
+class SyncOutboxRow extends DataClass implements Insertable<SyncOutboxRow> {
+  final int id;
+  final String mutationId;
+  final String entity;
+  final String entityId;
+  final String op;
+  final int baseSeq;
+  final String? payloadJson;
+  final DateTime createdAt;
+  final int attempts;
+  final String? lastError;
+  const SyncOutboxRow({
+    required this.id,
+    required this.mutationId,
+    required this.entity,
+    required this.entityId,
+    required this.op,
+    required this.baseSeq,
+    this.payloadJson,
+    required this.createdAt,
+    required this.attempts,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['mutation_id'] = Variable<String>(mutationId);
+    map['entity'] = Variable<String>(entity);
+    map['entity_id'] = Variable<String>(entityId);
+    map['op'] = Variable<String>(op);
+    map['base_seq'] = Variable<int>(baseSeq);
+    if (!nullToAbsent || payloadJson != null) {
+      map['payload_json'] = Variable<String>(payloadJson);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  SyncOutboxTableCompanion toCompanion(bool nullToAbsent) {
+    return SyncOutboxTableCompanion(
+      id: Value(id),
+      mutationId: Value(mutationId),
+      entity: Value(entity),
+      entityId: Value(entityId),
+      op: Value(op),
+      baseSeq: Value(baseSeq),
+      payloadJson: payloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payloadJson),
+      createdAt: Value(createdAt),
+      attempts: Value(attempts),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory SyncOutboxRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncOutboxRow(
+      id: serializer.fromJson<int>(json['id']),
+      mutationId: serializer.fromJson<String>(json['mutationId']),
+      entity: serializer.fromJson<String>(json['entity']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      op: serializer.fromJson<String>(json['op']),
+      baseSeq: serializer.fromJson<int>(json['baseSeq']),
+      payloadJson: serializer.fromJson<String?>(json['payloadJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'mutationId': serializer.toJson<String>(mutationId),
+      'entity': serializer.toJson<String>(entity),
+      'entityId': serializer.toJson<String>(entityId),
+      'op': serializer.toJson<String>(op),
+      'baseSeq': serializer.toJson<int>(baseSeq),
+      'payloadJson': serializer.toJson<String?>(payloadJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'attempts': serializer.toJson<int>(attempts),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  SyncOutboxRow copyWith({
+    int? id,
+    String? mutationId,
+    String? entity,
+    String? entityId,
+    String? op,
+    int? baseSeq,
+    Value<String?> payloadJson = const Value.absent(),
+    DateTime? createdAt,
+    int? attempts,
+    Value<String?> lastError = const Value.absent(),
+  }) => SyncOutboxRow(
+    id: id ?? this.id,
+    mutationId: mutationId ?? this.mutationId,
+    entity: entity ?? this.entity,
+    entityId: entityId ?? this.entityId,
+    op: op ?? this.op,
+    baseSeq: baseSeq ?? this.baseSeq,
+    payloadJson: payloadJson.present ? payloadJson.value : this.payloadJson,
+    createdAt: createdAt ?? this.createdAt,
+    attempts: attempts ?? this.attempts,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  SyncOutboxRow copyWithCompanion(SyncOutboxTableCompanion data) {
+    return SyncOutboxRow(
+      id: data.id.present ? data.id.value : this.id,
+      mutationId: data.mutationId.present
+          ? data.mutationId.value
+          : this.mutationId,
+      entity: data.entity.present ? data.entity.value : this.entity,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      op: data.op.present ? data.op.value : this.op,
+      baseSeq: data.baseSeq.present ? data.baseSeq.value : this.baseSeq,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxRow(')
+          ..write('id: $id, ')
+          ..write('mutationId: $mutationId, ')
+          ..write('entity: $entity, ')
+          ..write('entityId: $entityId, ')
+          ..write('op: $op, ')
+          ..write('baseSeq: $baseSeq, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    mutationId,
+    entity,
+    entityId,
+    op,
+    baseSeq,
+    payloadJson,
+    createdAt,
+    attempts,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncOutboxRow &&
+          other.id == this.id &&
+          other.mutationId == this.mutationId &&
+          other.entity == this.entity &&
+          other.entityId == this.entityId &&
+          other.op == this.op &&
+          other.baseSeq == this.baseSeq &&
+          other.payloadJson == this.payloadJson &&
+          other.createdAt == this.createdAt &&
+          other.attempts == this.attempts &&
+          other.lastError == this.lastError);
+}
+
+class SyncOutboxTableCompanion extends UpdateCompanion<SyncOutboxRow> {
+  final Value<int> id;
+  final Value<String> mutationId;
+  final Value<String> entity;
+  final Value<String> entityId;
+  final Value<String> op;
+  final Value<int> baseSeq;
+  final Value<String?> payloadJson;
+  final Value<DateTime> createdAt;
+  final Value<int> attempts;
+  final Value<String?> lastError;
+  const SyncOutboxTableCompanion({
+    this.id = const Value.absent(),
+    this.mutationId = const Value.absent(),
+    this.entity = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.op = const Value.absent(),
+    this.baseSeq = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+  });
+  SyncOutboxTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String mutationId,
+    required String entity,
+    required String entityId,
+    required String op,
+    this.baseSeq = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    required DateTime createdAt,
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+  }) : mutationId = Value(mutationId),
+       entity = Value(entity),
+       entityId = Value(entityId),
+       op = Value(op),
+       createdAt = Value(createdAt);
+  static Insertable<SyncOutboxRow> custom({
+    Expression<int>? id,
+    Expression<String>? mutationId,
+    Expression<String>? entity,
+    Expression<String>? entityId,
+    Expression<String>? op,
+    Expression<int>? baseSeq,
+    Expression<String>? payloadJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? attempts,
+    Expression<String>? lastError,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (mutationId != null) 'mutation_id': mutationId,
+      if (entity != null) 'entity': entity,
+      if (entityId != null) 'entity_id': entityId,
+      if (op != null) 'op': op,
+      if (baseSeq != null) 'base_seq': baseSeq,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (attempts != null) 'attempts': attempts,
+      if (lastError != null) 'last_error': lastError,
+    });
+  }
+
+  SyncOutboxTableCompanion copyWith({
+    Value<int>? id,
+    Value<String>? mutationId,
+    Value<String>? entity,
+    Value<String>? entityId,
+    Value<String>? op,
+    Value<int>? baseSeq,
+    Value<String?>? payloadJson,
+    Value<DateTime>? createdAt,
+    Value<int>? attempts,
+    Value<String?>? lastError,
+  }) {
+    return SyncOutboxTableCompanion(
+      id: id ?? this.id,
+      mutationId: mutationId ?? this.mutationId,
+      entity: entity ?? this.entity,
+      entityId: entityId ?? this.entityId,
+      op: op ?? this.op,
+      baseSeq: baseSeq ?? this.baseSeq,
+      payloadJson: payloadJson ?? this.payloadJson,
+      createdAt: createdAt ?? this.createdAt,
+      attempts: attempts ?? this.attempts,
+      lastError: lastError ?? this.lastError,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (mutationId.present) {
+      map['mutation_id'] = Variable<String>(mutationId.value);
+    }
+    if (entity.present) {
+      map['entity'] = Variable<String>(entity.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (op.present) {
+      map['op'] = Variable<String>(op.value);
+    }
+    if (baseSeq.present) {
+      map['base_seq'] = Variable<int>(baseSeq.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxTableCompanion(')
+          ..write('id: $id, ')
+          ..write('mutationId: $mutationId, ')
+          ..write('entity: $entity, ')
+          ..write('entityId: $entityId, ')
+          ..write('op: $op, ')
+          ..write('baseSeq: $baseSeq, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncMetaTableTable extends SyncMetaTable
+    with TableInfo<$SyncMetaTableTable, SyncMetaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncMetaTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSeqMeta = const VerificationMeta(
+    'lastSeq',
+  );
+  @override
+  late final GeneratedColumn<int> lastSeq = GeneratedColumn<int>(
+    'last_seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _epochMeta = const VerificationMeta('epoch');
+  @override
+  late final GeneratedColumn<int> epoch = GeneratedColumn<int>(
+    'epoch',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _lastSyncAtMeta = const VerificationMeta(
+    'lastSyncAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncAt = GeneratedColumn<DateTime>(
+    'last_sync_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deviceId,
+    accountId,
+    email,
+    lastSeq,
+    epoch,
+    lastSyncAt,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_meta_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncMetaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('last_seq')) {
+      context.handle(
+        _lastSeqMeta,
+        lastSeq.isAcceptableOrUnknown(data['last_seq']!, _lastSeqMeta),
+      );
+    }
+    if (data.containsKey('epoch')) {
+      context.handle(
+        _epochMeta,
+        epoch.isAcceptableOrUnknown(data['epoch']!, _epochMeta),
+      );
+    }
+    if (data.containsKey('last_sync_at')) {
+      context.handle(
+        _lastSyncAtMeta,
+        lastSyncAt.isAcceptableOrUnknown(
+          data['last_sync_at']!,
+          _lastSyncAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncMetaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncMetaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      lastSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_seq'],
+      )!,
+      epoch: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}epoch'],
+      )!,
+      lastSyncAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_sync_at'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $SyncMetaTableTable createAlias(String alias) {
+    return $SyncMetaTableTable(attachedDatabase, alias);
+  }
+}
+
+class SyncMetaRow extends DataClass implements Insertable<SyncMetaRow> {
+  final int id;
+  final String? deviceId;
+  final String? accountId;
+  final String? email;
+  final int lastSeq;
+  final int epoch;
+  final DateTime? lastSyncAt;
+  final String? lastError;
+  const SyncMetaRow({
+    required this.id,
+    this.deviceId,
+    this.accountId,
+    this.email,
+    required this.lastSeq,
+    required this.epoch,
+    this.lastSyncAt,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || deviceId != null) {
+      map['device_id'] = Variable<String>(deviceId);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    map['last_seq'] = Variable<int>(lastSeq);
+    map['epoch'] = Variable<int>(epoch);
+    if (!nullToAbsent || lastSyncAt != null) {
+      map['last_sync_at'] = Variable<DateTime>(lastSyncAt);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  SyncMetaTableCompanion toCompanion(bool nullToAbsent) {
+    return SyncMetaTableCompanion(
+      id: Value(id),
+      deviceId: deviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceId),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      lastSeq: Value(lastSeq),
+      epoch: Value(epoch),
+      lastSyncAt: lastSyncAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncAt),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory SyncMetaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncMetaRow(
+      id: serializer.fromJson<int>(json['id']),
+      deviceId: serializer.fromJson<String?>(json['deviceId']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      email: serializer.fromJson<String?>(json['email']),
+      lastSeq: serializer.fromJson<int>(json['lastSeq']),
+      epoch: serializer.fromJson<int>(json['epoch']),
+      lastSyncAt: serializer.fromJson<DateTime?>(json['lastSyncAt']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'deviceId': serializer.toJson<String?>(deviceId),
+      'accountId': serializer.toJson<String?>(accountId),
+      'email': serializer.toJson<String?>(email),
+      'lastSeq': serializer.toJson<int>(lastSeq),
+      'epoch': serializer.toJson<int>(epoch),
+      'lastSyncAt': serializer.toJson<DateTime?>(lastSyncAt),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  SyncMetaRow copyWith({
+    int? id,
+    Value<String?> deviceId = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> email = const Value.absent(),
+    int? lastSeq,
+    int? epoch,
+    Value<DateTime?> lastSyncAt = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+  }) => SyncMetaRow(
+    id: id ?? this.id,
+    deviceId: deviceId.present ? deviceId.value : this.deviceId,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    email: email.present ? email.value : this.email,
+    lastSeq: lastSeq ?? this.lastSeq,
+    epoch: epoch ?? this.epoch,
+    lastSyncAt: lastSyncAt.present ? lastSyncAt.value : this.lastSyncAt,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  SyncMetaRow copyWithCompanion(SyncMetaTableCompanion data) {
+    return SyncMetaRow(
+      id: data.id.present ? data.id.value : this.id,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      email: data.email.present ? data.email.value : this.email,
+      lastSeq: data.lastSeq.present ? data.lastSeq.value : this.lastSeq,
+      epoch: data.epoch.present ? data.epoch.value : this.epoch,
+      lastSyncAt: data.lastSyncAt.present
+          ? data.lastSyncAt.value
+          : this.lastSyncAt,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetaRow(')
+          ..write('id: $id, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('accountId: $accountId, ')
+          ..write('email: $email, ')
+          ..write('lastSeq: $lastSeq, ')
+          ..write('epoch: $epoch, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    deviceId,
+    accountId,
+    email,
+    lastSeq,
+    epoch,
+    lastSyncAt,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncMetaRow &&
+          other.id == this.id &&
+          other.deviceId == this.deviceId &&
+          other.accountId == this.accountId &&
+          other.email == this.email &&
+          other.lastSeq == this.lastSeq &&
+          other.epoch == this.epoch &&
+          other.lastSyncAt == this.lastSyncAt &&
+          other.lastError == this.lastError);
+}
+
+class SyncMetaTableCompanion extends UpdateCompanion<SyncMetaRow> {
+  final Value<int> id;
+  final Value<String?> deviceId;
+  final Value<String?> accountId;
+  final Value<String?> email;
+  final Value<int> lastSeq;
+  final Value<int> epoch;
+  final Value<DateTime?> lastSyncAt;
+  final Value<String?> lastError;
+  const SyncMetaTableCompanion({
+    this.id = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.email = const Value.absent(),
+    this.lastSeq = const Value.absent(),
+    this.epoch = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+  });
+  SyncMetaTableCompanion.insert({
+    this.id = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.email = const Value.absent(),
+    this.lastSeq = const Value.absent(),
+    this.epoch = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+  });
+  static Insertable<SyncMetaRow> custom({
+    Expression<int>? id,
+    Expression<String>? deviceId,
+    Expression<String>? accountId,
+    Expression<String>? email,
+    Expression<int>? lastSeq,
+    Expression<int>? epoch,
+    Expression<DateTime>? lastSyncAt,
+    Expression<String>? lastError,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deviceId != null) 'device_id': deviceId,
+      if (accountId != null) 'account_id': accountId,
+      if (email != null) 'email': email,
+      if (lastSeq != null) 'last_seq': lastSeq,
+      if (epoch != null) 'epoch': epoch,
+      if (lastSyncAt != null) 'last_sync_at': lastSyncAt,
+      if (lastError != null) 'last_error': lastError,
+    });
+  }
+
+  SyncMetaTableCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? deviceId,
+    Value<String?>? accountId,
+    Value<String?>? email,
+    Value<int>? lastSeq,
+    Value<int>? epoch,
+    Value<DateTime?>? lastSyncAt,
+    Value<String?>? lastError,
+  }) {
+    return SyncMetaTableCompanion(
+      id: id ?? this.id,
+      deviceId: deviceId ?? this.deviceId,
+      accountId: accountId ?? this.accountId,
+      email: email ?? this.email,
+      lastSeq: lastSeq ?? this.lastSeq,
+      epoch: epoch ?? this.epoch,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+      lastError: lastError ?? this.lastError,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (lastSeq.present) {
+      map['last_seq'] = Variable<int>(lastSeq.value);
+    }
+    if (epoch.present) {
+      map['epoch'] = Variable<int>(epoch.value);
+    }
+    if (lastSyncAt.present) {
+      map['last_sync_at'] = Variable<DateTime>(lastSyncAt.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetaTableCompanion(')
+          ..write('id: $id, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('accountId: $accountId, ')
+          ..write('email: $email, ')
+          ..write('lastSeq: $lastSeq, ')
+          ..write('epoch: $epoch, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncConflictsTableTable extends SyncConflictsTable
+    with TableInfo<$SyncConflictsTableTable, SyncConflictRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncConflictsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mutationIdMeta = const VerificationMeta(
+    'mutationId',
+  );
+  @override
+  late final GeneratedColumn<String> mutationId = GeneratedColumn<String>(
+    'mutation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityMeta = const VerificationMeta('entity');
+  @override
+  late final GeneratedColumn<String> entity = GeneratedColumn<String>(
+    'entity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localPayloadJsonMeta = const VerificationMeta(
+    'localPayloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> localPayloadJson = GeneratedColumn<String>(
+    'local_payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverPayloadJsonMeta = const VerificationMeta(
+    'serverPayloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> serverPayloadJson =
+      GeneratedColumn<String>(
+        'server_payload_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    mutationId,
+    entity,
+    entityId,
+    localPayloadJson,
+    serverPayloadJson,
+    serverVersion,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_conflicts_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncConflictRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('mutation_id')) {
+      context.handle(
+        _mutationIdMeta,
+        mutationId.isAcceptableOrUnknown(data['mutation_id']!, _mutationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mutationIdMeta);
+    }
+    if (data.containsKey('entity')) {
+      context.handle(
+        _entityMeta,
+        entity.isAcceptableOrUnknown(data['entity']!, _entityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('local_payload_json')) {
+      context.handle(
+        _localPayloadJsonMeta,
+        localPayloadJson.isAcceptableOrUnknown(
+          data['local_payload_json']!,
+          _localPayloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localPayloadJsonMeta);
+    }
+    if (data.containsKey('server_payload_json')) {
+      context.handle(
+        _serverPayloadJsonMeta,
+        serverPayloadJson.isAcceptableOrUnknown(
+          data['server_payload_json']!,
+          _serverPayloadJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncConflictRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncConflictRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mutationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mutation_id'],
+      )!,
+      entity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      localPayloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_payload_json'],
+      )!,
+      serverPayloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_payload_json'],
+      ),
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncConflictsTableTable createAlias(String alias) {
+    return $SyncConflictsTableTable(attachedDatabase, alias);
+  }
+}
+
+class SyncConflictRow extends DataClass implements Insertable<SyncConflictRow> {
+  final int id;
+  final String mutationId;
+  final String entity;
+  final String entityId;
+  final String localPayloadJson;
+  final String? serverPayloadJson;
+  final int serverVersion;
+  final DateTime createdAt;
+  const SyncConflictRow({
+    required this.id,
+    required this.mutationId,
+    required this.entity,
+    required this.entityId,
+    required this.localPayloadJson,
+    this.serverPayloadJson,
+    required this.serverVersion,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['mutation_id'] = Variable<String>(mutationId);
+    map['entity'] = Variable<String>(entity);
+    map['entity_id'] = Variable<String>(entityId);
+    map['local_payload_json'] = Variable<String>(localPayloadJson);
+    if (!nullToAbsent || serverPayloadJson != null) {
+      map['server_payload_json'] = Variable<String>(serverPayloadJson);
+    }
+    map['server_version'] = Variable<int>(serverVersion);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SyncConflictsTableCompanion toCompanion(bool nullToAbsent) {
+    return SyncConflictsTableCompanion(
+      id: Value(id),
+      mutationId: Value(mutationId),
+      entity: Value(entity),
+      entityId: Value(entityId),
+      localPayloadJson: Value(localPayloadJson),
+      serverPayloadJson: serverPayloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverPayloadJson),
+      serverVersion: Value(serverVersion),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SyncConflictRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncConflictRow(
+      id: serializer.fromJson<int>(json['id']),
+      mutationId: serializer.fromJson<String>(json['mutationId']),
+      entity: serializer.fromJson<String>(json['entity']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      localPayloadJson: serializer.fromJson<String>(json['localPayloadJson']),
+      serverPayloadJson: serializer.fromJson<String?>(
+        json['serverPayloadJson'],
+      ),
+      serverVersion: serializer.fromJson<int>(json['serverVersion']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'mutationId': serializer.toJson<String>(mutationId),
+      'entity': serializer.toJson<String>(entity),
+      'entityId': serializer.toJson<String>(entityId),
+      'localPayloadJson': serializer.toJson<String>(localPayloadJson),
+      'serverPayloadJson': serializer.toJson<String?>(serverPayloadJson),
+      'serverVersion': serializer.toJson<int>(serverVersion),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SyncConflictRow copyWith({
+    int? id,
+    String? mutationId,
+    String? entity,
+    String? entityId,
+    String? localPayloadJson,
+    Value<String?> serverPayloadJson = const Value.absent(),
+    int? serverVersion,
+    DateTime? createdAt,
+  }) => SyncConflictRow(
+    id: id ?? this.id,
+    mutationId: mutationId ?? this.mutationId,
+    entity: entity ?? this.entity,
+    entityId: entityId ?? this.entityId,
+    localPayloadJson: localPayloadJson ?? this.localPayloadJson,
+    serverPayloadJson: serverPayloadJson.present
+        ? serverPayloadJson.value
+        : this.serverPayloadJson,
+    serverVersion: serverVersion ?? this.serverVersion,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SyncConflictRow copyWithCompanion(SyncConflictsTableCompanion data) {
+    return SyncConflictRow(
+      id: data.id.present ? data.id.value : this.id,
+      mutationId: data.mutationId.present
+          ? data.mutationId.value
+          : this.mutationId,
+      entity: data.entity.present ? data.entity.value : this.entity,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      localPayloadJson: data.localPayloadJson.present
+          ? data.localPayloadJson.value
+          : this.localPayloadJson,
+      serverPayloadJson: data.serverPayloadJson.present
+          ? data.serverPayloadJson.value
+          : this.serverPayloadJson,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictRow(')
+          ..write('id: $id, ')
+          ..write('mutationId: $mutationId, ')
+          ..write('entity: $entity, ')
+          ..write('entityId: $entityId, ')
+          ..write('localPayloadJson: $localPayloadJson, ')
+          ..write('serverPayloadJson: $serverPayloadJson, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    mutationId,
+    entity,
+    entityId,
+    localPayloadJson,
+    serverPayloadJson,
+    serverVersion,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncConflictRow &&
+          other.id == this.id &&
+          other.mutationId == this.mutationId &&
+          other.entity == this.entity &&
+          other.entityId == this.entityId &&
+          other.localPayloadJson == this.localPayloadJson &&
+          other.serverPayloadJson == this.serverPayloadJson &&
+          other.serverVersion == this.serverVersion &&
+          other.createdAt == this.createdAt);
+}
+
+class SyncConflictsTableCompanion extends UpdateCompanion<SyncConflictRow> {
+  final Value<int> id;
+  final Value<String> mutationId;
+  final Value<String> entity;
+  final Value<String> entityId;
+  final Value<String> localPayloadJson;
+  final Value<String?> serverPayloadJson;
+  final Value<int> serverVersion;
+  final Value<DateTime> createdAt;
+  const SyncConflictsTableCompanion({
+    this.id = const Value.absent(),
+    this.mutationId = const Value.absent(),
+    this.entity = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.localPayloadJson = const Value.absent(),
+    this.serverPayloadJson = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SyncConflictsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String mutationId,
+    required String entity,
+    required String entityId,
+    required String localPayloadJson,
+    this.serverPayloadJson = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    required DateTime createdAt,
+  }) : mutationId = Value(mutationId),
+       entity = Value(entity),
+       entityId = Value(entityId),
+       localPayloadJson = Value(localPayloadJson),
+       createdAt = Value(createdAt);
+  static Insertable<SyncConflictRow> custom({
+    Expression<int>? id,
+    Expression<String>? mutationId,
+    Expression<String>? entity,
+    Expression<String>? entityId,
+    Expression<String>? localPayloadJson,
+    Expression<String>? serverPayloadJson,
+    Expression<int>? serverVersion,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (mutationId != null) 'mutation_id': mutationId,
+      if (entity != null) 'entity': entity,
+      if (entityId != null) 'entity_id': entityId,
+      if (localPayloadJson != null) 'local_payload_json': localPayloadJson,
+      if (serverPayloadJson != null) 'server_payload_json': serverPayloadJson,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SyncConflictsTableCompanion copyWith({
+    Value<int>? id,
+    Value<String>? mutationId,
+    Value<String>? entity,
+    Value<String>? entityId,
+    Value<String>? localPayloadJson,
+    Value<String?>? serverPayloadJson,
+    Value<int>? serverVersion,
+    Value<DateTime>? createdAt,
+  }) {
+    return SyncConflictsTableCompanion(
+      id: id ?? this.id,
+      mutationId: mutationId ?? this.mutationId,
+      entity: entity ?? this.entity,
+      entityId: entityId ?? this.entityId,
+      localPayloadJson: localPayloadJson ?? this.localPayloadJson,
+      serverPayloadJson: serverPayloadJson ?? this.serverPayloadJson,
+      serverVersion: serverVersion ?? this.serverVersion,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (mutationId.present) {
+      map['mutation_id'] = Variable<String>(mutationId.value);
+    }
+    if (entity.present) {
+      map['entity'] = Variable<String>(entity.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (localPayloadJson.present) {
+      map['local_payload_json'] = Variable<String>(localPayloadJson.value);
+    }
+    if (serverPayloadJson.present) {
+      map['server_payload_json'] = Variable<String>(serverPayloadJson.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('mutationId: $mutationId, ')
+          ..write('entity: $entity, ')
+          ..write('entityId: $entityId, ')
+          ..write('localPayloadJson: $localPayloadJson, ')
+          ..write('serverPayloadJson: $serverPayloadJson, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -3981,6 +6302,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ComplaintsTableTable complaintsTable = $ComplaintsTableTable(
     this,
   );
+  late final $SyncOutboxTableTable syncOutboxTable = $SyncOutboxTableTable(
+    this,
+  );
+  late final $SyncMetaTableTable syncMetaTable = $SyncMetaTableTable(this);
+  late final $SyncConflictsTableTable syncConflictsTable =
+      $SyncConflictsTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3992,6 +6319,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     customersTable,
     expensesTable,
     complaintsTable,
+    syncOutboxTable,
+    syncMetaTable,
+    syncConflictsTable,
   ];
 }
 
@@ -4019,6 +6349,9 @@ typedef $$BillsTableTableCreateCompanionBuilder = BillsTableCompanion Function({
   Value<int> quantity,
   Value<String?> trackingId,
   Value<bool> actualKnown,
+  Value<int> syncVersion,
+  Value<DateTime?> deletedAt,
+  Value<DateTime?> updatedAt,
   required DateTime bookingDate,
   required DateTime submittedAt,
   Value<int> rowid,
@@ -4047,6 +6380,9 @@ typedef $$BillsTableTableUpdateCompanionBuilder = BillsTableCompanion Function({
   Value<int> quantity,
   Value<String?> trackingId,
   Value<bool> actualKnown,
+  Value<int> syncVersion,
+  Value<DateTime?> deletedAt,
+  Value<DateTime?> updatedAt,
   Value<DateTime> bookingDate,
   Value<DateTime> submittedAt,
   Value<int> rowid,
@@ -4173,6 +6509,21 @@ class $$BillsTableTableFilterComposer
 
   ColumnFilters<bool> get actualKnown => $composableBuilder(
     column: $table.actualKnown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4311,6 +6662,21 @@ class $$BillsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get bookingDate => $composableBuilder(
     column: $table.bookingDate,
     builder: (column) => ColumnOrderings(column),
@@ -4416,6 +6782,17 @@ class $$BillsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
   GeneratedColumn<DateTime> get bookingDate => $composableBuilder(
     column: $table.bookingDate,
     builder: (column) => column,
@@ -4478,6 +6855,9 @@ class $$BillsTableTableTableManager
                 Value<int> quantity = const Value.absent(),
                 Value<String?> trackingId = const Value.absent(),
                 Value<bool> actualKnown = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<DateTime> bookingDate = const Value.absent(),
                 Value<DateTime> submittedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4505,6 +6885,9 @@ class $$BillsTableTableTableManager
                 quantity: quantity,
                 trackingId: trackingId,
                 actualKnown: actualKnown,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 bookingDate: bookingDate,
                 submittedAt: submittedAt,
                 rowid: rowid,
@@ -4534,6 +6917,9 @@ class $$BillsTableTableTableManager
                 Value<int> quantity = const Value.absent(),
                 Value<String?> trackingId = const Value.absent(),
                 Value<bool> actualKnown = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 required DateTime bookingDate,
                 required DateTime submittedAt,
                 Value<int> rowid = const Value.absent(),
@@ -4561,6 +6947,9 @@ class $$BillsTableTableTableManager
                 quantity: quantity,
                 trackingId: trackingId,
                 actualKnown: actualKnown,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 bookingDate: bookingDate,
                 submittedAt: submittedAt,
                 rowid: rowid,
@@ -4848,6 +7237,8 @@ typedef $$BulkDocumentsTableTableCreateCompanionBuilder =
       required String status,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
 typedef $$BulkDocumentsTableTableUpdateCompanionBuilder =
@@ -4863,6 +7254,8 @@ typedef $$BulkDocumentsTableTableUpdateCompanionBuilder =
       Value<String> status,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
 
@@ -4927,6 +7320,16 @@ class $$BulkDocumentsTableTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4994,6 +7397,16 @@ class $$BulkDocumentsTableTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BulkDocumentsTableTableAnnotationComposer
@@ -5039,6 +7452,14 @@ class $$BulkDocumentsTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
 
 class $$BulkDocumentsTableTableTableManager
@@ -5092,6 +7513,8 @@ class $$BulkDocumentsTableTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BulkDocumentsTableCompanion(
                 id: id,
@@ -5105,6 +7528,8 @@ class $$BulkDocumentsTableTableTableManager
                 status: status,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5120,6 +7545,8 @@ class $$BulkDocumentsTableTableTableManager
                 required String status,
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BulkDocumentsTableCompanion.insert(
                 id: id,
@@ -5133,6 +7560,8 @@ class $$BulkDocumentsTableTableTableManager
                 status: status,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5184,6 +7613,9 @@ typedef $$CustomersTableTableCreateCompanionBuilder =
       required int billCount,
       required DateTime lastBooking,
       required String notes,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 typedef $$CustomersTableTableUpdateCompanionBuilder =
@@ -5197,6 +7629,9 @@ typedef $$CustomersTableTableUpdateCompanionBuilder =
       Value<int> billCount,
       Value<DateTime> lastBooking,
       Value<String> notes,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 
@@ -5251,6 +7686,21 @@ class $$CustomersTableTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5308,6 +7758,21 @@ class $$CustomersTableTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CustomersTableTableAnnotationComposer
@@ -5349,6 +7814,17 @@ class $$CustomersTableTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$CustomersTableTableTableManager
@@ -5393,6 +7869,9 @@ class $$CustomersTableTableTableManager
                 Value<int> billCount = const Value.absent(),
                 Value<DateTime> lastBooking = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CustomersTableCompanion(
                 id: id,
@@ -5404,6 +7883,9 @@ class $$CustomersTableTableTableManager
                 billCount: billCount,
                 lastBooking: lastBooking,
                 notes: notes,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5417,6 +7899,9 @@ class $$CustomersTableTableTableManager
                 required int billCount,
                 required DateTime lastBooking,
                 required String notes,
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CustomersTableCompanion.insert(
                 id: id,
@@ -5428,6 +7913,9 @@ class $$CustomersTableTableTableManager
                 billCount: billCount,
                 lastBooking: lastBooking,
                 notes: notes,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5472,6 +7960,9 @@ typedef $$ExpensesTableTableCreateCompanionBuilder =
       required DateTime spentAt,
       required String method,
       required String note,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 typedef $$ExpensesTableTableUpdateCompanionBuilder =
@@ -5482,6 +7973,9 @@ typedef $$ExpensesTableTableUpdateCompanionBuilder =
       Value<DateTime> spentAt,
       Value<String> method,
       Value<String> note,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 
@@ -5521,6 +8015,21 @@ class $$ExpensesTableTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5563,6 +8072,21 @@ class $$ExpensesTableTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ExpensesTableTableAnnotationComposer
@@ -5593,6 +8117,17 @@ class $$ExpensesTableTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ExpensesTableTableTableManager
@@ -5632,6 +8167,9 @@ class $$ExpensesTableTableTableManager
                 Value<DateTime> spentAt = const Value.absent(),
                 Value<String> method = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExpensesTableCompanion(
                 id: id,
@@ -5640,6 +8178,9 @@ class $$ExpensesTableTableTableManager
                 spentAt: spentAt,
                 method: method,
                 note: note,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5650,6 +8191,9 @@ class $$ExpensesTableTableTableManager
                 required DateTime spentAt,
                 required String method,
                 required String note,
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExpensesTableCompanion.insert(
                 id: id,
@@ -5658,6 +8202,9 @@ class $$ExpensesTableTableTableManager
                 spentAt: spentAt,
                 method: method,
                 note: note,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5705,6 +8252,9 @@ typedef $$ComplaintsTableTableCreateCompanionBuilder =
       required DateTime createdAt,
       Value<String?> billNo,
       Value<DateTime?> followUpAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 typedef $$ComplaintsTableTableUpdateCompanionBuilder =
@@ -5718,6 +8268,9 @@ typedef $$ComplaintsTableTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<String?> billNo,
       Value<DateTime?> followUpAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 
@@ -5772,6 +8325,21 @@ class $$ComplaintsTableTableFilterComposer
 
   ColumnFilters<DateTime> get followUpAt => $composableBuilder(
     column: $table.followUpAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5829,6 +8397,21 @@ class $$ComplaintsTableTableOrderingComposer
     column: $table.followUpAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ComplaintsTableTableAnnotationComposer
@@ -5872,6 +8455,17 @@ class $$ComplaintsTableTableAnnotationComposer
     column: $table.followUpAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ComplaintsTableTableTableManager
@@ -5916,6 +8510,9 @@ class $$ComplaintsTableTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> billNo = const Value.absent(),
                 Value<DateTime?> followUpAt = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ComplaintsTableCompanion(
                 id: id,
@@ -5927,6 +8524,9 @@ class $$ComplaintsTableTableTableManager
                 createdAt: createdAt,
                 billNo: billNo,
                 followUpAt: followUpAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5940,6 +8540,9 @@ class $$ComplaintsTableTableTableManager
                 required DateTime createdAt,
                 Value<String?> billNo = const Value.absent(),
                 Value<DateTime?> followUpAt = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ComplaintsTableCompanion.insert(
                 id: id,
@@ -5951,6 +8554,9 @@ class $$ComplaintsTableTableTableManager
                 createdAt: createdAt,
                 billNo: billNo,
                 followUpAt: followUpAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5987,6 +8593,853 @@ typedef $$ComplaintsTableTableProcessedTableManager =
       ComplaintRow,
       PrefetchHooks Function()
     >;
+typedef $$SyncOutboxTableTableCreateCompanionBuilder =
+    SyncOutboxTableCompanion Function({
+      Value<int> id,
+      required String mutationId,
+      required String entity,
+      required String entityId,
+      required String op,
+      Value<int> baseSeq,
+      Value<String?> payloadJson,
+      required DateTime createdAt,
+      Value<int> attempts,
+      Value<String?> lastError,
+    });
+typedef $$SyncOutboxTableTableUpdateCompanionBuilder =
+    SyncOutboxTableCompanion Function({
+      Value<int> id,
+      Value<String> mutationId,
+      Value<String> entity,
+      Value<String> entityId,
+      Value<String> op,
+      Value<int> baseSeq,
+      Value<String?> payloadJson,
+      Value<DateTime> createdAt,
+      Value<int> attempts,
+      Value<String?> lastError,
+    });
+
+class $$SyncOutboxTableTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTableTable> {
+  $$SyncOutboxTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mutationId => $composableBuilder(
+    column: $table.mutationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseSeq => $composableBuilder(
+    column: $table.baseSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncOutboxTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTableTable> {
+  $$SyncOutboxTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mutationId => $composableBuilder(
+    column: $table.mutationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseSeq => $composableBuilder(
+    column: $table.baseSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncOutboxTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTableTable> {
+  $$SyncOutboxTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get mutationId => $composableBuilder(
+    column: $table.mutationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entity =>
+      $composableBuilder(column: $table.entity, builder: (column) => column);
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get op =>
+      $composableBuilder(column: $table.op, builder: (column) => column);
+
+  GeneratedColumn<int> get baseSeq =>
+      $composableBuilder(column: $table.baseSeq, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+}
+
+class $$SyncOutboxTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncOutboxTableTable,
+          SyncOutboxRow,
+          $$SyncOutboxTableTableFilterComposer,
+          $$SyncOutboxTableTableOrderingComposer,
+          $$SyncOutboxTableTableAnnotationComposer,
+          $$SyncOutboxTableTableCreateCompanionBuilder,
+          $$SyncOutboxTableTableUpdateCompanionBuilder,
+          (
+            SyncOutboxRow,
+            BaseReferences<_$AppDatabase, $SyncOutboxTableTable, SyncOutboxRow>,
+          ),
+          SyncOutboxRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncOutboxTableTableTableManager(
+    _$AppDatabase db,
+    $SyncOutboxTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncOutboxTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncOutboxTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncOutboxTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> mutationId = const Value.absent(),
+                Value<String> entity = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> op = const Value.absent(),
+                Value<int> baseSeq = const Value.absent(),
+                Value<String?> payloadJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+              }) => SyncOutboxTableCompanion(
+                id: id,
+                mutationId: mutationId,
+                entity: entity,
+                entityId: entityId,
+                op: op,
+                baseSeq: baseSeq,
+                payloadJson: payloadJson,
+                createdAt: createdAt,
+                attempts: attempts,
+                lastError: lastError,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String mutationId,
+                required String entity,
+                required String entityId,
+                required String op,
+                Value<int> baseSeq = const Value.absent(),
+                Value<String?> payloadJson = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+              }) => SyncOutboxTableCompanion.insert(
+                id: id,
+                mutationId: mutationId,
+                entity: entity,
+                entityId: entityId,
+                op: op,
+                baseSeq: baseSeq,
+                payloadJson: payloadJson,
+                createdAt: createdAt,
+                attempts: attempts,
+                lastError: lastError,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncOutboxTableTable, SyncOutboxRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncOutboxTableTable,
+                    SyncOutboxRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncOutboxTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncOutboxTableTable,
+      SyncOutboxRow,
+      $$SyncOutboxTableTableFilterComposer,
+      $$SyncOutboxTableTableOrderingComposer,
+      $$SyncOutboxTableTableAnnotationComposer,
+      $$SyncOutboxTableTableCreateCompanionBuilder,
+      $$SyncOutboxTableTableUpdateCompanionBuilder,
+      (
+        SyncOutboxRow,
+        BaseReferences<_$AppDatabase, $SyncOutboxTableTable, SyncOutboxRow>,
+      ),
+      SyncOutboxRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncMetaTableTableCreateCompanionBuilder =
+    SyncMetaTableCompanion Function({
+      Value<int> id,
+      Value<String?> deviceId,
+      Value<String?> accountId,
+      Value<String?> email,
+      Value<int> lastSeq,
+      Value<int> epoch,
+      Value<DateTime?> lastSyncAt,
+      Value<String?> lastError,
+    });
+typedef $$SyncMetaTableTableUpdateCompanionBuilder =
+    SyncMetaTableCompanion Function({
+      Value<int> id,
+      Value<String?> deviceId,
+      Value<String?> accountId,
+      Value<String?> email,
+      Value<int> lastSeq,
+      Value<int> epoch,
+      Value<DateTime?> lastSyncAt,
+      Value<String?> lastError,
+    });
+
+class $$SyncMetaTableTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncMetaTableTable> {
+  $$SyncMetaTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSeq => $composableBuilder(
+    column: $table.lastSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get epoch => $composableBuilder(
+    column: $table.epoch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncMetaTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncMetaTableTable> {
+  $$SyncMetaTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSeq => $composableBuilder(
+    column: $table.lastSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get epoch => $composableBuilder(
+    column: $table.epoch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncMetaTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncMetaTableTable> {
+  $$SyncMetaTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<int> get lastSeq =>
+      $composableBuilder(column: $table.lastSeq, builder: (column) => column);
+
+  GeneratedColumn<int> get epoch =>
+      $composableBuilder(column: $table.epoch, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+}
+
+class $$SyncMetaTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncMetaTableTable,
+          SyncMetaRow,
+          $$SyncMetaTableTableFilterComposer,
+          $$SyncMetaTableTableOrderingComposer,
+          $$SyncMetaTableTableAnnotationComposer,
+          $$SyncMetaTableTableCreateCompanionBuilder,
+          $$SyncMetaTableTableUpdateCompanionBuilder,
+          (
+            SyncMetaRow,
+            BaseReferences<_$AppDatabase, $SyncMetaTableTable, SyncMetaRow>,
+          ),
+          SyncMetaRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncMetaTableTableTableManager(_$AppDatabase db, $SyncMetaTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncMetaTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncMetaTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncMetaTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<int> lastSeq = const Value.absent(),
+                Value<int> epoch = const Value.absent(),
+                Value<DateTime?> lastSyncAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+              }) => SyncMetaTableCompanion(
+                id: id,
+                deviceId: deviceId,
+                accountId: accountId,
+                email: email,
+                lastSeq: lastSeq,
+                epoch: epoch,
+                lastSyncAt: lastSyncAt,
+                lastError: lastError,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<int> lastSeq = const Value.absent(),
+                Value<int> epoch = const Value.absent(),
+                Value<DateTime?> lastSyncAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+              }) => SyncMetaTableCompanion.insert(
+                id: id,
+                deviceId: deviceId,
+                accountId: accountId,
+                email: email,
+                lastSeq: lastSeq,
+                epoch: epoch,
+                lastSyncAt: lastSyncAt,
+                lastError: lastError,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncMetaTableTable, SyncMetaRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncMetaTableTable,
+                    SyncMetaRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncMetaTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncMetaTableTable,
+      SyncMetaRow,
+      $$SyncMetaTableTableFilterComposer,
+      $$SyncMetaTableTableOrderingComposer,
+      $$SyncMetaTableTableAnnotationComposer,
+      $$SyncMetaTableTableCreateCompanionBuilder,
+      $$SyncMetaTableTableUpdateCompanionBuilder,
+      (
+        SyncMetaRow,
+        BaseReferences<_$AppDatabase, $SyncMetaTableTable, SyncMetaRow>,
+      ),
+      SyncMetaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncConflictsTableTableCreateCompanionBuilder =
+    SyncConflictsTableCompanion Function({
+      Value<int> id,
+      required String mutationId,
+      required String entity,
+      required String entityId,
+      required String localPayloadJson,
+      Value<String?> serverPayloadJson,
+      Value<int> serverVersion,
+      required DateTime createdAt,
+    });
+typedef $$SyncConflictsTableTableUpdateCompanionBuilder =
+    SyncConflictsTableCompanion Function({
+      Value<int> id,
+      Value<String> mutationId,
+      Value<String> entity,
+      Value<String> entityId,
+      Value<String> localPayloadJson,
+      Value<String?> serverPayloadJson,
+      Value<int> serverVersion,
+      Value<DateTime> createdAt,
+    });
+
+class $$SyncConflictsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTableTable> {
+  $$SyncConflictsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mutationId => $composableBuilder(
+    column: $table.mutationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPayloadJson => $composableBuilder(
+    column: $table.localPayloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverPayloadJson => $composableBuilder(
+    column: $table.serverPayloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncConflictsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTableTable> {
+  $$SyncConflictsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mutationId => $composableBuilder(
+    column: $table.mutationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPayloadJson => $composableBuilder(
+    column: $table.localPayloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverPayloadJson => $composableBuilder(
+    column: $table.serverPayloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncConflictsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTableTable> {
+  $$SyncConflictsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get mutationId => $composableBuilder(
+    column: $table.mutationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entity =>
+      $composableBuilder(column: $table.entity, builder: (column) => column);
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get localPayloadJson => $composableBuilder(
+    column: $table.localPayloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverPayloadJson => $composableBuilder(
+    column: $table.serverPayloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SyncConflictsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncConflictsTableTable,
+          SyncConflictRow,
+          $$SyncConflictsTableTableFilterComposer,
+          $$SyncConflictsTableTableOrderingComposer,
+          $$SyncConflictsTableTableAnnotationComposer,
+          $$SyncConflictsTableTableCreateCompanionBuilder,
+          $$SyncConflictsTableTableUpdateCompanionBuilder,
+          (
+            SyncConflictRow,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncConflictsTableTable,
+              SyncConflictRow
+            >,
+          ),
+          SyncConflictRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncConflictsTableTableTableManager(
+    _$AppDatabase db,
+    $SyncConflictsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncConflictsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncConflictsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncConflictsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> mutationId = const Value.absent(),
+                Value<String> entity = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> localPayloadJson = const Value.absent(),
+                Value<String?> serverPayloadJson = const Value.absent(),
+                Value<int> serverVersion = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SyncConflictsTableCompanion(
+                id: id,
+                mutationId: mutationId,
+                entity: entity,
+                entityId: entityId,
+                localPayloadJson: localPayloadJson,
+                serverPayloadJson: serverPayloadJson,
+                serverVersion: serverVersion,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String mutationId,
+                required String entity,
+                required String entityId,
+                required String localPayloadJson,
+                Value<String?> serverPayloadJson = const Value.absent(),
+                Value<int> serverVersion = const Value.absent(),
+                required DateTime createdAt,
+              }) => SyncConflictsTableCompanion.insert(
+                id: id,
+                mutationId: mutationId,
+                entity: entity,
+                entityId: entityId,
+                localPayloadJson: localPayloadJson,
+                serverPayloadJson: serverPayloadJson,
+                serverVersion: serverVersion,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncConflictsTableTable, SyncConflictRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncConflictsTableTable,
+                    SyncConflictRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncConflictsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncConflictsTableTable,
+      SyncConflictRow,
+      $$SyncConflictsTableTableFilterComposer,
+      $$SyncConflictsTableTableOrderingComposer,
+      $$SyncConflictsTableTableAnnotationComposer,
+      $$SyncConflictsTableTableCreateCompanionBuilder,
+      $$SyncConflictsTableTableUpdateCompanionBuilder,
+      (
+        SyncConflictRow,
+        BaseReferences<
+          _$AppDatabase,
+          $SyncConflictsTableTable,
+          SyncConflictRow
+        >,
+      ),
+      SyncConflictRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6003,4 +9456,10 @@ class $AppDatabaseManager {
       $$ExpensesTableTableTableManager(_db, _db.expensesTable);
   $$ComplaintsTableTableTableManager get complaintsTable =>
       $$ComplaintsTableTableTableManager(_db, _db.complaintsTable);
+  $$SyncOutboxTableTableTableManager get syncOutboxTable =>
+      $$SyncOutboxTableTableTableManager(_db, _db.syncOutboxTable);
+  $$SyncMetaTableTableTableManager get syncMetaTable =>
+      $$SyncMetaTableTableTableManager(_db, _db.syncMetaTable);
+  $$SyncConflictsTableTableTableManager get syncConflictsTable =>
+      $$SyncConflictsTableTableTableManager(_db, _db.syncConflictsTable);
 }

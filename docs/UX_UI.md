@@ -181,3 +181,20 @@ App bar, section header, hero card, KPI card, money text, status pill, customer 
 ## Copy tone
 
 Short, human, specific. "Record payment", not "Submit". "No dues — everything is settled", not "Empty". Errors say what happened and what to do next. No jargon like "entity" or "transaction failed with code 500".
+
+
+## Cloud sync screens (2026-12-13)
+
+- **Settings → Cloud sync** (`/more/cloud-sync`): intro hero card, then
+  either the sign-in form (email, password, device name, server URL
+  prefilled with the instabox published URL) or the signed-in view:
+  account card, status card (phase, last synced, pending uploads,
+  conflicts; Sync now button), conflicts list with side-by-side local vs
+  cloud summaries and **Keep mine / Use cloud** actions, and Security
+  (change password, sign out with a warning that un-uploaded changes
+  stay only on this device). Failed syncs show a calm inline banner —
+  never a blocking dialog.
+- **Home header** cloud icon reflects sync state (off / syncing / done /
+  attention) and opens the sync screen. The More tile subtitle mirrors
+  the same state.
+- Everything remains fully usable signed out; no screen requires cloud.
