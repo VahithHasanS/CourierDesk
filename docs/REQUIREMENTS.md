@@ -51,6 +51,11 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 | FR-BILL-10 | Soft-delete and restore a bill. | Deleted bills leave lists and reports but can be restored from an archive; audit is preserved. |
 | FR-BILL-11 | Share and print a branded invoice. | PDF opens, shares and prints; A4 and 80 mm layouts are available. |
 | FR-BILL-12 | Duplicate an existing bill into a new draft. | Customer, route and charges copy; dates and identifiers reset. |
+| FR-BILL-13 | Small/Bulk tab segmentation. | Top tabs "Small bills" and "Bulk bills" filter the list; Small shows Bookings/Shipments segments; Bulk shows filter by All/In progress/Completed/Amount pending. |
+| FR-BILL-14 | Small bill Tracking ID. | Optional string field (e.g. NKL637001); renders Code128 barcode on screen and in PDF. |
+| FR-BILL-15 | Bulk bill no of documents. | "No of documents" field 1–5000; each = one booking; no tracking on creation; complete each document later. |
+| FR-BILL-16 | Bulk document completion. | Per-document: To name/city/phone/address, tracking ID, shipment status; progress tile shows completed vs total. |
+| FR-BILL-17 | CREDIT amount pending. | When actualKnown is false, status is "Amount pending"; excluded from gross/commission until priced; "Set amount" action later. |
 
 ### Payments and money
 

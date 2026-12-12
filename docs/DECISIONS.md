@@ -163,3 +163,33 @@ Architecture Decision Records. New decisions are appended, never rewritten. Form
 **Decision:** Export/restore use plain JSON files chosen by the user (file picker), previewed before replace, with a plain-language warning that the file contains business data. v1.0 targets the phone; tablet layouts remain responsive-tested, with dedicated tablet QA when hardware exists.
 
 **Consequences:** Simpler backup UX, no password-loss risk. File must be stored safely by the user; Drive/cloud copies are a future opt-in.
+
+## ADR-017 — Small/Bulk tab segmentation
+
+**Date:** 2026-12-11 · **Status:** Accepted
+
+**Context:** The Bills screen needs to support two distinct bill entry modes with different validation rules, To-segment requirements, and completion workflows. A single list would conflate small and bulk concerns.
+
+**Decision:** The Bills screen uses top-segmented tabs "Small bills" and "Bulk bills" (AppSegmented<BillKind>). Small bills show the From/To segments, Tracking ID field, and Bookings/Shipments filter. Bulk bills hide the To fields, show "No of documents" (1–5000), and show a BulkFilter (All/In progress/Completed/Amount pending). The FAB on the Bills tab mirrors the visible kind; Home FAB always creates a small bill. Changing kind resets the form to a clean state.
+
+**Consequences:** UI has two modes within one screen. Navigation logic must reset form state on kind change. Bulk-document completion is a new UX flow (add/edit/remove documents per bill). Reports must distinguish small vs bulk bookings.
+
+## ADR-018 — CREDIT amount pending and per-bill commission snapshot
+
+**Date:** 2026-12-11 · **Status:** Accepted
+
+**Context:** The branch uses CREDIT customers who may not know the exact amount upfront. The commission rate (25%) is confirmed but must be snapshotted per bill so history does not mutate when the rate changes.
+
+**Decision:** When `actualKnown` is false, the bill status is "Amount pending". The bill is still saved and counts as a booking; payments accumulate but `actualPaise` stays 0 and `commissionPaise` is excluded from gross/commission until the amount is priced. The `commissionRateBp` is snapshotted at creation via `register()`. Changing the global rate in Settings affects only future bills. Reports flag bills with `actualKnown == false` and `commissionRateBp == 0`.
+
+**Consequences:** Honest history. Reports must exclude pending amounts from gross/commission totals. The "Set amount" action (sheet) allows the user to price a pending bill later.
+
+## ADR-019 — Bulk documents and per-document completion
+
+**Date:** 2026-12-11 · **Status:** Accepted
+
+**Context:** Bulk bills group many documents under one bill entry. Each document needs its own consignee details, tracking ID, and shipment status. The bulk receipt PDF must show all documents and their completion progress.
+
+**Decision:** A new Drift table `bulk_documents_table` stores per-document data: id, bill_id, to_name, to_city, to_phone, to_pincode, to_address, tracking_id?, status (ShipmentStatus, default booked), created_at, updated_at. The Bills screen shows a progress tile ("X of Y documents completed"). Users can add/edit/remove documents via a sheet. Each document has its own status timeline. The bulk receipt PDF (`buildBulkReceipt`) renders the bill header, document table with consignee details, payments, and signatures. No per-document invoices are generated — one bulk receipt per bill.
+
+**Consequences:** New database table and DAO methods. Composer must send quantity and kind. Detail screen shows document rows with print/share. Reports must count bulk documents as bookings (quantity) and track their stages independently.

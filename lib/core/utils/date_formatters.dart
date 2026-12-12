@@ -4,9 +4,12 @@ abstract final class Dates {
   static final DateFormat _date = DateFormat('dd MMM yyyy');
   static final DateFormat _day = DateFormat('EEE, dd MMM');
   static final DateFormat _time = DateFormat('h:mm a');
+  static final DateFormat _dateTime = DateFormat('dd MMM yyyy, h:mm a');
   static final DateFormat _month = DateFormat('MMM yyyy');
 
   static String date(DateTime value) => _date.format(value);
+
+  static String dateTime(DateTime value) => _dateTime.format(value);
 
   static String day(DateTime value) => _day.format(value);
 

@@ -1,9 +1,9 @@
 import '../demo/models.dart';
 
 /// JSON serialization for plain local backup files (ADR-016, no encryption).
-/// Version 2 backups add the payments ledger + commission snapshots;
-/// version 1 files (no payments key) still restore — opening payments are
-/// synthesized from each bill's paid total.
+/// Version 3 adds bill kind/quantity/tracking IDs, the amount-pending flag and
+/// bulk documents. Version 1 and 2 files still restore — missing fields take
+/// small-bill defaults.
 abstract final class BackupCodec {
   static Map<String, dynamic> billToJson(Bill b) => {
     'id': b.id,
@@ -27,6 +27,10 @@ abstract final class BackupCodec {
     'weightGrams': b.weightGrams,
     'remarks': b.remarks,
     'commissionRateBp': b.commissionRateBp,
+    'kind': b.kind.name,
+    'quantity': b.quantity,
+    'trackingId': b.trackingId,
+    'actualKnown': b.actualKnown,
   };
 
   static Bill billFromJson(Map<String, dynamic> j) => Bill(
@@ -54,7 +58,46 @@ abstract final class BackupCodec {
     weightGrams: (j['weightGrams'] as num?)?.toInt(),
     remarks: (j['remarks'] as String?) ?? '',
     commissionRateBp: (j['commissionRateBp'] as num?)?.toInt(),
+    kind: BillKind.values.firstWhere(
+      (k) => k.name == j['kind'],
+      orElse: () => BillKind.small,
+    ),
+    quantity: (j['quantity'] as num?)?.toInt() ?? 1,
+    trackingId: j['trackingId'] as String?,
+    actualKnown: (j['actualKnown'] as bool?) ?? true,
   );
+
+  static Map<String, dynamic> bulkDocumentToJson(BulkDocument d) => {
+    'id': d.id,
+    'billId': d.billId,
+    'toName': d.toName,
+    'toCity': d.toCity,
+    'toPhone': d.toPhone,
+    'toPincode': d.toPincode,
+    'toAddress': d.toAddress,
+    'trackingId': d.trackingId,
+    'status': d.status.name,
+    'createdAt': d.createdAt.toIso8601String(),
+    'updatedAt': d.updatedAt.toIso8601String(),
+  };
+
+  static BulkDocument bulkDocumentFromJson(Map<String, dynamic> j) =>
+      BulkDocument(
+        id: j['id'] as String,
+        billId: j['billId'] as String,
+        toName: (j['toName'] as String?) ?? '',
+        toCity: (j['toCity'] as String?) ?? '',
+        toPhone: (j['toPhone'] as String?) ?? '',
+        toPincode: (j['toPincode'] as String?) ?? '',
+        toAddress: (j['toAddress'] as String?) ?? '',
+        trackingId: j['trackingId'] as String?,
+        status: ShipmentStatus.values.firstWhere(
+          (s) => s.name == j['status'],
+          orElse: () => ShipmentStatus.booked,
+        ),
+        createdAt: DateTime.parse(j['createdAt'] as String),
+        updatedAt: DateTime.parse(j['updatedAt'] as String),
+      );
 
   static Map<String, dynamic> customerToJson(Customer c) => {
     'id': c.id,

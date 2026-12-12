@@ -24,6 +24,9 @@ class BusinessProfileScreen extends ConsumerStatefulWidget {
 class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
   late final TextEditingController _name;
   late final TextEditingController _rate;
+  late final TextEditingController _address;
+  late final TextEditingController _phone;
+  late final TextEditingController _gstin;
   final _formKey = GlobalKey<FormState>();
   var _saving = false;
 
@@ -37,6 +40,9 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
           ? ''
           : _trimPercent(Money.basisPointsToPercent(setup.commissionRateBp!)),
     );
+    _address = TextEditingController(text: setup.businessAddress);
+    _phone = TextEditingController(text: setup.businessPhone);
+    _gstin = TextEditingController(text: setup.businessGstin);
   }
 
   static String _trimPercent(double value) {
@@ -49,6 +55,9 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
   void dispose() {
     _name.dispose();
     _rate.dispose();
+    _address.dispose();
+    _phone.dispose();
+    _gstin.dispose();
     super.dispose();
   }
 
@@ -68,6 +77,11 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
     setState(() => _saving = true);
     final controller = ref.read(setupControllerProvider.notifier);
     await controller.setBusinessName(_name.text);
+    await controller.setBusinessDetails(
+      address: _address.text,
+      phone: _phone.text,
+      gstin: _gstin.text,
+    );
     await controller.setCommissionRate(_basisPoints);
     Haptics.success();
     if (!mounted) return;
@@ -129,10 +143,46 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                                   : null,
                             ),
                             const SizedBox(height: Space.sm),
-                            const _ReadOnlyField(
-                              label: 'Branch',
-                              value: 'PC-4 · Namakkal, Tamil Nadu',
-                              icon: Icons.place_outlined,
+                            TextFormField(
+                              controller: _address,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(
+                                labelText: 'Branch address',
+                                hintText: 'PC-4, Namakkal, Tamil Nadu',
+                                helperText:
+                                    'Printed on bills and PDFs. Leave blank '
+                                    'to keep the short branch line.',
+                                prefixIcon: Icon(
+                                  Icons.place_outlined,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Space.sm),
+                            TextFormField(
+                              controller: _phone,
+                              keyboardType: TextInputType.phone,
+                              decoration: const InputDecoration(
+                                labelText: 'Branch phone',
+                                hintText: 'Optional',
+                                prefixIcon: Icon(
+                                  Icons.phone_outlined,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Space.sm),
+                            TextFormField(
+                              controller: _gstin,
+                              textCapitalization: TextCapitalization.characters,
+                              decoration: const InputDecoration(
+                                labelText: 'GSTIN',
+                                hintText: 'Optional, e.g. 33ABCDE1234F1Z5',
+                                prefixIcon: Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 20,
+                                ),
+                              ),
                             ),
                             const SizedBox(height: Space.sm),
                             const _ReadOnlyField(
@@ -261,12 +311,6 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: Space.md),
-                      const _ComingSoon(
-                        message:
-                            'Address, phone, logo and bill numbering become '
-                            'editable once the database lands in Phase 1.',
                       ),
                       const SizedBox(height: Space.lg),
                       FilledButton.icon(
@@ -421,33 +465,6 @@ class _LockedRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.palette;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.schedule_rounded, size: 16, color: colors.info),
-        const SizedBox(width: Space.xs),
-        Expanded(
-          child: Text(
-            message,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

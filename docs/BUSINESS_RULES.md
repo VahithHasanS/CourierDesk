@@ -44,24 +44,27 @@ This file is the financial source of truth. Read it before touching money, bills
 4. Apply this on blur/save, show the filled values, and let the user override.
 5. Selecting a saved customer fills their address, city, pincode and phone; only non-empty fields overwrite defaults.
 
-## Balance and payment status
+## Balance and payment status (v3)
 
-Let `A` = actual paise, `P` = sum of non-deleted payment paise.
+Let `A` = actual paise, `P` = sum of non-deleted payment paise, `K` = actualKnown (0 or 1).
 
-- Balance/excess = `P − A`.
-- Negative → amount due `A − P`.
-- Positive → excess `P − A`.
-- Zero → settled.
-- Status:
-  - `P == 0` → **Unpaid**
-  - `0 < P < A` → **Pending** (partially paid)
-  - `P >= A` → **Paid**
-- Status is **derived and read-only**. Corrections happen by adding an adjustment payment (positive or negative), never by silently editing history.
-- `A == 0` is allowed only for an explicit no-charge bill; status is Paid when `P >= 0`, and reports treat it as zero-value.
-- Excess is not automatically refunded; it is shown and can be adjusted with a negative payment and a note.
+- If `K == 0` → **Amount pending** (price not yet set); the bill counts as a booking and payments accumulate, but `A` stays 0 and `commissionPaise` is excluded from gross/commission until priced.
+- If `K == 1` and `P == 0` → **Unpaid**.
+- If `K == 1` and `0 < P < A` → **Pending** (partially paid).
+- If `K == 1` and `P >= A` → **Paid**.
+- Status is **derived and read-only**. Corrections happen by recording a new payment/adjustment, never by silently editing history.
+- `A == 0` with `K == 0` is allowed only for an explicit no-charge bulk bill; status is AmountPending, and reports treat it as pending (excluded from gross until priced).
+- Balance/excess = `P − A` when `K == 1`; when `K == 0`, excess is shown as pending balance.
 
 ## Payments
 
+Let `A` = actual paise, `P` = sum of non-deleted payment paise, `K` = actualKnown (0 or 1).
+
+- If `K == 0` → **Amount pending** (price not yet set); the bill counts as a booking and payments accumulate, but `A` stays 0 and `commissionPaise` is excluded from gross/commission until priced.
+- If `K == 1` and `P == 0` → **Unpaid**.
+- If `K == 1` and `0 < P < A` → **Pending** (partially paid).
+- If `K == 1` and `P >= A` → **Paid**.
+- Status is **derived and read-only**. Corrections happen by recording a new payment/adjustment, never by silently editing history.
 - Every payment has amount > 0 (adjustments may be negative but must not make the sum negative for a bill without an audit note).
 - A payment can be partial. Overpayment is allowed.
 - Payment method and paid-at date are required; reference/note optional.
@@ -69,16 +72,16 @@ Let `A` = actual paise, `P` = sum of non-deleted payment paise.
 - The initial "paid amount" on the bill form is a payment record created in the same transaction as the bill.
 - Editing a bill never changes past payments; the user records a new payment/adjustment instead.
 
-## Commission
+## Commission (v3)
 
 The branch collects the full amount and remits the courier share weekly.
 
-Let `r` = branch commission rate in basis points, `A` = actual paise.
+Let `r` = branch commission rate in basis points, `A` = actual paise, `K` = actualKnown.
 
-- `commission = round(A × r / 10000)` paise.
-- `courier_payable = A − commission`.
-- Snapshot both on the bill at creation. A later rate change never rewrites history.
-- If no rate is configured, `r = 0` and the app shows "Set your commission rate" instead of presenting zero as truth. The bill still saves; reports flag missing configuration.
+- When `K == 1`: `commission = round(A × r / 10000)` paise, `courier_payable = A − commission`.
+- When `K == 0`: `commission = 0` and `courier_payable = A`; the amount is pending, so commission is excluded from gross and reports flag it.
+- Snapshot both on the bill at creation via `commissionRateBp`. A later rate change never rewrites history.
+- If no rate is configured, `r = 0` and the app shows "Set your commission rate" instead of presenting zero as truth; reports flag missing configuration.
 - Resolution order for a rule: partner+source → partner → source → global; higher priority wins; effective dates must include the booking date.
 - Rate can be percentage or fixed paise for future flexibility.
 - **No source payouts in v1.** The schema may support them later.
@@ -87,7 +90,7 @@ Let `r` = branch commission rate in basis points, `A` = actual paise.
 ## Weekly settlement / remittance
 
 - Default settlement week: Monday 00:00 to Sunday 23:59 IST. Configurable start day later.
-- Courier payable for a period = sum of `courier_payable` on active bills booked in the period.
+- Courier payable for a period = sum of `courier_payable` on active bills booked in the period (excluding amount-pending bills).
 - Remittances are recorded with date, partner (optional), period, amount, method and reference.
 - Outstanding payable = payable for period − remittances allocated to that period.
 - v1 reconciles at period/partner level; no per-bill allocation. This is deliberate and documented.

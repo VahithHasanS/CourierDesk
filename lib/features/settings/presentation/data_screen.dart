@@ -287,12 +287,16 @@ class DataScreen extends ConsumerWidget {
     final expenses = ref.read(expensesProvider);
     final complaints = ref.read(complaintsProvider);
     final payments = ref.read(paymentsProvider);
+    final bulkDocuments = ref.read(bulkDocumentsProvider);
     return {
       'app': 'courierdesk',
-      'version': 2,
+      'version': 3,
       'exportedAt': DateTime.now().toIso8601String(),
       'bills': bills.map(BackupCodec.billToJson).toList(),
       'payments': payments.map(BackupCodec.paymentToJson).toList(),
+      'bulkDocuments': bulkDocuments
+          .map(BackupCodec.bulkDocumentToJson)
+          .toList(),
       'customers': customers.map(BackupCodec.customerToJson).toList(),
       'expenses': expenses.map(BackupCodec.expenseToJson).toList(),
       'complaints': complaints.map(BackupCodec.complaintToJson).toList(),
@@ -348,6 +352,7 @@ class DataScreen extends ConsumerWidget {
         content: Text(
           'Saved to:\n${file.path}\n\n'
           '${bills.length} bills, ${payments.length} payments, '
+          '${ref.read(bulkDocumentsProvider).length} bulk documents, '
           '${customers.length} customers, ${expenses.length} expenses, '
           '${complaints.length} complaints.\n\n'
           'This is a plain file (no password) — keep it somewhere safe. '
@@ -413,6 +418,7 @@ class DataScreen extends ConsumerWidget {
     final List<Expense> expenses;
     final List<Complaint> complaints;
     final List<BillPayment>? payments;
+    final List<BulkDocument> bulkDocuments;
     try {
       data = jsonDecode(raw) as Map<String, dynamic>;
       if (!data.containsKey('bills')) {
@@ -437,6 +443,11 @@ class DataScreen extends ConsumerWidget {
                 )
                 .toList()
           : null;
+      bulkDocuments = ((data['bulkDocuments'] as List?) ?? [])
+          .map(
+            (e) => BackupCodec.bulkDocumentFromJson(e as Map<String, dynamic>),
+          )
+          .toList();
     } catch (_) {
       if (!context.mounted) return;
       await showDialog<void>(
@@ -468,6 +479,7 @@ class DataScreen extends ConsumerWidget {
           '(${data['exportedAt'] ?? 'unknown date'}):\n\n'
           '${bills.length} bills, '
           '${payments?.length ?? bills.where((b) => b.paidPaise > 0).length} payments, '
+          '${bulkDocuments.length} bulk documents, '
           '${customers.length} customers, '
           '${expenses.length} expenses, ${complaints.length} complaints.',
         ),
@@ -491,6 +503,7 @@ class DataScreen extends ConsumerWidget {
     ref.read(customersProvider.notifier).replaceAll(customers);
     ref.read(expensesProvider.notifier).replaceAll(expenses);
     ref.read(complaintsProvider.notifier).replaceAll(complaints);
+    ref.read(bulkDocumentsProvider.notifier).replaceAll(bulkDocuments);
     ref.read(selectedBillIdProvider.notifier).select(null);
     ref.read(selectedCustomerIdProvider.notifier).select(null);
     Haptics.success();
@@ -699,6 +712,7 @@ class DataScreen extends ConsumerWidget {
     ref.read(customersProvider.notifier).clearAll();
     ref.read(expensesProvider.notifier).clearAll();
     ref.read(complaintsProvider.notifier).clearAll();
+    ref.read(bulkDocumentsProvider.notifier).clearAll();
     ref.read(selectedBillIdProvider.notifier).select(null);
     ref.read(selectedCustomerIdProvider.notifier).select(null);
     Haptics.success();

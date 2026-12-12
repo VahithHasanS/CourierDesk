@@ -206,6 +206,54 @@ class $BillsTableTable extends BillsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('small'),
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _trackingIdMeta = const VerificationMeta(
+    'trackingId',
+  );
+  @override
+  late final GeneratedColumn<String> trackingId = GeneratedColumn<String>(
+    'tracking_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _actualKnownMeta = const VerificationMeta(
+    'actualKnown',
+  );
+  @override
+  late final GeneratedColumn<bool> actualKnown = GeneratedColumn<bool>(
+    'actual_known',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("actual_known" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _bookingDateMeta = const VerificationMeta(
     'bookingDate',
   );
@@ -249,6 +297,10 @@ class $BillsTableTable extends BillsTable
     weightGrams,
     remarks,
     commissionRateBp,
+    kind,
+    quantity,
+    trackingId,
+    actualKnown,
     bookingDate,
     submittedAt,
   ];
@@ -422,6 +474,33 @@ class $BillsTableTable extends BillsTable
         ),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('tracking_id')) {
+      context.handle(
+        _trackingIdMeta,
+        trackingId.isAcceptableOrUnknown(data['tracking_id']!, _trackingIdMeta),
+      );
+    }
+    if (data.containsKey('actual_known')) {
+      context.handle(
+        _actualKnownMeta,
+        actualKnown.isAcceptableOrUnknown(
+          data['actual_known']!,
+          _actualKnownMeta,
+        ),
+      );
+    }
     if (data.containsKey('booking_date')) {
       context.handle(
         _bookingDateMeta,
@@ -529,6 +608,22 @@ class $BillsTableTable extends BillsTable
         DriftSqlType.int,
         data['${effectivePrefix}commission_rate_bp'],
       ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      trackingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracking_id'],
+      ),
+      actualKnown: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}actual_known'],
+      )!,
       bookingDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}booking_date'],
@@ -566,6 +661,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   final int? weightGrams;
   final String remarks;
   final int? commissionRateBp;
+  final String kind;
+  final int quantity;
+  final String? trackingId;
+  final bool actualKnown;
   final DateTime bookingDate;
   final DateTime submittedAt;
   const BillRow({
@@ -588,6 +687,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     this.weightGrams,
     required this.remarks,
     this.commissionRateBp,
+    required this.kind,
+    required this.quantity,
+    this.trackingId,
+    required this.actualKnown,
     required this.bookingDate,
     required this.submittedAt,
   });
@@ -619,6 +722,12 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     if (!nullToAbsent || commissionRateBp != null) {
       map['commission_rate_bp'] = Variable<int>(commissionRateBp);
     }
+    map['kind'] = Variable<String>(kind);
+    map['quantity'] = Variable<int>(quantity);
+    if (!nullToAbsent || trackingId != null) {
+      map['tracking_id'] = Variable<String>(trackingId);
+    }
+    map['actual_known'] = Variable<bool>(actualKnown);
     map['booking_date'] = Variable<DateTime>(bookingDate);
     map['submitted_at'] = Variable<DateTime>(submittedAt);
     return map;
@@ -649,6 +758,12 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       commissionRateBp: commissionRateBp == null && nullToAbsent
           ? const Value.absent()
           : Value(commissionRateBp),
+      kind: Value(kind),
+      quantity: Value(quantity),
+      trackingId: trackingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackingId),
+      actualKnown: Value(actualKnown),
       bookingDate: Value(bookingDate),
       submittedAt: Value(submittedAt),
     );
@@ -679,6 +794,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       weightGrams: serializer.fromJson<int?>(json['weightGrams']),
       remarks: serializer.fromJson<String>(json['remarks']),
       commissionRateBp: serializer.fromJson<int?>(json['commissionRateBp']),
+      kind: serializer.fromJson<String>(json['kind']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      trackingId: serializer.fromJson<String?>(json['trackingId']),
+      actualKnown: serializer.fromJson<bool>(json['actualKnown']),
       bookingDate: serializer.fromJson<DateTime>(json['bookingDate']),
       submittedAt: serializer.fromJson<DateTime>(json['submittedAt']),
     );
@@ -706,6 +825,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       'weightGrams': serializer.toJson<int?>(weightGrams),
       'remarks': serializer.toJson<String>(remarks),
       'commissionRateBp': serializer.toJson<int?>(commissionRateBp),
+      'kind': serializer.toJson<String>(kind),
+      'quantity': serializer.toJson<int>(quantity),
+      'trackingId': serializer.toJson<String?>(trackingId),
+      'actualKnown': serializer.toJson<bool>(actualKnown),
       'bookingDate': serializer.toJson<DateTime>(bookingDate),
       'submittedAt': serializer.toJson<DateTime>(submittedAt),
     };
@@ -731,6 +854,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     Value<int?> weightGrams = const Value.absent(),
     String? remarks,
     Value<int?> commissionRateBp = const Value.absent(),
+    String? kind,
+    int? quantity,
+    Value<String?> trackingId = const Value.absent(),
+    bool? actualKnown,
     DateTime? bookingDate,
     DateTime? submittedAt,
   }) => BillRow(
@@ -755,6 +882,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     commissionRateBp: commissionRateBp.present
         ? commissionRateBp.value
         : this.commissionRateBp,
+    kind: kind ?? this.kind,
+    quantity: quantity ?? this.quantity,
+    trackingId: trackingId.present ? trackingId.value : this.trackingId,
+    actualKnown: actualKnown ?? this.actualKnown,
     bookingDate: bookingDate ?? this.bookingDate,
     submittedAt: submittedAt ?? this.submittedAt,
   );
@@ -791,6 +922,14 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       commissionRateBp: data.commissionRateBp.present
           ? data.commissionRateBp.value
           : this.commissionRateBp,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      trackingId: data.trackingId.present
+          ? data.trackingId.value
+          : this.trackingId,
+      actualKnown: data.actualKnown.present
+          ? data.actualKnown.value
+          : this.actualKnown,
       bookingDate: data.bookingDate.present
           ? data.bookingDate.value
           : this.bookingDate,
@@ -822,6 +961,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ..write('weightGrams: $weightGrams, ')
           ..write('remarks: $remarks, ')
           ..write('commissionRateBp: $commissionRateBp, ')
+          ..write('kind: $kind, ')
+          ..write('quantity: $quantity, ')
+          ..write('trackingId: $trackingId, ')
+          ..write('actualKnown: $actualKnown, ')
           ..write('bookingDate: $bookingDate, ')
           ..write('submittedAt: $submittedAt')
           ..write(')'))
@@ -849,6 +992,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     weightGrams,
     remarks,
     commissionRateBp,
+    kind,
+    quantity,
+    trackingId,
+    actualKnown,
     bookingDate,
     submittedAt,
   ]);
@@ -875,6 +1022,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           other.weightGrams == this.weightGrams &&
           other.remarks == this.remarks &&
           other.commissionRateBp == this.commissionRateBp &&
+          other.kind == this.kind &&
+          other.quantity == this.quantity &&
+          other.trackingId == this.trackingId &&
+          other.actualKnown == this.actualKnown &&
           other.bookingDate == this.bookingDate &&
           other.submittedAt == this.submittedAt);
 }
@@ -899,6 +1050,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
   final Value<int?> weightGrams;
   final Value<String> remarks;
   final Value<int?> commissionRateBp;
+  final Value<String> kind;
+  final Value<int> quantity;
+  final Value<String?> trackingId;
+  final Value<bool> actualKnown;
   final Value<DateTime> bookingDate;
   final Value<DateTime> submittedAt;
   final Value<int> rowid;
@@ -922,6 +1077,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     this.weightGrams = const Value.absent(),
     this.remarks = const Value.absent(),
     this.commissionRateBp = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.trackingId = const Value.absent(),
+    this.actualKnown = const Value.absent(),
     this.bookingDate = const Value.absent(),
     this.submittedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -946,6 +1105,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     this.weightGrams = const Value.absent(),
     required String remarks,
     this.commissionRateBp = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.trackingId = const Value.absent(),
+    this.actualKnown = const Value.absent(),
     required DateTime bookingDate,
     required DateTime submittedAt,
     this.rowid = const Value.absent(),
@@ -987,6 +1150,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     Expression<int>? weightGrams,
     Expression<String>? remarks,
     Expression<int>? commissionRateBp,
+    Expression<String>? kind,
+    Expression<int>? quantity,
+    Expression<String>? trackingId,
+    Expression<bool>? actualKnown,
     Expression<DateTime>? bookingDate,
     Expression<DateTime>? submittedAt,
     Expression<int>? rowid,
@@ -1011,6 +1178,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
       if (weightGrams != null) 'weight_grams': weightGrams,
       if (remarks != null) 'remarks': remarks,
       if (commissionRateBp != null) 'commission_rate_bp': commissionRateBp,
+      if (kind != null) 'kind': kind,
+      if (quantity != null) 'quantity': quantity,
+      if (trackingId != null) 'tracking_id': trackingId,
+      if (actualKnown != null) 'actual_known': actualKnown,
       if (bookingDate != null) 'booking_date': bookingDate,
       if (submittedAt != null) 'submitted_at': submittedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1037,6 +1208,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     Value<int?>? weightGrams,
     Value<String>? remarks,
     Value<int?>? commissionRateBp,
+    Value<String>? kind,
+    Value<int>? quantity,
+    Value<String?>? trackingId,
+    Value<bool>? actualKnown,
     Value<DateTime>? bookingDate,
     Value<DateTime>? submittedAt,
     Value<int>? rowid,
@@ -1061,6 +1236,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
       weightGrams: weightGrams ?? this.weightGrams,
       remarks: remarks ?? this.remarks,
       commissionRateBp: commissionRateBp ?? this.commissionRateBp,
+      kind: kind ?? this.kind,
+      quantity: quantity ?? this.quantity,
+      trackingId: trackingId ?? this.trackingId,
+      actualKnown: actualKnown ?? this.actualKnown,
       bookingDate: bookingDate ?? this.bookingDate,
       submittedAt: submittedAt ?? this.submittedAt,
       rowid: rowid ?? this.rowid,
@@ -1127,6 +1306,18 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
     if (commissionRateBp.present) {
       map['commission_rate_bp'] = Variable<int>(commissionRateBp.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (trackingId.present) {
+      map['tracking_id'] = Variable<String>(trackingId.value);
+    }
+    if (actualKnown.present) {
+      map['actual_known'] = Variable<bool>(actualKnown.value);
+    }
     if (bookingDate.present) {
       map['booking_date'] = Variable<DateTime>(bookingDate.value);
     }
@@ -1161,6 +1352,10 @@ class BillsTableCompanion extends UpdateCompanion<BillRow> {
           ..write('weightGrams: $weightGrams, ')
           ..write('remarks: $remarks, ')
           ..write('commissionRateBp: $commissionRateBp, ')
+          ..write('kind: $kind, ')
+          ..write('quantity: $quantity, ')
+          ..write('trackingId: $trackingId, ')
+          ..write('actualKnown: $actualKnown, ')
           ..write('bookingDate: $bookingDate, ')
           ..write('submittedAt: $submittedAt, ')
           ..write('rowid: $rowid')
@@ -1570,6 +1765,657 @@ class BillPaymentsTableCompanion extends UpdateCompanion<BillPaymentRow> {
           ..write('method: $method, ')
           ..write('paidAt: $paidAt, ')
           ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BulkDocumentsTableTable extends BulkDocumentsTable
+    with TableInfo<$BulkDocumentsTableTable, BulkDocumentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BulkDocumentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<String> billId = GeneratedColumn<String>(
+    'bill_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toNameMeta = const VerificationMeta('toName');
+  @override
+  late final GeneratedColumn<String> toName = GeneratedColumn<String>(
+    'to_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toCityMeta = const VerificationMeta('toCity');
+  @override
+  late final GeneratedColumn<String> toCity = GeneratedColumn<String>(
+    'to_city',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toPhoneMeta = const VerificationMeta(
+    'toPhone',
+  );
+  @override
+  late final GeneratedColumn<String> toPhone = GeneratedColumn<String>(
+    'to_phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toPincodeMeta = const VerificationMeta(
+    'toPincode',
+  );
+  @override
+  late final GeneratedColumn<String> toPincode = GeneratedColumn<String>(
+    'to_pincode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toAddressMeta = const VerificationMeta(
+    'toAddress',
+  );
+  @override
+  late final GeneratedColumn<String> toAddress = GeneratedColumn<String>(
+    'to_address',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackingIdMeta = const VerificationMeta(
+    'trackingId',
+  );
+  @override
+  late final GeneratedColumn<String> trackingId = GeneratedColumn<String>(
+    'tracking_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    billId,
+    toName,
+    toCity,
+    toPhone,
+    toPincode,
+    toAddress,
+    trackingId,
+    status,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bulk_documents_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BulkDocumentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billIdMeta);
+    }
+    if (data.containsKey('to_name')) {
+      context.handle(
+        _toNameMeta,
+        toName.isAcceptableOrUnknown(data['to_name']!, _toNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toNameMeta);
+    }
+    if (data.containsKey('to_city')) {
+      context.handle(
+        _toCityMeta,
+        toCity.isAcceptableOrUnknown(data['to_city']!, _toCityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toCityMeta);
+    }
+    if (data.containsKey('to_phone')) {
+      context.handle(
+        _toPhoneMeta,
+        toPhone.isAcceptableOrUnknown(data['to_phone']!, _toPhoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toPhoneMeta);
+    }
+    if (data.containsKey('to_pincode')) {
+      context.handle(
+        _toPincodeMeta,
+        toPincode.isAcceptableOrUnknown(data['to_pincode']!, _toPincodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toPincodeMeta);
+    }
+    if (data.containsKey('to_address')) {
+      context.handle(
+        _toAddressMeta,
+        toAddress.isAcceptableOrUnknown(data['to_address']!, _toAddressMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toAddressMeta);
+    }
+    if (data.containsKey('tracking_id')) {
+      context.handle(
+        _trackingIdMeta,
+        trackingId.isAcceptableOrUnknown(data['tracking_id']!, _trackingIdMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BulkDocumentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BulkDocumentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_id'],
+      )!,
+      toName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_name'],
+      )!,
+      toCity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_city'],
+      )!,
+      toPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_phone'],
+      )!,
+      toPincode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_pincode'],
+      )!,
+      toAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_address'],
+      )!,
+      trackingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracking_id'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BulkDocumentsTableTable createAlias(String alias) {
+    return $BulkDocumentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class BulkDocumentRow extends DataClass implements Insertable<BulkDocumentRow> {
+  final String id;
+  final String billId;
+  final String toName;
+  final String toCity;
+  final String toPhone;
+  final String toPincode;
+  final String toAddress;
+  final String? trackingId;
+  final String status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const BulkDocumentRow({
+    required this.id,
+    required this.billId,
+    required this.toName,
+    required this.toCity,
+    required this.toPhone,
+    required this.toPincode,
+    required this.toAddress,
+    this.trackingId,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bill_id'] = Variable<String>(billId);
+    map['to_name'] = Variable<String>(toName);
+    map['to_city'] = Variable<String>(toCity);
+    map['to_phone'] = Variable<String>(toPhone);
+    map['to_pincode'] = Variable<String>(toPincode);
+    map['to_address'] = Variable<String>(toAddress);
+    if (!nullToAbsent || trackingId != null) {
+      map['tracking_id'] = Variable<String>(trackingId);
+    }
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  BulkDocumentsTableCompanion toCompanion(bool nullToAbsent) {
+    return BulkDocumentsTableCompanion(
+      id: Value(id),
+      billId: Value(billId),
+      toName: Value(toName),
+      toCity: Value(toCity),
+      toPhone: Value(toPhone),
+      toPincode: Value(toPincode),
+      toAddress: Value(toAddress),
+      trackingId: trackingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackingId),
+      status: Value(status),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory BulkDocumentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BulkDocumentRow(
+      id: serializer.fromJson<String>(json['id']),
+      billId: serializer.fromJson<String>(json['billId']),
+      toName: serializer.fromJson<String>(json['toName']),
+      toCity: serializer.fromJson<String>(json['toCity']),
+      toPhone: serializer.fromJson<String>(json['toPhone']),
+      toPincode: serializer.fromJson<String>(json['toPincode']),
+      toAddress: serializer.fromJson<String>(json['toAddress']),
+      trackingId: serializer.fromJson<String?>(json['trackingId']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'billId': serializer.toJson<String>(billId),
+      'toName': serializer.toJson<String>(toName),
+      'toCity': serializer.toJson<String>(toCity),
+      'toPhone': serializer.toJson<String>(toPhone),
+      'toPincode': serializer.toJson<String>(toPincode),
+      'toAddress': serializer.toJson<String>(toAddress),
+      'trackingId': serializer.toJson<String?>(trackingId),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  BulkDocumentRow copyWith({
+    String? id,
+    String? billId,
+    String? toName,
+    String? toCity,
+    String? toPhone,
+    String? toPincode,
+    String? toAddress,
+    Value<String?> trackingId = const Value.absent(),
+    String? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => BulkDocumentRow(
+    id: id ?? this.id,
+    billId: billId ?? this.billId,
+    toName: toName ?? this.toName,
+    toCity: toCity ?? this.toCity,
+    toPhone: toPhone ?? this.toPhone,
+    toPincode: toPincode ?? this.toPincode,
+    toAddress: toAddress ?? this.toAddress,
+    trackingId: trackingId.present ? trackingId.value : this.trackingId,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  BulkDocumentRow copyWithCompanion(BulkDocumentsTableCompanion data) {
+    return BulkDocumentRow(
+      id: data.id.present ? data.id.value : this.id,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      toName: data.toName.present ? data.toName.value : this.toName,
+      toCity: data.toCity.present ? data.toCity.value : this.toCity,
+      toPhone: data.toPhone.present ? data.toPhone.value : this.toPhone,
+      toPincode: data.toPincode.present ? data.toPincode.value : this.toPincode,
+      toAddress: data.toAddress.present ? data.toAddress.value : this.toAddress,
+      trackingId: data.trackingId.present
+          ? data.trackingId.value
+          : this.trackingId,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BulkDocumentRow(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('toName: $toName, ')
+          ..write('toCity: $toCity, ')
+          ..write('toPhone: $toPhone, ')
+          ..write('toPincode: $toPincode, ')
+          ..write('toAddress: $toAddress, ')
+          ..write('trackingId: $trackingId, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    billId,
+    toName,
+    toCity,
+    toPhone,
+    toPincode,
+    toAddress,
+    trackingId,
+    status,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BulkDocumentRow &&
+          other.id == this.id &&
+          other.billId == this.billId &&
+          other.toName == this.toName &&
+          other.toCity == this.toCity &&
+          other.toPhone == this.toPhone &&
+          other.toPincode == this.toPincode &&
+          other.toAddress == this.toAddress &&
+          other.trackingId == this.trackingId &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BulkDocumentsTableCompanion extends UpdateCompanion<BulkDocumentRow> {
+  final Value<String> id;
+  final Value<String> billId;
+  final Value<String> toName;
+  final Value<String> toCity;
+  final Value<String> toPhone;
+  final Value<String> toPincode;
+  final Value<String> toAddress;
+  final Value<String?> trackingId;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const BulkDocumentsTableCompanion({
+    this.id = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.toName = const Value.absent(),
+    this.toCity = const Value.absent(),
+    this.toPhone = const Value.absent(),
+    this.toPincode = const Value.absent(),
+    this.toAddress = const Value.absent(),
+    this.trackingId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BulkDocumentsTableCompanion.insert({
+    required String id,
+    required String billId,
+    required String toName,
+    required String toCity,
+    required String toPhone,
+    required String toPincode,
+    required String toAddress,
+    this.trackingId = const Value.absent(),
+    required String status,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       billId = Value(billId),
+       toName = Value(toName),
+       toCity = Value(toCity),
+       toPhone = Value(toPhone),
+       toPincode = Value(toPincode),
+       toAddress = Value(toAddress),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<BulkDocumentRow> custom({
+    Expression<String>? id,
+    Expression<String>? billId,
+    Expression<String>? toName,
+    Expression<String>? toCity,
+    Expression<String>? toPhone,
+    Expression<String>? toPincode,
+    Expression<String>? toAddress,
+    Expression<String>? trackingId,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (billId != null) 'bill_id': billId,
+      if (toName != null) 'to_name': toName,
+      if (toCity != null) 'to_city': toCity,
+      if (toPhone != null) 'to_phone': toPhone,
+      if (toPincode != null) 'to_pincode': toPincode,
+      if (toAddress != null) 'to_address': toAddress,
+      if (trackingId != null) 'tracking_id': trackingId,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BulkDocumentsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? billId,
+    Value<String>? toName,
+    Value<String>? toCity,
+    Value<String>? toPhone,
+    Value<String>? toPincode,
+    Value<String>? toAddress,
+    Value<String?>? trackingId,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return BulkDocumentsTableCompanion(
+      id: id ?? this.id,
+      billId: billId ?? this.billId,
+      toName: toName ?? this.toName,
+      toCity: toCity ?? this.toCity,
+      toPhone: toPhone ?? this.toPhone,
+      toPincode: toPincode ?? this.toPincode,
+      toAddress: toAddress ?? this.toAddress,
+      trackingId: trackingId ?? this.trackingId,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<String>(billId.value);
+    }
+    if (toName.present) {
+      map['to_name'] = Variable<String>(toName.value);
+    }
+    if (toCity.present) {
+      map['to_city'] = Variable<String>(toCity.value);
+    }
+    if (toPhone.present) {
+      map['to_phone'] = Variable<String>(toPhone.value);
+    }
+    if (toPincode.present) {
+      map['to_pincode'] = Variable<String>(toPincode.value);
+    }
+    if (toAddress.present) {
+      map['to_address'] = Variable<String>(toAddress.value);
+    }
+    if (trackingId.present) {
+      map['tracking_id'] = Variable<String>(trackingId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BulkDocumentsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('toName: $toName, ')
+          ..write('toCity: $toCity, ')
+          ..write('toPhone: $toPhone, ')
+          ..write('toPincode: $toPincode, ')
+          ..write('toAddress: $toAddress, ')
+          ..write('trackingId: $trackingId, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3128,6 +3974,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BillsTableTable billsTable = $BillsTableTable(this);
   late final $BillPaymentsTableTable billPaymentsTable =
       $BillPaymentsTableTable(this);
+  late final $BulkDocumentsTableTable bulkDocumentsTable =
+      $BulkDocumentsTableTable(this);
   late final $CustomersTableTable customersTable = $CustomersTableTable(this);
   late final $ExpensesTableTable expensesTable = $ExpensesTableTable(this);
   late final $ComplaintsTableTable complaintsTable = $ComplaintsTableTable(
@@ -3140,6 +3988,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     billsTable,
     billPaymentsTable,
+    bulkDocumentsTable,
     customersTable,
     expensesTable,
     complaintsTable,
@@ -3166,6 +4015,10 @@ typedef $$BillsTableTableCreateCompanionBuilder = BillsTableCompanion Function({
   Value<int?> weightGrams,
   required String remarks,
   Value<int?> commissionRateBp,
+  Value<String> kind,
+  Value<int> quantity,
+  Value<String?> trackingId,
+  Value<bool> actualKnown,
   required DateTime bookingDate,
   required DateTime submittedAt,
   Value<int> rowid,
@@ -3190,6 +4043,10 @@ typedef $$BillsTableTableUpdateCompanionBuilder = BillsTableCompanion Function({
   Value<int?> weightGrams,
   Value<String> remarks,
   Value<int?> commissionRateBp,
+  Value<String> kind,
+  Value<int> quantity,
+  Value<String?> trackingId,
+  Value<bool> actualKnown,
   Value<DateTime> bookingDate,
   Value<DateTime> submittedAt,
   Value<int> rowid,
@@ -3296,6 +4153,26 @@ class $$BillsTableTableFilterComposer
 
   ColumnFilters<int> get commissionRateBp => $composableBuilder(
     column: $table.commissionRateBp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get actualKnown => $composableBuilder(
+    column: $table.actualKnown,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3414,6 +4291,26 @@ class $$BillsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get actualKnown => $composableBuilder(
+    column: $table.actualKnown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get bookingDate => $composableBuilder(
     column: $table.bookingDate,
     builder: (column) => ColumnOrderings(column),
@@ -3503,6 +4400,22 @@ class $$BillsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get actualKnown => $composableBuilder(
+    column: $table.actualKnown,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get bookingDate => $composableBuilder(
     column: $table.bookingDate,
     builder: (column) => column,
@@ -3561,6 +4474,10 @@ class $$BillsTableTableTableManager
                 Value<int?> weightGrams = const Value.absent(),
                 Value<String> remarks = const Value.absent(),
                 Value<int?> commissionRateBp = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<String?> trackingId = const Value.absent(),
+                Value<bool> actualKnown = const Value.absent(),
                 Value<DateTime> bookingDate = const Value.absent(),
                 Value<DateTime> submittedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3584,6 +4501,10 @@ class $$BillsTableTableTableManager
                 weightGrams: weightGrams,
                 remarks: remarks,
                 commissionRateBp: commissionRateBp,
+                kind: kind,
+                quantity: quantity,
+                trackingId: trackingId,
+                actualKnown: actualKnown,
                 bookingDate: bookingDate,
                 submittedAt: submittedAt,
                 rowid: rowid,
@@ -3609,6 +4530,10 @@ class $$BillsTableTableTableManager
                 Value<int?> weightGrams = const Value.absent(),
                 required String remarks,
                 Value<int?> commissionRateBp = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<String?> trackingId = const Value.absent(),
+                Value<bool> actualKnown = const Value.absent(),
                 required DateTime bookingDate,
                 required DateTime submittedAt,
                 Value<int> rowid = const Value.absent(),
@@ -3632,6 +4557,10 @@ class $$BillsTableTableTableManager
                 weightGrams: weightGrams,
                 remarks: remarks,
                 commissionRateBp: commissionRateBp,
+                kind: kind,
+                quantity: quantity,
+                trackingId: trackingId,
+                actualKnown: actualKnown,
                 bookingDate: bookingDate,
                 submittedAt: submittedAt,
                 rowid: rowid,
@@ -3904,6 +4833,344 @@ typedef $$BillPaymentsTableTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $BillPaymentsTableTable, BillPaymentRow>,
       ),
       BillPaymentRow,
+      PrefetchHooks Function()
+    >;
+typedef $$BulkDocumentsTableTableCreateCompanionBuilder =
+    BulkDocumentsTableCompanion Function({
+      required String id,
+      required String billId,
+      required String toName,
+      required String toCity,
+      required String toPhone,
+      required String toPincode,
+      required String toAddress,
+      Value<String?> trackingId,
+      required String status,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$BulkDocumentsTableTableUpdateCompanionBuilder =
+    BulkDocumentsTableCompanion Function({
+      Value<String> id,
+      Value<String> billId,
+      Value<String> toName,
+      Value<String> toCity,
+      Value<String> toPhone,
+      Value<String> toPincode,
+      Value<String> toAddress,
+      Value<String?> trackingId,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$BulkDocumentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $BulkDocumentsTableTable> {
+  $$BulkDocumentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toName => $composableBuilder(
+    column: $table.toName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toCity => $composableBuilder(
+    column: $table.toCity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toPhone => $composableBuilder(
+    column: $table.toPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toPincode => $composableBuilder(
+    column: $table.toPincode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toAddress => $composableBuilder(
+    column: $table.toAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BulkDocumentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $BulkDocumentsTableTable> {
+  $$BulkDocumentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toName => $composableBuilder(
+    column: $table.toName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toCity => $composableBuilder(
+    column: $table.toCity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toPhone => $composableBuilder(
+    column: $table.toPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toPincode => $composableBuilder(
+    column: $table.toPincode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toAddress => $composableBuilder(
+    column: $table.toAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BulkDocumentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BulkDocumentsTableTable> {
+  $$BulkDocumentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get billId =>
+      $composableBuilder(column: $table.billId, builder: (column) => column);
+
+  GeneratedColumn<String> get toName =>
+      $composableBuilder(column: $table.toName, builder: (column) => column);
+
+  GeneratedColumn<String> get toCity =>
+      $composableBuilder(column: $table.toCity, builder: (column) => column);
+
+  GeneratedColumn<String> get toPhone =>
+      $composableBuilder(column: $table.toPhone, builder: (column) => column);
+
+  GeneratedColumn<String> get toPincode =>
+      $composableBuilder(column: $table.toPincode, builder: (column) => column);
+
+  GeneratedColumn<String> get toAddress =>
+      $composableBuilder(column: $table.toAddress, builder: (column) => column);
+
+  GeneratedColumn<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$BulkDocumentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BulkDocumentsTableTable,
+          BulkDocumentRow,
+          $$BulkDocumentsTableTableFilterComposer,
+          $$BulkDocumentsTableTableOrderingComposer,
+          $$BulkDocumentsTableTableAnnotationComposer,
+          $$BulkDocumentsTableTableCreateCompanionBuilder,
+          $$BulkDocumentsTableTableUpdateCompanionBuilder,
+          (
+            BulkDocumentRow,
+            BaseReferences<
+              _$AppDatabase,
+              $BulkDocumentsTableTable,
+              BulkDocumentRow
+            >,
+          ),
+          BulkDocumentRow,
+          PrefetchHooks Function()
+        > {
+  $$BulkDocumentsTableTableTableManager(
+    _$AppDatabase db,
+    $BulkDocumentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BulkDocumentsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BulkDocumentsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BulkDocumentsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> billId = const Value.absent(),
+                Value<String> toName = const Value.absent(),
+                Value<String> toCity = const Value.absent(),
+                Value<String> toPhone = const Value.absent(),
+                Value<String> toPincode = const Value.absent(),
+                Value<String> toAddress = const Value.absent(),
+                Value<String?> trackingId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BulkDocumentsTableCompanion(
+                id: id,
+                billId: billId,
+                toName: toName,
+                toCity: toCity,
+                toPhone: toPhone,
+                toPincode: toPincode,
+                toAddress: toAddress,
+                trackingId: trackingId,
+                status: status,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String billId,
+                required String toName,
+                required String toCity,
+                required String toPhone,
+                required String toPincode,
+                required String toAddress,
+                Value<String?> trackingId = const Value.absent(),
+                required String status,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => BulkDocumentsTableCompanion.insert(
+                id: id,
+                billId: billId,
+                toName: toName,
+                toCity: toCity,
+                toPhone: toPhone,
+                toPincode: toPincode,
+                toAddress: toAddress,
+                trackingId: trackingId,
+                status: status,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BulkDocumentsTableTable, BulkDocumentRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BulkDocumentsTableTable,
+                    BulkDocumentRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BulkDocumentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BulkDocumentsTableTable,
+      BulkDocumentRow,
+      $$BulkDocumentsTableTableFilterComposer,
+      $$BulkDocumentsTableTableOrderingComposer,
+      $$BulkDocumentsTableTableAnnotationComposer,
+      $$BulkDocumentsTableTableCreateCompanionBuilder,
+      $$BulkDocumentsTableTableUpdateCompanionBuilder,
+      (
+        BulkDocumentRow,
+        BaseReferences<
+          _$AppDatabase,
+          $BulkDocumentsTableTable,
+          BulkDocumentRow
+        >,
+      ),
+      BulkDocumentRow,
       PrefetchHooks Function()
     >;
 typedef $$CustomersTableTableCreateCompanionBuilder =
@@ -4728,6 +5995,8 @@ class $AppDatabaseManager {
       $$BillsTableTableTableManager(_db, _db.billsTable);
   $$BillPaymentsTableTableTableManager get billPaymentsTable =>
       $$BillPaymentsTableTableTableManager(_db, _db.billPaymentsTable);
+  $$BulkDocumentsTableTableTableManager get bulkDocumentsTable =>
+      $$BulkDocumentsTableTableTableManager(_db, _db.bulkDocumentsTable);
   $$CustomersTableTableTableManager get customersTable =>
       $$CustomersTableTableTableManager(_db, _db.customersTable);
   $$ExpensesTableTableTableManager get expensesTable =>

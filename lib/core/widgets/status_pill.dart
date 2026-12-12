@@ -18,11 +18,13 @@ class StatusPill extends StatelessWidget {
   StatusPill.payment(PaymentStatus status, {super.key, this.dense = false})
     : label = status.label,
       tone = switch (status) {
+        PaymentStatus.amountPending => PillTone.warning,
         PaymentStatus.unpaid => PillTone.danger,
         PaymentStatus.pending => PillTone.warning,
         PaymentStatus.paid => PillTone.success,
       },
       icon = switch (status) {
+        PaymentStatus.amountPending => Icons.edit_note_rounded,
         PaymentStatus.unpaid => Icons.error_outline_rounded,
         PaymentStatus.pending => Icons.schedule_rounded,
         PaymentStatus.paid => Icons.check_circle_outline_rounded,

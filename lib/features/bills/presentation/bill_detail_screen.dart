@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,7 +51,9 @@ class BillDetailScreen extends ConsumerWidget {
           const SizedBox(width: Space.xxs),
         ],
       ),
-      body: BillDetailView(bill: bill),
+      body: bill.isBulk
+          ? BulkBillDetailView(bill: bill)
+          : BillDetailView(bill: bill),
     );
   }
 
@@ -59,12 +64,10 @@ class BillDetailScreen extends ConsumerWidget {
   ) async {
     Haptics.tap();
     try {
-      final bytes = await BillPdf.buildBill(
-        bill: bill,
-        businessName: ref.read(setupControllerProvider).businessName,
-        payments: ref.read(paymentsForBillProvider(bill.id)),
+      await Printing.sharePdf(
+        bytes: await buildBillPdf(ref, bill),
+        filename: '${bill.billNo}.pdf',
       );
-      await Printing.sharePdf(bytes: bytes, filename: '${bill.billNo}.pdf');
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -72,6 +75,26 @@ class BillDetailScreen extends ConsumerWidget {
       );
     }
   }
+}
+
+/// Builds the right printed document: an A5 bill for small parcels, an A5
+/// bulk receipt for bulk entries.
+Future<Uint8List> buildBillPdf(WidgetRef ref, Bill bill) {
+  final setup = ref.read(setupControllerProvider);
+  return bill.isBulk
+      ? BillPdf.buildBulkReceipt(
+          bill: bill,
+          businessName: setup.businessName,
+          branchLine: setup.pdfBranchLine,
+          documents: ref.read(bulkDocumentsForBillProvider(bill.id)),
+          payments: ref.read(paymentsForBillProvider(bill.id)),
+        )
+      : BillPdf.buildBill(
+          bill: bill,
+          businessName: setup.businessName,
+          branchLine: setup.pdfBranchLine,
+          payments: ref.read(paymentsForBillProvider(bill.id)),
+        );
 }
 
 /// The scrollable body, reused by the tablet master–detail pane.
@@ -83,13 +106,7 @@ class BillDetailView extends ConsumerWidget {
   Future<void> _printBill(BuildContext context, WidgetRef ref) async {
     Haptics.tap();
     try {
-      await Printing.layoutPdf(
-        onLayout: (_) => BillPdf.buildBill(
-          bill: bill,
-          businessName: ref.read(setupControllerProvider).businessName,
-          payments: ref.read(paymentsForBillProvider(bill.id)),
-        ),
-      );
+      await Printing.layoutPdf(onLayout: (_) => buildBillPdf(ref, bill));
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -101,12 +118,10 @@ class BillDetailView extends ConsumerWidget {
   Future<void> _shareBill(BuildContext context, WidgetRef ref) async {
     Haptics.tap();
     try {
-      final bytes = await BillPdf.buildBill(
-        bill: bill,
-        businessName: ref.read(setupControllerProvider).businessName,
-        payments: ref.read(paymentsForBillProvider(bill.id)),
+      await Printing.sharePdf(
+        bytes: await buildBillPdf(ref, bill),
+        filename: '${bill.billNo}.pdf',
       );
-      await Printing.sharePdf(bytes: bytes, filename: '${bill.billNo}.pdf');
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -117,8 +132,7 @@ class BillDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colors = context.palette;
+    final payments = ref.watch(paymentsForBillProvider(bill.id));
 
     return CustomScrollView(
       slivers: [
@@ -133,9 +147,17 @@ class BillDetailView extends ConsumerWidget {
                   children: [
                     _StatusBanner(bill: bill),
                     const SizedBox(height: Space.md),
-                    _MoneyCard(bill: bill),
+                    _MoneyCard(
+                      bill: bill,
+                      onSetAmount: () => showSetAmountSheet(context, ref, bill),
+                    ),
                     const SizedBox(height: Space.md),
                     _RouteCard(bill: bill),
+                    const SizedBox(height: Space.md),
+                    _TrackingIdCard(
+                      bill: bill,
+                      onEdit: () => showTrackingSheet(context, ref, bill),
+                    ),
                     const SizedBox(height: Space.lg),
                     SectionHeader(
                       title: 'Actions',
@@ -230,83 +252,7 @@ class BillDetailView extends ConsumerWidget {
                     ),
                     _TrackingTimeline(bill: bill),
                     const SizedBox(height: Space.xl),
-                    SectionHeader(
-                      title: 'Payments',
-                      subtitle: bill.paidPaise == 0
-                          ? 'Nothing collected yet'
-                          : '${Money.format(bill.paidPaise)} collected',
-                    ),
-                    if (bill.paidPaise == 0)
-                      AppCard(
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.hourglass_empty_rounded,
-                              color: colors.warning,
-                            ),
-                            const SizedBox(width: Space.sm),
-                            Expanded(
-                              child: Text(
-                                'No payments recorded. Collect '
-                                '${Money.format(bill.duePaise)} to settle this bill.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      AppCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.md,
-                          vertical: Space.sm,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: colors.successSurface,
-                                borderRadius: BorderRadius.circular(Radii.sm),
-                              ),
-                              child: Icon(
-                                Icons.check_rounded,
-                                color: colors.success,
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: Space.sm),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Payment received',
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                  Text(
-                                    '${bill.paymentMethod} · '
-                                    '${Dates.date(bill.submittedAt)}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            MoneyText(
-                              bill.paidPaise,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: colors.success,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    _PaymentsCard(bill: bill, payments: payments),
                     const SizedBox(height: Space.xl),
                     _MetaCard(bill: bill),
                   ],
@@ -335,6 +281,13 @@ class _StatusBanner extends StatelessWidget {
       IconData icon,
       String note,
     ) = switch (bill.paymentStatus) {
+      PaymentStatus.amountPending => (
+        colors.warningSurface,
+        colors.warning,
+        Icons.edit_note_rounded,
+        'The actual amount has not been agreed yet. Set it when the '
+            'customer confirms.',
+      ),
       PaymentStatus.unpaid => (
         colors.dangerSurface,
         colors.danger,
@@ -399,15 +352,18 @@ class _StatusBanner extends StatelessWidget {
 }
 
 class _MoneyCard extends StatelessWidget {
-  const _MoneyCard({required this.bill});
+  const _MoneyCard({required this.bill, this.onSetAmount});
 
   final Bill bill;
+  final VoidCallback? onSetAmount;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.palette;
-    final progress = bill.actualPaise == 0
+    final progress = !bill.actualKnown
+        ? 0.0
+        : bill.actualPaise == 0
         ? 1.0
         : (bill.paidPaise / bill.actualPaise).clamp(0.0, 1.0);
 
@@ -428,17 +384,33 @@ class _MoneyCard extends StatelessWidget {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    MoneyText(
-                      bill.actualPaise,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
+                    if (bill.actualKnown)
+                      MoneyText(
+                        bill.actualPaise,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.8,
+                        ),
+                      )
+                    else
+                      Text(
+                        'Amount pending',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: colors.warning,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
-              if (bill.excessPaise > 0)
+              if (!bill.actualKnown)
+                StatusPill(
+                  label: 'Set amount',
+                  tone: PillTone.warning,
+                  dense: true,
+                  icon: Icons.edit_note_rounded,
+                )
+              else if (bill.excessPaise > 0)
                 StatusPill(
                   label: 'Excess ${Money.format(bill.excessPaise)}',
                   tone: PillTone.info,
@@ -471,6 +443,15 @@ class _MoneyCard extends StatelessWidget {
               ),
             ),
           ),
+          if (!bill.actualKnown && onSetAmount != null) ...[
+            const SizedBox(height: Space.sm),
+            OutlinedButton.icon(
+              onPressed: onSetAmount,
+              icon: const Icon(Icons.edit_note_rounded, size: 18),
+              label: const Text('Set actual amount'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+            ),
+          ],
           const SizedBox(height: Space.sm),
           Wrap(
             spacing: Space.lg,
@@ -721,6 +702,575 @@ class _RouteFact extends StatelessWidget {
   }
 }
 
+class _TrackingIdCard extends StatelessWidget {
+  const _TrackingIdCard({required this.bill, required this.onEdit});
+
+  final Bill bill;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final trackingId = bill.trackingId;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Tracking ID', style: theme.textTheme.titleSmall),
+              ),
+              TextButton.icon(
+                onPressed: onEdit,
+                icon: Icon(
+                  trackingId == null ? Icons.add_rounded : Icons.edit_outlined,
+                  size: 16,
+                ),
+                label: Text(trackingId == null ? 'Add' : 'Change'),
+              ),
+            ],
+          ),
+          if (trackingId == null || trackingId.isEmpty)
+            Text(
+              'Add the branch tracking number and CourierDesk will draw a '
+              'scannable Code 128 barcode on screen and on the printed bill.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else ...[
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(Space.sm),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  border: Border.all(color: colors.outlineSoft),
+                ),
+                child: BarcodeWidget(
+                  barcode: Barcode.code128(),
+                  data: trackingId,
+                  height: 62,
+                  drawText: false,
+                  color: Colors.black,
+                  backgroundColor: Colors.white,
+                  errorBuilder: (context, error) => Text(
+                    'This value cannot be drawn as a Code 128 barcode.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.danger,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.xs),
+            Center(
+              child: SelectableText(
+                trackingId,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentsCard extends StatelessWidget {
+  const _PaymentsCard({required this.bill, required this.payments});
+
+  final Bill bill;
+  final List<BillPayment> payments;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Payments',
+          subtitle: payments.isEmpty
+              ? 'Nothing collected yet'
+              : '${Money.format(bill.paidPaise)} collected · '
+                    '${payments.length} payment${payments.length == 1 ? '' : 's'}',
+        ),
+        if (payments.isEmpty)
+          AppCard(
+            child: Row(
+              children: [
+                Icon(Icons.hourglass_empty_rounded, color: colors.warning),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    bill.actualKnown
+                        ? 'No payments recorded. Collect '
+                              '${Money.format(bill.duePaise)} to settle this bill.'
+                        : 'No payments recorded yet. Advances can be collected '
+                              'before the amount is agreed.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xxs,
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < payments.length; index++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.xs,
+                      vertical: Space.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: colors.successSurface,
+                            borderRadius: BorderRadius.circular(Radii.sm),
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            color: colors.success,
+                            size: 17,
+                          ),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                payments[index].method,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              Text(
+                                Dates.dateTime(payments[index].paidAt),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        MoneyText(
+                          payments[index].amountPaise,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colors.success,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (index != payments.length - 1)
+                    Divider(height: 1, color: colors.outlineSoft),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Bulk bill detail: money, document progress, completed documents and the
+/// shared payment ledger. Documents are completed one at a time as they arrive.
+class BulkBillDetailView extends ConsumerWidget {
+  const BulkBillDetailView({super.key, required this.bill});
+
+  final Bill bill;
+
+  Future<void> _print(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    try {
+      await Printing.layoutPdf(onLayout: (_) => buildBillPdf(ref, bill));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open printing.')));
+    }
+  }
+
+  Future<void> _share(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    try {
+      await Printing.sharePdf(
+        bytes: await buildBillPdf(ref, bill),
+        filename: '${bill.billNo}.pdf',
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share the bulk receipt.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final documents = ref.watch(bulkDocumentsForBillProvider(bill.id));
+    final payments = ref.watch(paymentsForBillProvider(bill.id));
+    final done = documents.length;
+    final canComplete = done < bill.quantity;
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, 120),
+          sliver: SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _BulkStatusBanner(bill: bill, completed: done),
+                    const SizedBox(height: Space.md),
+                    _MoneyCard(
+                      bill: bill,
+                      onSetAmount: () => showSetAmountSheet(context, ref, bill),
+                    ),
+                    const SizedBox(height: Space.md),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Documents',
+                                      style: theme.textTheme.titleSmall,
+                                    ),
+                                    Text(
+                                      '$done of ${bill.quantity} completed '
+                                      '· ${bill.quantity - done} open',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '${((done / (bill.quantity == 0 ? 1 : bill.quantity)) * 100).round()}%',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: done >= bill.quantity
+                                      ? colors.success
+                                      : theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: Space.xs),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                            child: LinearProgressIndicator(
+                              value: bill.quantity == 0
+                                  ? 0
+                                  : (done / bill.quantity).clamp(0.0, 1.0),
+                              minHeight: 8,
+                              backgroundColor: colors.sunkenSurface,
+                              valueColor: AlwaysStoppedAnimation(
+                                done >= bill.quantity
+                                    ? colors.success
+                                    : theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                          if (documents.isNotEmpty) ...[
+                            const SizedBox(height: Space.sm),
+                            for (
+                              var index = 0;
+                              index < documents.length;
+                              index++
+                            )
+                              _BulkDocumentRow(
+                                document: documents[index],
+                                onTap: () => showCompleteDocumentSheet(
+                                  context,
+                                  ref,
+                                  bill,
+                                  document: documents[index],
+                                ),
+                              ),
+                          ],
+                          const SizedBox(height: Space.sm),
+                          FilledButton.icon(
+                            onPressed: canComplete
+                                ? () => showCompleteDocumentSheet(
+                                    context,
+                                    ref,
+                                    bill,
+                                  )
+                                : null,
+                            icon: Icon(
+                              canComplete
+                                  ? Icons.playlist_add_rounded
+                                  : Icons.check_circle_outline_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              canComplete
+                                  ? 'Complete a document'
+                                  : 'All documents completed',
+                            ),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: Space.lg),
+                    SectionHeader(
+                      title: 'Actions',
+                      subtitle: 'Money and paperwork',
+                    ),
+                    FilledButton.icon(
+                      onPressed: () => showPaymentSheet(context, ref, bill),
+                      icon: const Icon(Icons.payments_outlined, size: 18),
+                      label: const Text('Record payment'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 50),
+                      ),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _print(context, ref),
+                            icon: const Icon(Icons.print_rounded, size: 18),
+                            label: const Text('Print receipt'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _share(context, ref),
+                            icon: const Icon(Icons.ios_share_rounded, size: 18),
+                            label: const Text('Share PDF'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xl),
+                    _PaymentsCard(bill: bill, payments: payments),
+                    const SizedBox(height: Space.xl),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Details', style: theme.textTheme.titleSmall),
+                          const SizedBox(height: Space.xs),
+                          _MetaRow(label: 'Bill number', value: bill.billNo),
+                          _MetaRow(
+                            label: 'Type',
+                            value: 'Bulk · ${bill.quantity} documents',
+                          ),
+                          _MetaRow(
+                            label: 'Submitted',
+                            value: Dates.dateTime(bill.submittedAt),
+                          ),
+                          _MetaRow(
+                            label: 'Payment method',
+                            value: bill.paymentMethod,
+                          ),
+                          _MetaRow(label: 'Booked by', value: bill.source),
+                          if (bill.remarks.isNotEmpty)
+                            _MetaRow(label: 'Remarks', value: bill.remarks),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BulkStatusBanner extends StatelessWidget {
+  const _BulkStatusBanner({required this.bill, required this.completed});
+
+  final Bill bill;
+  final int completed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final pending = !bill.actualKnown;
+    final background = pending
+        ? colors.warningSurface
+        : bill.paymentStatus == PaymentStatus.paid
+        ? colors.successSurface
+        : bill.paymentStatus == PaymentStatus.pending
+        ? colors.warningSurface
+        : colors.dangerSurface;
+    final foreground = pending
+        ? colors.warning
+        : bill.paymentStatus == PaymentStatus.paid
+        ? colors.success
+        : bill.paymentStatus == PaymentStatus.pending
+        ? colors.warning
+        : colors.danger;
+    final note = pending
+        ? 'The actual amount has not been agreed yet. Advances are welcome; '
+              'dues start once the amount is set.'
+        : bill.duePaise > 0
+        ? '${Money.format(bill.duePaise)} is still due from ${bill.fromName}.'
+        : bill.excessPaise > 0
+        ? 'Excess of ${Money.format(bill.excessPaise)} is on this bulk bill.'
+        : 'This bulk bill is fully settled.';
+
+    return Container(
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: foreground.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            pending
+                ? Icons.edit_note_rounded
+                : bill.paymentStatus == PaymentStatus.paid
+                ? Icons.check_circle_rounded
+                : Icons.schedule_rounded,
+            color: foreground,
+            size: 20,
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bill.paymentStatus.label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  note,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.xs),
+          StatusPill(
+            label: '$completed/${bill.quantity}',
+            tone: completed >= bill.quantity
+                ? PillTone.success
+                : PillTone.brand,
+            dense: true,
+            icon: Icons.inventory_2_outlined,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BulkDocumentRow extends StatelessWidget {
+  const _BulkDocumentRow({required this.document, required this.onTap});
+
+  final BulkDocument document;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Row(
+          children: [
+            const SizedBox(width: Space.xxs),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    document.toName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${document.toCity}'
+                    '${document.trackingId == null ? '' : ' · ${document.trackingId}'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.xs),
+            StatusPill.shipment(document.status, dense: true),
+            const Icon(Icons.chevron_right_rounded, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _TrackingTimeline extends StatelessWidget {
   const _TrackingTimeline({required this.bill});
 
@@ -922,9 +1472,14 @@ Future<void> showPaymentSheet(
   WidgetRef ref,
   Bill bill,
 ) async {
-  final due = bill.duePaise > 0 ? bill.duePaise : bill.actualPaise;
+  final amountPending = !bill.actualKnown;
+  final due = amountPending
+      ? 0
+      : bill.duePaise > 0
+      ? bill.duePaise
+      : bill.actualPaise;
   final controller = TextEditingController(
-    text: (due / 100).toStringAsFixed(due % 100 == 0 ? 0 : 2),
+    text: due <= 0 ? '' : (due / 100).toStringAsFixed(due % 100 == 0 ? 0 : 2),
   );
   var method = 'Wallet';
   final messenger = ScaffoldMessenger.of(context);
@@ -938,7 +1493,7 @@ Future<void> showPaymentSheet(
           final theme = Theme.of(context);
           final parsed = Money.tryParseToPaise(controller.text) ?? 0;
           final newPaid = bill.paidPaise + parsed;
-          final balance = newPaid - bill.actualPaise;
+          final balance = amountPending ? 0 : newPaid - bill.actualPaise;
 
           return Padding(
             padding: EdgeInsets.fromLTRB(
@@ -1008,7 +1563,9 @@ Future<void> showPaymentSheet(
                     children: [
                       Expanded(
                         child: Text(
-                          balance < 0
+                          amountPending
+                              ? 'Advance recorded — amount still pending'
+                              : balance < 0
                               ? 'Still due after this payment'
                               : balance == 0
                               ? 'This settles the bill'
@@ -1018,15 +1575,16 @@ Future<void> showPaymentSheet(
                           ),
                         ),
                       ),
-                      MoneyText(
-                        balance.abs(),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: balance < 0
-                              ? context.palette.danger
-                              : context.palette.success,
+                      if (!amountPending)
+                        MoneyText(
+                          balance.abs(),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: balance < 0
+                                ? context.palette.danger
+                                : context.palette.success,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -1157,6 +1715,399 @@ Future<void> showTrackingSheet(
     },
   );
   awbController.dispose();
+}
+
+Future<void> showSetAmountSheet(
+  BuildContext context,
+  WidgetRef ref,
+  Bill bill,
+) async {
+  final controller = TextEditingController(
+    text: bill.actualPaise <= 0
+        ? ''
+        : (bill.actualPaise / 100).toStringAsFixed(
+            bill.actualPaise % 100 == 0 ? 0 : 2,
+          ),
+  );
+  final messenger = ScaffoldMessenger.of(context);
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      return StatefulBuilder(
+        builder: (context, setState) {
+          final theme = Theme.of(context);
+          final colors = context.palette;
+          final parsed = Money.tryParseToPaise(controller.text) ?? 0;
+          final balance = parsed <= 0 ? 0 : bill.paidPaise - parsed;
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              Space.md,
+              Space.xs,
+              Space.md,
+              MediaQuery.viewInsetsOf(context).bottom + Space.md,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Set actual amount', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Text(
+                  '${bill.fromName} · ${bill.billNo}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
+                Text(
+                  'This bill was saved before the amount was agreed. Enter it '
+                  'now so dues and commission start counting.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Space.md),
+                TextField(
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Actual amount',
+                    prefixText: '₹ ',
+                  ),
+                ),
+                const SizedBox(height: Space.md),
+                if (parsed > 0)
+                  Container(
+                    padding: const EdgeInsets.all(Space.sm + 2),
+                    decoration: BoxDecoration(
+                      color: colors.sunkenSurface,
+                      borderRadius: BorderRadius.circular(Radii.md),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            balance < 0
+                                ? 'Collect ${Money.format(-balance)} more to '
+                                      'settle'
+                                : balance == 0
+                                ? 'Already settled by the amount collected'
+                                : 'Collected so far exceeds this amount',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        MoneyText(
+                          parsed,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: Space.md),
+                FilledButton(
+                  onPressed: parsed <= 0
+                      ? null
+                      : () {
+                          ref
+                              .read(billsProvider.notifier)
+                              .setAmount(bill.id, parsed);
+                          Haptics.success();
+                          Navigator.of(context).pop();
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Amount set to ${Money.format(parsed)} for '
+                                '${bill.billNo}.',
+                              ),
+                            ),
+                          );
+                        },
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+                  child: const Text('Save amount'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+  controller.dispose();
+}
+
+Future<void> showCompleteDocumentSheet(
+  BuildContext context,
+  WidgetRef ref,
+  Bill bill, {
+  BulkDocument? document,
+}) async {
+  final editing = document != null;
+  final nameController = TextEditingController(text: document?.toName ?? '');
+  final cityController = TextEditingController(text: document?.toCity ?? '');
+  final phoneController = TextEditingController(text: document?.toPhone ?? '');
+  final pincodeController = TextEditingController(
+    text: document?.toPincode ?? '',
+  );
+  final addressController = TextEditingController(
+    text: document?.toAddress ?? '',
+  );
+  final trackingController = TextEditingController(
+    text: document?.trackingId ?? '',
+  );
+  var status = document?.status ?? ShipmentStatus.booked;
+  final messenger = ScaffoldMessenger.of(context);
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      return StatefulBuilder(
+        builder: (context, setState) {
+          final theme = Theme.of(context);
+          final remaining =
+              bill.quantity -
+              ref.read(bulkDocumentsForBillProvider(bill.id)).length;
+          final canAdd = editing || remaining > 0;
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              Space.md,
+              Space.xs,
+              Space.md,
+              MediaQuery.viewInsetsOf(context).bottom + Space.md,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    editing ? 'Edit document' : 'Complete a document',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    editing
+                        ? '${document.toName} · ${bill.billNo}'
+                        : '${bill.billNo} · $remaining of ${bill.quantity} '
+                              'open',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: Space.md),
+                  TextField(
+                    controller: nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Consignee name',
+                      hintText: 'Who is this parcel for?',
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: TextField(
+                          controller: cityController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Destination city',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: pincodeController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Pincode',
+                            hintText: 'Optional',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Space.sm),
+                  TextField(
+                    controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone',
+                      hintText: 'Optional',
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  TextField(
+                    controller: addressController,
+                    textCapitalization: TextCapitalization.sentences,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Address',
+                      hintText: 'Optional',
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  TextField(
+                    controller: trackingController,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Tracking ID',
+                      hintText: 'Barcode number for this document',
+                    ),
+                  ),
+                  const SizedBox(height: Space.md),
+                  Text('Status', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: Space.xs),
+                  Wrap(
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      for (final option in ShipmentStatus.values)
+                        ChoiceChip(
+                          label: Text(option.label),
+                          selected: status == option,
+                          onSelected: (_) {
+                            Haptics.tap();
+                            setState(() => status = option);
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: Space.md),
+                  FilledButton(
+                    onPressed: !canAdd
+                        ? null
+                        : () {
+                            final name = nameController.text.trim();
+                            final city = cityController.text.trim();
+                            if (name.isEmpty || city.isEmpty) {
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Consignee name and destination city are '
+                                    'required.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            final now = DateTime.now();
+                            final tracking = trackingController.text.trim();
+                            final saved = editing
+                                ? document.copyWith(
+                                    toName: name,
+                                    toCity: city,
+                                    toPhone: phoneController.text.trim(),
+                                    toPincode: pincodeController.text.trim(),
+                                    toAddress: addressController.text.trim(),
+                                    trackingId: tracking.isEmpty
+                                        ? document.trackingId
+                                        : tracking,
+                                    status: status,
+                                    updatedAt: now,
+                                  )
+                                : BulkDocument(
+                                    id: 'd-${now.microsecondsSinceEpoch}',
+                                    billId: bill.id,
+                                    toName: name,
+                                    toCity: city,
+                                    toPhone: phoneController.text.trim(),
+                                    toPincode: pincodeController.text.trim(),
+                                    toAddress: addressController.text.trim(),
+                                    trackingId: tracking.isEmpty
+                                        ? null
+                                        : tracking,
+                                    status: status,
+                                    createdAt: now,
+                                    updatedAt: now,
+                                  );
+                            final controller = ref.read(
+                              bulkDocumentsProvider.notifier,
+                            );
+                            if (editing) {
+                              controller.update(saved);
+                            } else {
+                              controller.add(saved);
+                            }
+                            Haptics.success();
+                            Navigator.of(context).pop();
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  editing
+                                      ? 'Document updated.'
+                                      : 'Document added — $name to $city.',
+                                ),
+                              ),
+                            );
+                          },
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                    ),
+                    child: Text(
+                      !canAdd
+                          ? 'All documents already completed'
+                          : editing
+                          ? 'Save document'
+                          : 'Add document',
+                    ),
+                  ),
+                  if (editing) ...[
+                    const SizedBox(height: Space.xs),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        ref
+                            .read(bulkDocumentsProvider.notifier)
+                            .remove(document.id);
+                        Haptics.warning();
+                        Navigator.of(context).pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('${document.toName} removed.'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: const Text('Remove document'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+  nameController.dispose();
+  cityController.dispose();
+  phoneController.dispose();
+  pincodeController.dispose();
+  addressController.dispose();
+  trackingController.dispose();
 }
 
 /// Small helper so list rows can open detail on phone and select on tablet.

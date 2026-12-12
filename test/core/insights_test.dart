@@ -10,7 +10,11 @@ Bill billAt({
   int paid = 0,
   String source = 'Branch',
   String method = 'Wallet',
+  String account = 'CASH',
   int? commissionRateBp,
+  BillKind kind = BillKind.small,
+  int quantity = 1,
+  bool actualKnown = true,
 }) {
   return Bill(
     id: id,
@@ -19,18 +23,21 @@ Bill billAt({
     fromName: 'Customer $id',
     fromCity: 'NAMAKKAL',
     fromPhone: '9842011223',
-    toName: 'Receiver',
-    toCity: 'Chennai',
-    toPhone: '9842099887',
+    toName: kind == BillKind.bulk ? '' : 'Receiver',
+    toCity: kind == BillKind.bulk ? '' : 'Chennai',
+    toPhone: kind == BillKind.bulk ? '' : '9842099887',
     actualPaise: actual,
     paidPaise: paid,
     bookingDate: bookingDate,
     submittedAt: bookingDate,
     source: source,
-    account: 'CASH',
+    account: account,
     paymentMethod: method,
     trackingStatus: ShipmentStatus.booked,
     commissionRateBp: commissionRateBp,
+    kind: kind,
+    quantity: quantity,
+    actualKnown: actualKnown,
   );
 }
 
@@ -134,6 +141,41 @@ void main() {
       expect(metrics.billCount, 0);
       expect(metrics.collectionRate, 0);
     });
+
+    test('bulk documents count as bookings; pending amounts wait', () {
+      final metrics = Insights.compute(
+        bills: [
+          billAt(
+            id: '1',
+            bookingDate: DateTime(2026, 12, 2),
+            actual: 30000,
+            paid: 5000,
+            kind: BillKind.bulk,
+            quantity: 20,
+          ),
+          billAt(
+            id: '2',
+            bookingDate: DateTime(2026, 12, 3),
+            actual: 0,
+            paid: 4000,
+            account: 'CREDIT',
+            actualKnown: false,
+          ),
+        ],
+        expenses: const [],
+        from: from,
+        to: to,
+        commissionRateBp: 2500,
+      );
+
+      expect(metrics.billCount, 2);
+      expect(metrics.bookingCount, 21, reason: '20 documents + 1 small');
+      // Pending bill's amount is excluded from gross but its advance counts.
+      expect(metrics.grossPaise, 30000);
+      expect(metrics.collectedPaise, 9000);
+      expect(metrics.outstandingPaise, 25000);
+      expect(metrics.commissionPaise, 7500);
+    });
   });
 
   group('Trends and breakdowns', () {
@@ -183,6 +225,81 @@ void main() {
       expect(buckets[0].amountPaise, 10000);
       expect(buckets[3].count, 1);
       expect(buckets.fold<int>(0, (sum, b) => sum + b.amountPaise), 20000);
+    });
+
+    test('source and account slices measure bookings and known money', () {
+      final bills = [
+        billAt(id: '1', bookingDate: from, actual: 10000, source: 'Route'),
+        billAt(
+          id: '2',
+          bookingDate: from,
+          actual: 40000,
+          source: 'Branch',
+          kind: BillKind.bulk,
+          quantity: 5,
+        ),
+        billAt(
+          id: '3',
+          bookingDate: from,
+          actual: 0,
+          source: 'Branch',
+          account: 'CREDIT',
+          actualKnown: false,
+        ),
+      ];
+      final sources = Insights.sourceSlices(bills);
+      final branch = sources.firstWhere((s) => s.label == 'Branch');
+      expect(sources.first.label, 'Branch', reason: 'sorted by known value');
+      expect(branch.count, 6, reason: '5 bulk documents + 1 pending small');
+      expect(branch.amountPaise, 40000, reason: 'pending amount excluded');
+      final route = sources.firstWhere((s) => s.label == 'Route');
+      expect(route.count, 1);
+      expect(route.amountPaise, 10000);
+
+      final accounts = Insights.accountSlices(bills);
+      expect(accounts.map((s) => s.label).toList(), ['Cash', 'Credit']);
+      expect(accounts.first.count, 6);
+      expect(accounts.last.count, 1);
+    });
+
+    test('payment method slices follow the ledger and payment dates', () {
+      final payments = [
+        BillPayment(
+          id: 'p1',
+          billId: 'b1',
+          amountPaise: 20000,
+          method: 'UPI',
+          paidAt: DateTime(2026, 12, 3),
+        ),
+        BillPayment(
+          id: 'p2',
+          billId: 'b2',
+          amountPaise: 5000,
+          method: 'UPI',
+          paidAt: DateTime(2026, 12, 4),
+        ),
+        BillPayment(
+          id: 'p3',
+          billId: 'b3',
+          amountPaise: 9000,
+          method: 'Cash',
+          paidAt: DateTime(2026, 12, 5),
+        ),
+        BillPayment(
+          id: 'p4',
+          billId: 'b4',
+          amountPaise: 7700,
+          method: 'Cash',
+          paidAt: DateTime(2026, 11, 20), // outside the period
+        ),
+      ];
+      final slices = Insights.paymentMethodSlices(payments, from: from, to: to);
+      expect(slices.first.label, 'UPI');
+      expect(slices.first.count, 2);
+      expect(slices.first.amountPaise, 25000);
+      final cash = slices.firstWhere((s) => s.label == 'Cash');
+      expect(cash.count, 1, reason: 'November payment is out of range');
+      expect(cash.amountPaise, 9000);
     });
 
     test('top customers ranks by outstanding balance', () {

@@ -4,6 +4,16 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+### Fixed (v1.1 hardening pass, 2026-12-13)
+
+- Home screen now counts bulk documents as bookings everywhere "booked" is shown (Today hero, monthly tiles, Money month header, Reports captions) — a bulk bill of 87 documents reads "87 bookings", not "1".
+- CREDIT small bills can now actually be saved as Amount pending (controller previously forced every small bill to known-amount).
+- Bulk documents now load at startup (they previously vanished on restart), are included in backup v3 export/restore, and are cleared by typed RESET.
+- Bills screen: Small/Bulk tabs share state with the shell FAB; Bulk filters (All / In progress / Completed / Amount pending) now filter; search matches Tracking IDs and completed bulk-document details; bulk tiles show completion progress; wide pane opens the bulk detail.
+- Bills screen gained a proper summary statistics strip (Bills / Bookings / Gross / Collected / Due per tab) replacing the earlier plain-text attempt.
+- Reports: real CSV and PDF exports (period bills, breakdowns, booking counts); donut breakdowns for Booked by, Account type and Payment methods (from the payments ledger); top destinations exclude bulk/pending rows.
+- Business profile: address, phone and GSTIN are editable and printed on bills/PDFs; removed the stale Phase-1 placeholder. Money screen copy and weekly settlement no longer include amount-pending bills.
+
 ## [1.0.0] - 2026-12-11
 
 First signed release for the PC-4 branch phone (sideload).

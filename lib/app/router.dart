@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/demo/models.dart';
 import '../core/settings/setup_controller.dart';
 import '../features/bills/presentation/bill_composer_screen.dart';
 import '../features/bills/presentation/bill_detail_screen.dart';
@@ -97,7 +98,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/bills/new',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const BillComposerScreen(),
+        builder: (context, state) => BillComposerScreen(
+          kind: state.uri.queryParameters['kind'] == 'bulk'
+              ? BillKind.bulk
+              : BillKind.small,
+        ),
       ),
       GoRoute(
         path: '/bills/:billId',

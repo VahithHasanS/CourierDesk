@@ -97,9 +97,16 @@ class BillsController extends Notifier<List<Bill>> {
     int? weightGrams,
     String remarks = '',
     DateTime? bookingDate,
+    BillKind kind = BillKind.small,
+    int quantity = 1,
+    String? trackingId,
+    bool actualKnown = true,
   }) {
     final now = DateTime.now();
     final date = bookingDate ?? now;
+    // Only CREDIT bills may be saved before the amount is agreed
+    // (requirement: small and bulk alike). CASH always needs a figure.
+    final known = account == 'CREDIT' ? actualKnown : true;
     final bill = Bill(
       id: 'b-${now.microsecondsSinceEpoch}',
       billNo: _nextBillNo(date),
@@ -110,7 +117,7 @@ class BillsController extends Notifier<List<Bill>> {
       toName: toName.trim(),
       toCity: toCity.trim(),
       toPhone: toPhone.trim(),
-      actualPaise: actualPaise,
+      actualPaise: known ? actualPaise : 0,
       paidPaise: paidPaise,
       bookingDate: date,
       submittedAt: now,
@@ -121,6 +128,14 @@ class BillsController extends Notifier<List<Bill>> {
       awb: awb,
       weightGrams: weightGrams,
       remarks: remarks.trim(),
+      kind: kind,
+      quantity: kind == BillKind.bulk ? (quantity < 1 ? 1 : quantity) : 1,
+      trackingId: kind == BillKind.small
+          ? (trackingId == null || trackingId.trim().isEmpty
+                ? null
+                : trackingId.trim())
+          : null,
+      actualKnown: known,
       // Snapshot the rate in force now (ADR-014); Settings edits later
       // must never rewrite this bill's settlement figures.
       commissionRateBp:
@@ -130,6 +145,36 @@ class BillsController extends Notifier<List<Bill>> {
     _save((db) => db.upsertBill(bill));
     _ensureOpeningPayment(bill);
     return bill;
+  }
+
+  /// Enters the actual amount for a bill saved while pending (CREDIT bills).
+  /// Snapshots the current commission rate if the bill never had one.
+  void setAmount(String billId, int actualPaise) {
+    if (actualPaise <= 0) return;
+    final rate = ref.read(setupControllerProvider).commissionRateBp ?? 2500;
+    state = [
+      for (final bill in state)
+        if (bill.id == billId)
+          bill.copyWith(
+            actualPaise: actualPaise,
+            actualKnown: true,
+            commissionRateBp: bill.commissionRateBp ?? rate,
+          )
+        else
+          bill,
+    ];
+    final updated = state.firstWhereOrNull((bill) => bill.id == billId);
+    if (updated != null) _save((db) => db.upsertBill(updated));
+  }
+
+  void updateQuantity(String billId, int quantity) {
+    if (quantity < 1) return;
+    state = [
+      for (final bill in state)
+        if (bill.id == billId) bill.copyWith(quantity: quantity) else bill,
+    ];
+    final updated = state.firstWhereOrNull((bill) => bill.id == billId);
+    if (updated != null) _save((db) => db.upsertBill(updated));
   }
 
   void recordPayment(String billId, int amountPaise, String method) {
@@ -161,11 +206,22 @@ class BillsController extends Notifier<List<Bill>> {
     if (updated != null) _save((db) => db.upsertBill(updated));
   }
 
-  void updateTracking(String billId, ShipmentStatus status, {String? awb}) {
+  void updateTracking(
+    String billId,
+    ShipmentStatus status, {
+    String? awb,
+    String? trackingId,
+    bool clearTrackingId = false,
+  }) {
     state = [
       for (final bill in state)
         if (bill.id == billId)
-          bill.copyWith(trackingStatus: status, awb: awb ?? bill.awb)
+          bill.copyWith(
+            trackingStatus: status,
+            awb: awb ?? bill.awb,
+            trackingId: trackingId,
+            clearTrackingId: clearTrackingId,
+          )
         else
           bill,
     ];
@@ -223,20 +279,31 @@ class CustomersController extends Notifier<List<Customer>> {
     required String name,
     required String phone,
     required String city,
+    String account = 'CASH',
+    String notes = '',
   }) {
     final customer = Customer(
       id: 'c-${DateTime.now().microsecondsSinceEpoch}',
       name: name.trim(),
       phone: phone.trim(),
       city: city.trim().isEmpty ? 'Namakkal' : city.trim(),
-      account: 'CASH',
+      account: account == 'CREDIT' ? 'CREDIT' : 'CASH',
       outstandingPaise: 0,
       billCount: 0,
       lastBooking: DateTime.now(),
+      notes: notes.trim(),
     );
     state = [customer, ...state];
     _save((db) => db.upsertCustomer(customer));
     return customer;
+  }
+
+  void update(Customer customer) {
+    state = [
+      for (final item in state)
+        if (item.id == customer.id) customer else item,
+    ];
+    _save((db) => db.upsertCustomer(customer));
   }
 
   void applyBooking({
@@ -396,8 +463,67 @@ class PaymentsController extends Notifier<List<BillPayment>> {
   }
 }
 
+/// Completed documents inside bulk bills (schema v3). Only documents the
+/// user has filled in are stored; progress is rows / bill.quantity.
+class BulkDocumentsController extends Notifier<List<BulkDocument>> {
+  @override
+  List<BulkDocument> build() => ref.watch(initialBulkDocumentsProvider);
+
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence, same policy as the other controllers.
+      }
+    }());
+  }
+
+  void add(BulkDocument document) {
+    state = [...state, document];
+    _save((db) => db.upsertBulkDocument(document));
+  }
+
+  void update(BulkDocument document) {
+    state = [
+      for (final item in state)
+        if (item.id == document.id) document else item,
+    ];
+    _save((db) => db.upsertBulkDocument(document));
+  }
+
+  void remove(String id) {
+    state = state.where((document) => document.id != id).toList();
+    _save((db) => db.deleteBulkDocument(id));
+  }
+
+  void removeForBill(String billId) {
+    state = state.where((document) => document.billId != billId).toList();
+    _save((db) async {
+      await (db.delete(
+        db.bulkDocumentsTable,
+      )..where((t) => t.billId.equals(billId))).go();
+    });
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllBulkDocuments());
+  }
+
+  void replaceAll(List<BulkDocument> documents) {
+    state = documents;
+    _save((db) => db.replaceAllBulkDocuments(documents));
+  }
+}
+
 final initialBillsProvider = Provider<List<Bill>>((_) => const []);
 final initialPaymentsProvider = Provider<List<BillPayment>>((_) => const []);
+final initialBulkDocumentsProvider = Provider<List<BulkDocument>>(
+  (_) => const [],
+);
 final initialCustomersProvider = Provider<List<Customer>>((_) => const []);
 final initialExpensesProvider = Provider<List<Expense>>((_) => const []);
 final initialComplaintsProvider = Provider<List<Complaint>>((_) => const []);
@@ -410,6 +536,32 @@ final paymentsProvider =
     NotifierProvider<PaymentsController, List<BillPayment>>(
       PaymentsController.new,
     );
+
+final bulkDocumentsProvider =
+    NotifierProvider<BulkDocumentsController, List<BulkDocument>>(
+      BulkDocumentsController.new,
+    );
+
+/// Completed documents for one bulk bill, newest first.
+final bulkDocumentsForBillProvider =
+    Provider.family<List<BulkDocument>, String>((ref, billId) {
+      final rows =
+          ref
+              .watch(bulkDocumentsProvider)
+              .where((document) => document.billId == billId)
+              .toList()
+            ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return rows;
+    });
+
+/// Every document with a given tracking status (customer analytics).
+final documentsByStatusProvider =
+    Provider.family<List<BulkDocument>, ShipmentStatus>((ref, status) {
+      return ref
+          .watch(bulkDocumentsProvider)
+          .where((document) => document.status == status)
+          .toList();
+    });
 
 /// Ledger rows for one bill, oldest first (bill detail payment history).
 final paymentsForBillProvider = Provider.family<List<BillPayment>, String>((
@@ -542,3 +694,16 @@ final selectedCustomerIdProvider =
     NotifierProvider<SelectedCustomerController, String?>(
       SelectedCustomerController.new,
     );
+
+/// Which Bills tab is showing. Shared with the shell so its New bill action
+/// creates the kind the user is currently looking at (ADR-017).
+class BillKindTabController extends Notifier<BillKind> {
+  @override
+  BillKind build() => BillKind.small;
+
+  void select(BillKind kind) => state = kind;
+}
+
+final billKindTabProvider = NotifierProvider<BillKindTabController, BillKind>(
+  BillKindTabController.new,
+);

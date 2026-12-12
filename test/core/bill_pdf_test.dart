@@ -72,5 +72,70 @@ void main() {
       expect(BillPdf.rupees(185050), 'Rs. 1,850.50');
       expect(BillPdf.rupees(0), 'Rs. 0');
     });
+
+    test('a small bill with a Tracking ID still renders', () async {
+      final bytes = await BillPdf.buildBill(
+        bill: _bill().copyWith(trackingId: 'NKL637001'),
+        businessName: 'PC-4 Courier Desk',
+      );
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      expect(bytes.length, greaterThan(2000));
+    });
+
+    test(
+      'a bulk receipt with documents and a pending amount renders',
+      () async {
+        final bulk = Bill(
+          id: 'b-bulk',
+          billNo: 'CD-2612-0042',
+          customerId: 'c9',
+          fromName: 'Bulk Sender',
+          fromCity: 'Namakkal',
+          fromPhone: '9842011223',
+          toName: '',
+          toCity: '',
+          toPhone: '',
+          actualPaise: 0,
+          paidPaise: 5000,
+          bookingDate: DateTime(2026, 12, 4),
+          submittedAt: DateTime(2026, 12, 4, 9),
+          source: 'Branch',
+          account: 'CREDIT',
+          paymentMethod: 'UPI',
+          trackingStatus: ShipmentStatus.booked,
+          kind: BillKind.bulk,
+          quantity: 3,
+          actualKnown: false,
+          commissionRateBp: 2500,
+        );
+        final bytes = await BillPdf.buildBulkReceipt(
+          bill: bulk,
+          businessName: 'PC-4 Courier Desk',
+          documents: [
+            BulkDocument(
+              id: 'd1',
+              billId: 'b-bulk',
+              toName: 'Consignee One',
+              toCity: 'Salem',
+              trackingId: 'NKL637042',
+              status: ShipmentStatus.delivered,
+              createdAt: DateTime(2026, 12, 2),
+              updatedAt: DateTime(2026, 12, 4),
+            ),
+          ],
+          payments: [
+            BillPayment(
+              id: 'p1',
+              billId: 'b-bulk',
+              amountPaise: 5000,
+              method: 'UPI',
+              paidAt: DateTime(2026, 12, 4, 9),
+            ),
+          ],
+        );
+        expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+        expect(bytes.length, greaterThan(2000));
+      },
+    );
   });
 }

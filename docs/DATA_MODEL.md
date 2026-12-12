@@ -12,6 +12,7 @@ Last updated: 2026-12-11 14:06 IST
 - Booleans are integers in SQLite; Drift maps them.
 - Rates stored in basis points (1% = 100 bp) and snapshotted on bills.
 - Migrations are versioned and tested. Never edit a released migration.
+- Schema version is now 3. See `test/core/migration_test.dart` for v2→v3 migration and `test/core/backup_codec_test.dart` for v3 round-trip.
 
 ## Entity relationship
 
@@ -33,63 +34,35 @@ erDiagram
   COMPLAINTS ||--o{ COMPLAINT_FOLLOWUPS : has
 ```
 
-## Implemented in Drift (schema v2)
+## Implemented in Drift (schema v3)
 
 `lib/core/database/app_database.dart` (generated `app_database.g.dart`) is live and wired into the Riverpod controllers: startup loads all rows into the `initial*Provider`s, and every mutation (register/payment/tracking/customer/expense/complaint writes, clear-all, replace-all) persists back. Money stays integer paise; enums store their Dart names; primary keys are the existing text IDs.
 
 | Drift table | Backs | Notes |
 |---|---|---|
-| `bills_table` | bills list/detail, tracking | `commission_rate_bp` snapshot column (v2); `paid_paise` is a derived cache of the ledger sum, recomputed on every payment write |
+| `bills_table` | bills list/detail, tracking | `commission_rate_bp` snapshot column (v2); `actualKnown` and `kind` and `quantity` columns (v3); `paid_paise` is a derived cache of the ledger sum, recomputed on every payment write |
 | `bill_payments_table` | payment history per bill (v2) | Auditable rows (amount/method/paid_at/note). Register writes an opening row when paid>0; recordPayment appends rows; migration backfilled one opening row per previously-paid bill; bill status derives from sums |
+| `bulk_documents_table` | per-document status and consignee for bulk bills | New in v3: id, bill_id, to_name, to_city, to_phone, to_pincode, to_address, tracking_id?, status (ShipmentStatus, default booked), created_at, updated_at. Each row = one document within a bulk bill. |
 | `expenses_table` | expenses | category stored by enum name |
 | `complaints_table` | complaints | priority/status by enum name, nullable follow-up |
 
-Not yet implemented (planned entities below): `branches`, `shipment_events`, remittances and commission-rule tables. Schema bumps go through `MigrationStrategy.onUpgrade` with `schemaVersion` incremented; never edit a released migration. v1→v2 migration is covered by `test/core/migration_test.dart`.
-
-## Tables
-
-### branches
-
 | Column | Type | Notes |
 |---|---|---|
 | id | text PK | UUID |
-| name | text | e.g. PC-4 |
-| address | text? | |
-| phone | text? | |
-| gstin | text? | future |
-| logo_path | text? | copied into app storage |
-| created_at / updated_at | int | |
+| bill_id | text FK | cascade restrict — all documents for a bulk bill |
+| to_name | text | consignee name per document |
+| to_city | text | consignee city per document |
+| to_phone | text? | consignee phone per document |
+| to_pincode | text? | 6 digits when present |
+| to_address | text? | consignee address per document |
+| tracking_id | text? | per-document tracking ID (nullable) |
+| status | text | Booked/Picked up/In transit/Out for delivery/Delivered/RTO/Cancelled, default Booked |
+| occurred_at | int | when status changed |
+| created_at / updated_at | int | timestamps |
 
-### app_settings
+Index: bill_id, status, occurred_at.
 
-Key/value store for theme, onboarding, business profile, defaults, notification preferences.
-
-| Column | Type | Notes |
-|---|---|---|
-| key | text PK | typed access in code |
-| value | text | JSON or primitive |
-| updated_at | int | |
-
-### customers
-
-| Column | Type | Notes |
-|---|---|---|
-| id | text PK | UUID |
-| branch_id | text FK | default branch |
-| name | text | required, normalised for search |
-| phone | text? | normalised, indexed |
-| address | text? | |
-| city | text? | default NAMAKKAL on bill, not forced here |
-| pincode | text? | 6 digits when present |
-| booking_account | text | CASH / CREDIT, default CASH |
-| notes | text? | |
-| tags | text? | JSON array |
-| is_archived | int | soft archive |
-| created_at / updated_at / deleted_at | int | |
-
-Indexes: phone, lower(name), city, is_archived.
-
-### bills
+### bills (updated in v3)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -123,11 +96,17 @@ Indexes: phone, lower(name), city, is_archived.
 | commission_paise | int | snapshot |
 | courier_payable_paise | int | actual − commission |
 | status | text | active / deleted (payment status is derived) |
-| created_at / updated_at / deleted_at | int | |
+| kind | text | small (default) or bulk |
+| quantity | int | 1 for small; ≥1 for bulk |
+| actualKnown | int | 1 = known, 0 = pending; defaults to 1 |
+| trackingId | text? | nullable; AWB stays the courier number |
+| commissionRateBp | int | snapshot at creation; 0 if unset |
+| commissionPaise | int | snapshot |
+| courierPayablePaise | int | actual − commission at creation |
 
 Derived, not stored: paid total, balance/excess, payment status. Compute in queries or a view.
 
-Indexes: bill_no unique, booking_date, from_customer_id, to_city, awb, status, courier_partner_id.
+Index: bill_no unique, booking_date, from_customer_id, to_city, awb, status, courier_partner_id.
 
 ### bill_payments
 
@@ -143,6 +122,25 @@ Indexes: bill_no unique, booking_date, from_customer_id, to_city, awb, status, c
 | created_at / updated_at / deleted_at | int | adjustments use new rows |
 
 Index: bill_id, paid_at. The first payment may be created with the bill in the same transaction.
+
+### bulk_documents (new in v3)
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK | UUID |
+| bill_id | text FK | cascade restrict — all documents for a bulk bill |
+| to_name | text | consignee name per document |
+| to_city | text | consignee city per document |
+| to_phone | text? | consignee phone per document |
+| to_pincode | text? | 6 digits when present |
+| to_address | text? | consignee address per document |
+| tracking_id | text? | per-document tracking ID (nullable) |
+| status | text | Booked/Picked up/In transit/Out for delivery/Delivered/RTO/Cancelled, default Booked |
+| occurred_at | int | when status changed |
+| created_at / updated_at | int | timestamps |
+| deleted_at | int | soft delete |
+
+Index: bill_id, status, occurred_at.
 
 ### booking_sources
 

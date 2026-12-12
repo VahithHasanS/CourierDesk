@@ -17,7 +17,9 @@ import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 
 class BillComposerScreen extends ConsumerStatefulWidget {
-  const BillComposerScreen({super.key});
+  const BillComposerScreen({super.key, this.kind = BillKind.small});
+
+  final BillKind kind;
 
   @override
   ConsumerState<BillComposerScreen> createState() => _BillComposerScreenState();
@@ -38,6 +40,8 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
   final _actual = TextEditingController();
   final _paid = TextEditingController();
   final _weight = TextEditingController();
+  final _quantity = TextEditingController();
+  final _trackingId = TextEditingController();
   final _remarks = TextEditingController();
   final _toNameFocus = FocusNode();
 
@@ -55,6 +59,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     super.initState();
     _actual.addListener(_recalculate);
     _paid.addListener(_recalculate);
+    _quantity.addListener(_recalculate);
   }
 
   @override
@@ -73,6 +78,8 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
       _actual,
       _paid,
       _weight,
+      _quantity,
+      _trackingId,
       _remarks,
     ]) {
       controller.dispose();
@@ -87,7 +94,16 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
 
   int get _paidPaise => Money.tryParseToPaise(_paid.text) ?? 0;
 
+  bool get _isBulk => widget.kind == BillKind.bulk;
+
+  /// CREDIT customers may book before the amount is agreed (ADR-018); CASH
+  /// customers always need the amount up front.
+  bool get _canBePending => _account == 'CREDIT';
+
+  bool get _amountPending => _canBePending && _actual.text.trim().isEmpty;
+
   PaymentStatus get _previewStatus {
+    if (_amountPending) return PaymentStatus.amountPending;
     if (_actualPaise <= 0) return PaymentStatus.unpaid;
     if (_paidPaise <= 0) return PaymentStatus.unpaid;
     if (_paidPaise < _actualPaise) return PaymentStatus.pending;
@@ -141,16 +157,21 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
       }
     }
 
-    final duplicate = ref
-        .read(billsProvider)
-        .where(
-          (bill) =>
-              bill.toName.toLowerCase() == _toName.text.trim().toLowerCase() &&
-              bill.toCity.toLowerCase() == _toCity.text.trim().toLowerCase() &&
-              bill.actualPaise == actual &&
-              DateTime.now().difference(bill.bookingDate).inHours < 24,
-        )
-        .firstOrNull;
+    final duplicate = _isBulk
+        ? null
+        : ref
+              .read(billsProvider)
+              .where(
+                (bill) =>
+                    bill.isSmall &&
+                    bill.toName.toLowerCase() ==
+                        _toName.text.trim().toLowerCase() &&
+                    bill.toCity.toLowerCase() ==
+                        _toCity.text.trim().toLowerCase() &&
+                    bill.actualPaise == actual &&
+                    DateTime.now().difference(bill.bookingDate).inHours < 24,
+              )
+              .firstOrNull;
 
     if (duplicate != null) {
       final proceed = await _confirmDuplicate(duplicate);
@@ -159,15 +180,16 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
 
     setState(() => _saving = true);
     final weightKg = double.tryParse(_weight.text.trim());
+    final quantity = int.tryParse(_quantity.text.trim()) ?? 1;
     final bill = ref
         .read(billsProvider.notifier)
         .register(
           fromName: _fromName.text,
           fromCity: fromCity.isEmpty ? 'Namakkal' : fromCity,
           fromPhone: _fromPhone.text,
-          toName: _toName.text,
-          toCity: _toCity.text,
-          toPhone: _toPhone.text,
+          toName: _isBulk ? '' : _toName.text,
+          toCity: _isBulk ? '' : _toCity.text,
+          toPhone: _isBulk ? '' : _toPhone.text,
           actualPaise: actual,
           paidPaise: paid,
           source: _source,
@@ -176,6 +198,10 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
           weightGrams: weightKg == null ? null : (weightKg * 1000).round(),
           remarks: _remarks.text,
           bookingDate: _bookingDate,
+          kind: widget.kind,
+          quantity: quantity,
+          trackingId: _isBulk ? null : _trackingId.text,
+          actualKnown: !_amountPending,
         );
 
     final customers = ref.read(customersProvider);
@@ -194,6 +220,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
             name: _fromName.text,
             phone: _fromPhone.text,
             city: fromCity.isEmpty ? 'Namakkal' : fromCity,
+            account: _account,
           );
       ref
           .read(customersProvider.notifier)
@@ -287,18 +314,27 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
               Text('Bill saved', style: theme.textTheme.titleLarge),
               const SizedBox(height: 2),
               Text(
-                '${bill.billNo} · ${bill.fromCity} → ${bill.toCity}',
+                '${bill.billNo} · ${bill.routeSummary}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: Space.xxs),
-              MoneyText(
-                bill.actualPaise,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+              if (bill.actualKnown)
+                MoneyText(
+                  bill.actualPaise,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                )
+              else
+                Text(
+                  'Amount pending',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: sheetContext.palette.warning,
+                  ),
                 ),
-              ),
               const SizedBox(height: Space.lg),
               Row(
                 children: [
@@ -364,6 +400,8 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
       _actual,
       _paid,
       _weight,
+      _quantity,
+      _trackingId,
       _remarks,
     ]) {
       controller.clear();
@@ -390,7 +428,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New bill'),
+        title: Text(_isBulk ? 'New bulk bill' : 'New bill'),
         actions: [
           TextButton(onPressed: _reset, child: const Text('Clear')),
           const SizedBox(width: Space.xxs),
@@ -417,11 +455,49 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                       actualPaise: _actualPaise,
                       paidPaise: _paidPaise,
                       status: _previewStatus,
+                      pending: _amountPending,
                     ),
+                    if (_isBulk) ...[
+                      const SizedBox(height: Space.md),
+                      Container(
+                        padding: const EdgeInsets.all(Space.sm),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(Radii.md),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.stacked_line_chart,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: Space.xs),
+                            Expanded(
+                              child: Text(
+                                'Bulk entry — one bill covers many '
+                                'documents. No destinations or tracking '
+                                'now: each document is completed later '
+                                'with its consignee and tracking ID.',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: Space.md),
                     _FormSection(
                       title: 'From',
-                      subtitle: 'Who is sending the parcel',
+                      subtitle: _isBulk
+                          ? 'Who is sending these documents'
+                          : 'Who is sending the parcel',
                       child: Column(
                         children: [
                           _CustomerAutocomplete(
@@ -473,62 +549,121 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                       ),
                     ),
                     const SizedBox(height: Space.md),
-                    _FormSection(
-                      title: 'To',
-                      subtitle: 'Where it is going',
-                      child: Column(
-                        children: [
-                          _Field(
-                            controller: _toName,
-                            label: 'Customer name',
-                            focusNode: _toNameFocus,
-                            textCapitalization: TextCapitalization.words,
-                            validator: (value) => (value ?? '').trim().isEmpty
-                                ? 'To customer is required'
-                                : null,
-                          ),
-                          const SizedBox(height: Space.sm),
-                          _ResponsivePair(
-                            first: _Field(
-                              controller: _toCity,
-                              label: 'City',
+                    if (_isBulk)
+                      _FormSection(
+                        title: 'Bulk details',
+                        subtitle: 'How many bookings this entry covers',
+                        highlight: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Field(
+                              controller: _quantity,
+                              label: 'No of documents',
+                              hint: 'Each document is one booking',
                               required: true,
-                              validator: (value) => (value ?? '').trim().isEmpty
-                                  ? 'Destination city is required'
-                                  : null,
-                            ),
-                            second: _Field(
-                              controller: _toPin,
-                              label: 'Pincode',
-                              hint: 'Optional',
                               keyboardType: TextInputType.number,
                               inputFormatters: [
                                 FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(6),
+                                LengthLimitingTextInputFormatter(4),
                               ],
+                              validator: (value) {
+                                final count = int.tryParse(
+                                  (value ?? '').trim(),
+                                );
+                                if (count == null) {
+                                  return 'Enter how many documents';
+                                }
+                                if (count < 1 || count > 5000) {
+                                  return 'Enter a number between 1 and 5000';
+                                }
+                                return null;
+                              },
                             ),
-                          ),
-                          const SizedBox(height: Space.sm),
-                          _ResponsivePair(
-                            first: _Field(
-                              controller: _toPhone,
-                              label: 'Phone',
-                              hint: 'Optional',
-                              keyboardType: TextInputType.phone,
+                            const SizedBox(height: Space.xs),
+                            Text(
+                              'Destinations are not needed now. Complete each '
+                              'document with its consignee, city and tracking '
+                              'ID as it arrives.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                            second: _Field(
-                              controller: _toAddress,
-                              label: 'Address',
-                              hint: 'Optional',
+                          ],
+                        ),
+                      )
+                    else ...[
+                      _FormSection(
+                        title: 'To',
+                        subtitle: 'Where it is going',
+                        child: Column(
+                          children: [
+                            _Field(
+                              controller: _toName,
+                              label: 'Customer name',
+                              focusNode: _toNameFocus,
+                              textCapitalization: TextCapitalization.words,
+                              validator: (value) => (value ?? '').trim().isEmpty
+                                  ? 'To customer is required'
+                                  : null,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: Space.sm),
+                            _ResponsivePair(
+                              first: _Field(
+                                controller: _toCity,
+                                label: 'City',
+                                required: true,
+                                validator: (value) =>
+                                    (value ?? '').trim().isEmpty
+                                    ? 'Destination city is required'
+                                    : null,
+                              ),
+                              second: _Field(
+                                controller: _toPin,
+                                label: 'Pincode',
+                                hint: 'Optional',
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(6),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: Space.sm),
+                            _ResponsivePair(
+                              first: _Field(
+                                controller: _toPhone,
+                                label: 'Phone',
+                                hint: 'Optional',
+                                keyboardType: TextInputType.phone,
+                              ),
+                              second: _Field(
+                                controller: _toAddress,
+                                label: 'Address',
+                                hint: 'Optional',
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: Space.md),
+                      _FormSection(
+                        title: 'Tracking',
+                        subtitle: 'Branch tracking number for this parcel',
+                        child: _Field(
+                          controller: _trackingId,
+                          label: 'Tracking ID',
+                          hint: 'For example NKL637001',
+                          textCapitalization: TextCapitalization.characters,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: Space.md),
                     _FormSection(
                       title: 'Parcel and money',
-                      subtitle: 'Actual freight, weight and source',
+                      subtitle: _isBulk
+                          ? 'One total for every document, weight and source'
+                          : 'Actual freight, weight and source',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -537,7 +672,10 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                               controller: _actual,
                               label: 'Actual amount',
                               prefix: '₹ ',
-                              required: true,
+                              hint: _canBePending
+                                  ? 'Optional for credit — may be set later'
+                                  : null,
+                              required: !_canBePending,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
@@ -548,6 +686,11 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                                 ),
                               ],
                               validator: (value) {
+                                if ((value ?? '').trim().isEmpty) {
+                                  return _canBePending
+                                      ? null
+                                      : 'Enter the actual amount';
+                                }
                                 final paise = Money.tryParseToPaise(
                                   value ?? '',
                                 );
@@ -587,6 +730,23 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                               },
                             ),
                           ),
+                          if (_isBulk &&
+                              _actualPaise > 0 &&
+                              (int.tryParse(_quantity.text.trim()) ?? 1) >
+                                  1) ...[
+                            const SizedBox(height: Space.xs),
+                            Text(
+                              'One total for all '
+                              '${int.tryParse(_quantity.text.trim())} documents '
+                              '— about '
+                              '${Money.format(_actualPaise ~/ (int.tryParse(_quantity.text.trim()) ?? 1))} '
+                              'per document.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: Space.sm),
                           _ResponsivePair(
                             first: _Field(
@@ -695,8 +855,12 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                     ),
                     const SizedBox(height: Space.xl),
                     Text(
-                      'Payment status is calculated from the paid amount. '
-                      'It is never typed by hand.',
+                      _canBePending
+                          ? 'Payment status is calculated from the paid '
+                                'amount. Credit accounts may save now and set '
+                                'the actual amount later.'
+                          : 'Payment status is calculated from the paid '
+                                'amount. It is never typed by hand.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -723,16 +887,24 @@ class _FormSection extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.child,
+    this.highlight = false,
   });
 
   final String title;
   final String subtitle;
   final Widget child;
 
+  /// Accent border for the one section that defines this entry mode
+  /// (Bulk details), so bulk entry never looks like a small bill.
+  final bool highlight;
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.all(Space.md),
+      borderColor: highlight
+          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.55)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1001,11 +1173,13 @@ class _BalancePreview extends StatelessWidget {
     required this.actualPaise,
     required this.paidPaise,
     required this.status,
+    this.pending = false,
   });
 
   final int actualPaise;
   final int paidPaise;
   final PaymentStatus status;
+  final bool pending;
 
   @override
   Widget build(BuildContext context) {
@@ -1013,13 +1187,14 @@ class _BalancePreview extends StatelessWidget {
     final colors = context.palette;
     final balance = paidPaise - actualPaise;
     final tone = switch (status) {
+      PaymentStatus.amountPending => colors.warning,
       PaymentStatus.unpaid => colors.danger,
       PaymentStatus.pending => colors.warning,
       PaymentStatus.paid => colors.success,
     };
 
     return AppCard(
-      borderColor: actualPaise > 0
+      borderColor: pending || actualPaise > 0
           ? tone.withValues(alpha: 0.3)
           : colors.outlineSoft,
       child: Row(
@@ -1044,11 +1219,18 @@ class _BalancePreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  actualPaise <= 0 ? 'Balance preview' : status.label,
+                  pending
+                      ? status.label
+                      : actualPaise <= 0
+                      ? 'Balance preview'
+                      : status.label,
                   style: theme.textTheme.titleSmall,
                 ),
                 Text(
-                  actualPaise <= 0
+                  pending
+                      ? 'No amount agreed yet. Advances can still be '
+                            'collected.'
+                      : actualPaise <= 0
                       ? 'Enter the actual amount to see the balance.'
                       : balance < 0
                       ? '${Money.format(-balance)} due from customer'

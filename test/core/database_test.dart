@@ -101,6 +101,94 @@ void main() {
       },
     );
 
+    test('bulk bills and completed documents persist and cascade', () async {
+      final bill = container
+          .read(billsProvider.notifier)
+          .register(
+            fromName: 'Bulk Sender',
+            fromCity: 'Namakkal',
+            fromPhone: '9842011223',
+            toName: '',
+            toCity: '',
+            toPhone: '',
+            actualPaise: 0,
+            paidPaise: 5000,
+            source: 'Branch',
+            account: 'CREDIT',
+            paymentMethod: 'UPI',
+            kind: BillKind.bulk,
+            quantity: 8,
+            actualKnown: false,
+          );
+
+      await untilTrue(() async => (await db.loadBills()).isNotEmpty);
+      final loaded = (await db.loadBills()).single;
+      expect(loaded.kind, BillKind.bulk);
+      expect(loaded.quantity, 8);
+      expect(loaded.actualKnown, isFalse);
+      expect(loaded.bookingCount, 8);
+      expect(loaded.paymentStatus, PaymentStatus.amountPending);
+
+      final document = BulkDocument(
+        id: 'd-test',
+        billId: bill.id,
+        toName: 'Consignee',
+        toCity: 'Salem',
+        toPhone: '9842099887',
+        trackingId: 'NKL637001',
+        status: ShipmentStatus.booked,
+        createdAt: DateTime(2026, 12, 2),
+        updatedAt: DateTime(2026, 12, 2),
+      );
+      container.read(bulkDocumentsProvider.notifier).add(document);
+      await untilTrue(() async => (await db.loadBulkDocuments()).isNotEmpty);
+      expect((await db.loadBulkDocuments()).single.trackingId, 'NKL637001');
+
+      container
+          .read(bulkDocumentsProvider.notifier)
+          .update(document.copyWith(status: ShipmentStatus.delivered));
+      await untilTrue(
+        () async =>
+            (await db.loadBulkDocuments()).single.status ==
+            ShipmentStatus.delivered,
+      );
+
+      // Clearing bills removes their documents too — no orphans.
+      container.read(billsProvider.notifier).clearAll();
+      await untilTrue(() async => (await db.loadBills()).isEmpty);
+      await untilTrue(() async => (await db.loadBulkDocuments()).isEmpty);
+    });
+
+    test('setting the amount on a pending CREDIT bill persists', () async {
+      final bill = container
+          .read(billsProvider.notifier)
+          .register(
+            fromName: 'Pending Payer',
+            fromCity: 'Namakkal',
+            fromPhone: '1',
+            toName: '',
+            toCity: '',
+            toPhone: '',
+            actualPaise: 0,
+            paidPaise: 1000,
+            source: 'Branch',
+            account: 'CREDIT',
+            paymentMethod: 'Wallet',
+            kind: BillKind.bulk,
+            quantity: 2,
+            actualKnown: false,
+          );
+      await untilTrue(() async => (await db.loadBills()).isNotEmpty);
+
+      container.read(billsProvider.notifier).setAmount(bill.id, 12000);
+      await untilTrue(() async => (await db.loadBills()).single.actualKnown);
+      final loaded = (await db.loadBills()).single;
+      expect(loaded.actualPaise, 12000);
+      expect(loaded.actualKnown, isTrue);
+      expect(loaded.commissionRateBp, 2500);
+      expect(loaded.paymentStatus, PaymentStatus.pending);
+    });
+
     test('customers, expenses and complaints round-trip', () async {
       final customer = container
           .read(customersProvider.notifier)

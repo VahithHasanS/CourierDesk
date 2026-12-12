@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:courierdesk/core/database/app_database.dart';
+import 'package:courierdesk/core/demo/models.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
@@ -72,6 +73,93 @@ CREATE TABLE bills_table (
       expect(payments.single.billId, 'b-paid');
       expect(payments.single.amountPaise, 100000);
       expect(payments.single.method, 'UPI');
+    },
+  );
+
+  test(
+    'v2 bills migrate: every existing bill becomes a small, priced bill',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('courierdesk_mig3_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/v2.db');
+
+      final raw = sqlite3.sqlite3.open(file.path);
+      raw.execute('PRAGMA user_version = 2');
+      raw.execute('''
+CREATE TABLE bills_table (
+  id TEXT NOT NULL PRIMARY KEY,
+  bill_no TEXT NOT NULL,
+  customer_id TEXT NOT NULL,
+  from_name TEXT NOT NULL,
+  from_city TEXT NOT NULL,
+  from_phone TEXT NOT NULL,
+  to_name TEXT NOT NULL,
+  to_city TEXT NOT NULL,
+  to_phone TEXT NOT NULL,
+  actual_paise INTEGER NOT NULL,
+  paid_paise INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  account TEXT NOT NULL,
+  payment_method TEXT NOT NULL,
+  tracking_status TEXT NOT NULL,
+  awb TEXT,
+  weight_grams INTEGER,
+  remarks TEXT NOT NULL,
+  booking_date INTEGER NOT NULL,
+  submitted_at INTEGER NOT NULL,
+  commission_rate_bp INTEGER
+)''');
+      raw.execute('''
+CREATE TABLE bill_payments_table (
+  id TEXT NOT NULL PRIMARY KEY,
+  bill_id TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  method TEXT NOT NULL,
+  paid_at INTEGER NOT NULL,
+  note TEXT
+)''');
+      final stamp = DateTime(2026, 12, 1).millisecondsSinceEpoch ~/ 1000;
+      raw.execute(
+        "INSERT INTO bills_table VALUES "
+        "('b-v2','CD-2612-0001','c1','Sender','Namakkal','9842011223',"
+        "'Receiver','Chennai','9842099887',185000,100000,'PC-4','CREDIT',"
+        "'UPI','booked','AWB1',2500,'',$stamp,$stamp,2500)",
+      );
+      raw.execute(
+        "INSERT INTO bill_payments_table VALUES "
+        "('p-v2','b-v2',100000,'UPI',$stamp,'Opening balance')",
+      );
+      raw.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+
+      final bills = await db.loadBills();
+      expect(bills, hasLength(1));
+      final bill = bills.single;
+      expect(bill.kind, BillKind.small);
+      expect(bill.quantity, 1);
+      expect(bill.trackingId, isNull);
+      expect(bill.actualKnown, isTrue);
+      // v2 data is untouched by the v3 step.
+      expect(bill.paidPaise, 100000);
+      expect(bill.commissionRateBp, 2500);
+      expect(await db.loadPayments(), hasLength(1));
+
+      // The new bulk-documents table exists and is writable.
+      expect(await db.loadBulkDocuments(), isEmpty);
+      await db.upsertBulkDocument(
+        BulkDocument(
+          id: 'd1',
+          billId: 'b-v2',
+          toName: 'Consignee',
+          toCity: 'Salem',
+          status: ShipmentStatus.booked,
+          createdAt: DateTime(2026, 12, 2),
+          updatedAt: DateTime(2026, 12, 2),
+        ),
+      );
+      expect(await db.loadBulkDocuments(), hasLength(1));
     },
   );
 }

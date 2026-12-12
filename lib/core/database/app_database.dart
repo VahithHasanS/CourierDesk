@@ -30,8 +30,32 @@ class BillsTable extends Table {
   IntColumn get weightGrams => integer().nullable()();
   TextColumn get remarks => text()();
   IntColumn get commissionRateBp => integer().nullable()();
+  TextColumn get kind => text().withDefault(const Constant('small'))();
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
+  TextColumn get trackingId => text().nullable()();
+  BoolColumn get actualKnown => boolean().withDefault(const Constant(true))();
   DateTimeColumn get bookingDate => dateTime()();
   DateTimeColumn get submittedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Documents completed inside a bulk bill (schema v3). Only completed
+/// documents have rows, so bulk quantities stay lightweight.
+@DataClassName('BulkDocumentRow')
+class BulkDocumentsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get billId => text()();
+  TextColumn get toName => text()();
+  TextColumn get toCity => text()();
+  TextColumn get toPhone => text()();
+  TextColumn get toPincode => text()();
+  TextColumn get toAddress => text()();
+  TextColumn get trackingId => text().nullable()();
+  TextColumn get status => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -103,6 +127,7 @@ class ComplaintsTable extends Table {
   tables: [
     BillsTable,
     BillPaymentsTable,
+    BulkDocumentsTable,
     CustomersTable,
     ExpensesTable,
     ComplaintsTable,
@@ -112,7 +137,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -138,6 +163,21 @@ class AppDatabase extends _$AppDatabase {
           "FROM bills_table WHERE paid_paise > 0",
         );
       }
+      if (from < 3) {
+        // v3 (ADR-017/ADR-018): small/bulk bill kinds, tracking IDs, bulk
+        // document completion, and the "amount pending" flag for CREDIT
+        // bills. Every existing bill is a small bill with a known amount.
+        await m.addColumn(billsTable, billsTable.kind);
+        await m.addColumn(billsTable, billsTable.quantity);
+        await m.addColumn(billsTable, billsTable.trackingId);
+        await m.addColumn(billsTable, billsTable.actualKnown);
+        await m.createTable(bulkDocumentsTable);
+        await customStatement(
+          "UPDATE bills_table SET kind = 'small', quantity = 1, "
+          "actual_known = 1 WHERE kind IS NULL OR quantity IS NULL "
+          "OR actual_known IS NULL",
+        );
+      }
     },
     // Future schema bumps: add onUpgrade steps here and increment
     // schemaVersion. Never edit an already-released migration.
@@ -156,6 +196,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteAllBills() async {
     await transaction(() async {
       await delete(billPaymentsTable).go();
+      await delete(bulkDocumentsTable).go();
       await delete(billsTable).go();
     });
   }
@@ -194,6 +235,36 @@ class AppDatabase extends _$AppDatabase {
           (b) => b.insertAll(
             billPaymentsTable,
             payments.map(_paymentToCompanion).toList(),
+          ),
+        );
+      }
+    });
+  }
+
+  // -- Bulk documents ------------------------------------------------------
+
+  Future<List<BulkDocument>> loadBulkDocuments() async {
+    final rows = await select(bulkDocumentsTable).get();
+    return rows.map(_bulkDocumentFromRow).toList();
+  }
+
+  Future<void> upsertBulkDocument(BulkDocument document) =>
+      into(bulkDocumentsTable)
+          .insertOnConflictUpdate(_bulkDocumentToCompanion(document));
+
+  Future<void> deleteBulkDocument(String id) =>
+      (delete(bulkDocumentsTable)..where((t) => t.id.equals(id))).go();
+
+  Future<void> deleteAllBulkDocuments() => delete(bulkDocumentsTable).go();
+
+  Future<void> replaceAllBulkDocuments(List<BulkDocument> documents) async {
+    await transaction(() async {
+      await delete(bulkDocumentsTable).go();
+      if (documents.isNotEmpty) {
+        await batch(
+          (b) => b.insertAll(
+            bulkDocumentsTable,
+            documents.map(_bulkDocumentToCompanion).toList(),
           ),
         );
       }
@@ -284,6 +355,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteAllData() async {
     await transaction(() async {
       await delete(billPaymentsTable).go();
+      await delete(bulkDocumentsTable).go();
       await delete(billsTable).go();
       await delete(customersTable).go();
       await delete(expensesTable).go();
@@ -313,6 +385,10 @@ class AppDatabase extends _$AppDatabase {
     weightGrams: Value(b.weightGrams),
     remarks: b.remarks,
     commissionRateBp: Value(b.commissionRateBp),
+    kind: Value(b.kind.name),
+    quantity: Value(b.quantity),
+    trackingId: Value(b.trackingId),
+    actualKnown: Value(b.actualKnown),
     bookingDate: b.bookingDate,
     submittedAt: b.submittedAt,
   );
@@ -342,6 +418,45 @@ class AppDatabase extends _$AppDatabase {
     weightGrams: r.weightGrams,
     remarks: r.remarks,
     commissionRateBp: r.commissionRateBp,
+    kind: BillKind.values.firstWhere(
+      (k) => k.name == r.kind,
+      orElse: () => BillKind.small,
+    ),
+    quantity: r.quantity,
+    trackingId: r.trackingId,
+    actualKnown: r.actualKnown,
+  );
+
+  BulkDocumentsTableCompanion _bulkDocumentToCompanion(BulkDocument d) =>
+      BulkDocumentsTableCompanion.insert(
+        id: d.id,
+        billId: d.billId,
+        toName: d.toName,
+        toCity: d.toCity,
+        toPhone: d.toPhone,
+        toPincode: d.toPincode,
+        toAddress: d.toAddress,
+        trackingId: Value(d.trackingId),
+        status: d.status.name,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
+      );
+
+  BulkDocument _bulkDocumentFromRow(BulkDocumentRow r) => BulkDocument(
+    id: r.id,
+    billId: r.billId,
+    toName: r.toName,
+    toCity: r.toCity,
+    toPhone: r.toPhone,
+    toPincode: r.toPincode,
+    toAddress: r.toAddress,
+    trackingId: r.trackingId,
+    status: ShipmentStatus.values.firstWhere(
+      (s) => s.name == r.status,
+      orElse: () => ShipmentStatus.booked,
+    ),
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
   );
 
   BillPaymentsTableCompanion _paymentToCompanion(BillPayment p) =>

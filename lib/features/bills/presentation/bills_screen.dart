@@ -22,6 +22,8 @@ enum BookingFilter { all, unpaid, pending, paid }
 
 enum ShipmentFilter { all, moving, delivered, issue }
 
+enum BulkFilter { all, inProgress, completed, amountPending }
+
 class BillsScreen extends ConsumerStatefulWidget {
   const BillsScreen({super.key});
 
@@ -35,6 +37,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   var _view = BillsView.bookings;
   var _bookingFilter = BookingFilter.all;
   var _shipmentFilter = ShipmentFilter.all;
+  var _bulkFilter = BulkFilter.all;
 
   @override
   void dispose() {
@@ -42,8 +45,23 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     super.dispose();
   }
 
-  List<Bill> _filtered(List<Bill> bills) {
+  List<Bill> _filtered(
+    List<Bill> bills,
+    List<BulkDocument> documents,
+    BillKind billKind,
+  ) {
     final term = _query.trim().toLowerCase();
+    final doneByBill = <String, int>{};
+    final docSearchByBill = <String, String>{};
+    for (final document in documents) {
+      doneByBill[document.billId] = (doneByBill[document.billId] ?? 0) + 1;
+      final haystack =
+          '${document.toName} ${document.toCity} '
+                  '${document.toPhone} ${document.trackingId ?? ''}'
+              .toLowerCase();
+      docSearchByBill[document.billId] =
+          '${docSearchByBill[document.billId] ?? ''} $haystack';
+    }
     return bills.where((bill) {
       if (term.isNotEmpty) {
         final matches =
@@ -52,8 +70,25 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
             bill.toCity.toLowerCase().contains(term) ||
             bill.billNo.toLowerCase().contains(term) ||
             (bill.awb ?? '').toLowerCase().contains(term) ||
+            (bill.trackingId ?? '').toLowerCase().contains(term) ||
+            (docSearchByBill[bill.id] ?? '').contains(term) ||
             bill.fromPhone.replaceAll(' ', '').contains(term);
         if (!matches) return false;
+      }
+      if (billKind == BillKind.small && bill.kind != BillKind.small) {
+        return false;
+      }
+      if (billKind == BillKind.bulk && bill.kind != BillKind.bulk) {
+        return false;
+      }
+      if (billKind == BillKind.bulk) {
+        final done = doneByBill[bill.id] ?? 0;
+        return switch (_bulkFilter) {
+          BulkFilter.all => true,
+          BulkFilter.inProgress => done < bill.quantity,
+          BulkFilter.completed => done >= bill.quantity,
+          BulkFilter.amountPending => !bill.actualKnown,
+        };
       }
       if (_view == BillsView.bookings) {
         return switch (_bookingFilter) {
@@ -80,7 +115,14 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   @override
   Widget build(BuildContext context) {
     final bills = ref.watch(billsProvider);
-    final filtered = _filtered(bills);
+    final documents = ref.watch(bulkDocumentsProvider);
+    final billKind = ref.watch(billKindTabProvider);
+    final filtered = _filtered(bills, documents, billKind);
+    final kindScoped = bills.where((bill) => bill.kind == billKind).toList();
+    final doneByBill = <String, int>{};
+    for (final document in documents) {
+      doneByBill[document.billId] = (doneByBill[document.billId] ?? 0) + 1;
+    }
     final wide = MediaQuery.sizeOf(context).width >= 1000;
 
     return SafeArea(
@@ -107,6 +149,15 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                 setState(() => _shipmentFilter = value),
             onSelect: (bill) => openBill(context, ref, bill.id, wide),
             selectedId: wide ? ref.watch(selectedBillIdProvider) : null,
+            billKind: billKind,
+            bulkFilter: _bulkFilter,
+            onBillKindChanged: (value) {
+              ref.read(billKindTabProvider.notifier).select(value);
+              setState(() => _bulkFilter = BulkFilter.all);
+            },
+            onBulkFilterChanged: (value) => setState(() => _bulkFilter = value),
+            statsBills: kindScoped,
+            doneByBill: doneByBill,
           );
 
           if (!wide) return listPane;
@@ -126,6 +177,8 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               Expanded(
                 child: selected == null
                     ? const BillDetailPlaceholder()
+                    : selected.isBulk
+                    ? BulkBillDetailView(bill: selected)
                     : BillDetailView(bill: selected),
               ),
             ],
@@ -152,6 +205,12 @@ class _ListPane extends StatelessWidget {
     required this.onShipmentFilterChanged,
     required this.onSelect,
     required this.selectedId,
+    required this.billKind,
+    required this.bulkFilter,
+    required this.onBillKindChanged,
+    required this.onBulkFilterChanged,
+    required this.statsBills,
+    required this.doneByBill,
   });
 
   final TextEditingController queryController;
@@ -168,6 +227,16 @@ class _ListPane extends StatelessWidget {
   final ValueChanged<ShipmentFilter> onShipmentFilterChanged;
   final ValueChanged<Bill> onSelect;
   final String? selectedId;
+  final BillKind billKind;
+  final BulkFilter bulkFilter;
+  final ValueChanged<BillKind> onBillKindChanged;
+  final ValueChanged<BulkFilter> onBulkFilterChanged;
+
+  /// Bills of the current kind, used for the summary statistics strip.
+  final List<Bill> statsBills;
+
+  /// Completed-document count per bulk bill id.
+  final Map<String, int> doneByBill;
 
   @override
   Widget build(BuildContext context) {
@@ -201,8 +270,14 @@ class _ListPane extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${bills.length} ${view == BillsView.bookings ? 'bookings' : 'shipments'} · '
-                      '${Money.format(totalDue)} due',
+                      billKind == BillKind.bulk
+                          ? '${bills.length} bulk bills · '
+                                '${bills.fold<int>(0, (sum, bill) => sum + bill.bookingCount)} documents · '
+                                '${Money.format(totalDue)} due'
+                          : '${bills.length} ${view == BillsView.bookings ? (bills.length == 1 ? 'booking' : 'bookings') : (bills.length == 1 ? 'shipment' : 'shipments')} · '
+                                '${Money.format(totalDue)} due',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -211,10 +286,16 @@ class _ListPane extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'New bill',
+                tooltip: billKind == BillKind.bulk
+                    ? 'New bulk bill'
+                    : 'New bill',
                 onPressed: () {
                   Haptics.tap();
-                  context.push('/bills/new');
+                  context.push(
+                    billKind == BillKind.bulk
+                        ? '/bills/new?kind=bulk'
+                        : '/bills/new',
+                  );
                 },
                 style: IconButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
@@ -225,10 +306,12 @@ class _ListPane extends StatelessWidget {
             ],
           ),
         ),
+        _BillsStatsStrip(bills: statsBills, horizontal: horizontal),
+        const SizedBox(height: Space.sm),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontal),
           child: AppSearchField(
-            hintText: 'Name, phone, bill or AWB',
+            hintText: 'Name, phone, bill, AWB or Tracking ID',
             controller: queryController,
             onChanged: onQueryChanged,
             trailing: query.isEmpty
@@ -240,25 +323,53 @@ class _ListPane extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.sm),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontal),
-          child: AppSegmented<BillsView>(
-            selected: view,
-            onChanged: onViewChanged,
-            segments: const [
-              AppSegment(
-                value: BillsView.bookings,
-                label: 'Bookings',
-                icon: Icons.receipt_long_outlined,
-              ),
-              AppSegment(
-                value: BillsView.shipments,
-                label: 'Shipments',
-                icon: Icons.local_shipping_outlined,
-              ),
-            ],
-          ),
+        // Small/Bulk segment tabs
+        AppSegmented<BillKind>(
+          selected: billKind,
+          onChanged: onBillKindChanged,
+          segments: const [
+            AppSegment(
+              value: BillKind.small,
+              label: 'Small bills',
+              icon: Icons.receipt_long_outlined,
+            ),
+            AppSegment(
+              value: BillKind.bulk,
+              label: 'Bulk bills',
+              icon: Icons.stacked_line_chart,
+            ),
+          ],
         ),
+        if (billKind == BillKind.small)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
+            child: AppSegmented<BillsView>(
+              selected: view,
+              onChanged: onViewChanged,
+              segments: const [
+                AppSegment(
+                  value: BillsView.bookings,
+                  label: 'Bookings',
+                  icon: Icons.receipt_long_outlined,
+                ),
+                AppSegment(
+                  value: BillsView.shipments,
+                  label: 'Shipments',
+                  icon: Icons.local_shipping_outlined,
+                ),
+              ],
+            ),
+          ),
+        if (billKind == BillKind.bulk)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Space.md),
+            child: Text(
+              'Bulk bills cover many documents per bill',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11),
+            ),
+          ),
         const SizedBox(height: Space.xs),
         SizedBox(
           height: 44,
@@ -266,7 +377,25 @@ class _ListPane extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: horizontal),
             children: [
-              if (view == BillsView.bookings)
+              if (billKind == BillKind.bulk)
+                for (final filter in BulkFilter.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: Space.xs),
+                    child: ChoiceChip(
+                      label: Text(switch (filter) {
+                        BulkFilter.all => 'All',
+                        BulkFilter.inProgress => 'In progress',
+                        BulkFilter.completed => 'Completed',
+                        BulkFilter.amountPending => 'Amount Pending',
+                      }),
+                      selected: bulkFilter == filter,
+                      onSelected: (_) {
+                        Haptics.tap();
+                        onBulkFilterChanged(filter);
+                      },
+                    ),
+                  )
+              else if (view == BillsView.bookings)
                 for (final filter in BookingFilter.values)
                   Padding(
                     padding: const EdgeInsets.only(right: Space.xs),
@@ -316,9 +445,17 @@ class _ListPane extends StatelessWidget {
                       ? 'Book the first parcel and it will appear here with live dues and tracking.'
                       : 'Try a shorter name, a phone number, a bill number or an AWB.',
                   icon: Icons.receipt_long_outlined,
-                  actionLabel: query.isEmpty ? 'New bill' : null,
+                  actionLabel: query.isEmpty
+                      ? (billKind == BillKind.bulk
+                            ? 'New bulk bill'
+                            : 'New bill')
+                      : null,
                   onAction: query.isEmpty
-                      ? () => context.push('/bills/new')
+                      ? () => context.push(
+                          billKind == BillKind.bulk
+                              ? '/bills/new?kind=bulk'
+                              : '/bills/new',
+                        )
                       : null,
                 )
               : ListView.separated(
@@ -335,7 +472,10 @@ class _ListPane extends StatelessWidget {
                     return _BillTile(
                       bill: bill,
                       selected: selectedId == bill.id,
-                      showShipment: view == BillsView.shipments,
+                      showShipment:
+                          billKind == BillKind.small &&
+                          view == BillsView.shipments,
+                      completedDocuments: doneByBill[bill.id] ?? 0,
                       onTap: () => onSelect(bill),
                     );
                   },
@@ -357,17 +497,157 @@ class _ListPane extends StatelessWidget {
   }
 }
 
+/// Summary statistics for the bills currently in view (one kind at a time).
+///
+/// A horizontally scrollable strip of tinted stat pills — Bills, Bookings
+/// (documents), Gross, Collected and Due — so the figures are always one
+/// glance away without crowding out the list at 320 px / 200% text.
+/// Amount-pending bills count towards bookings but never towards money.
+class _BillsStatsStrip extends StatelessWidget {
+  const _BillsStatsStrip({required this.bills, required this.horizontal});
+
+  final List<Bill> bills;
+  final double horizontal;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.palette;
+    var bookings = 0;
+    var gross = 0;
+    var collected = 0;
+    var due = 0;
+    for (final bill in bills) {
+      bookings += bill.bookingCount;
+      collected += bill.paidPaise;
+      if (bill.actualKnown) {
+        gross += bill.actualPaise;
+        due += bill.duePaise;
+      }
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(horizontal, Space.sm, horizontal, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _StatPill(
+              icon: Icons.receipt_long_outlined,
+              label: 'Bills',
+              value: '${bills.length}',
+              background: colors.sunkenSurface,
+              foreground: Theme.of(context).colorScheme.onSurface,
+            ),
+            const SizedBox(width: Space.xxs),
+            _StatPill(
+              icon: Icons.receipt_rounded,
+              label: 'Bookings',
+              value: '$bookings',
+              background: colors.infoSurface,
+              foreground: colors.info,
+            ),
+            const SizedBox(width: Space.xxs),
+            _StatPill(
+              icon: Icons.toll_outlined,
+              label: 'Gross',
+              value: Money.format(gross, compact: true),
+              background: colors.sunkenSurface,
+              foreground: Theme.of(context).colorScheme.onSurface,
+            ),
+            const SizedBox(width: Space.xxs),
+            _StatPill(
+              icon: Icons.payments_outlined,
+              label: 'Collected',
+              value: Money.format(collected, compact: true),
+              background: colors.successSurface,
+              foreground: colors.success,
+            ),
+            const SizedBox(width: Space.xxs),
+            _StatPill(
+              icon: Icons.schedule_rounded,
+              label: 'Due',
+              value: Money.format(due, compact: true),
+              background: due > 0 ? colors.dangerSurface : colors.sunkenSurface,
+              foreground: due > 0
+                  ? colors.danger
+                  : Theme.of(context).colorScheme.onSurface,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 6),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foreground),
+          const SizedBox(width: 5),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label.toUpperCase(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: foreground.withValues(alpha: 0.75),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              Text(
+                value,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BillTile extends StatelessWidget {
   const _BillTile({
     required this.bill,
     required this.selected,
     required this.showShipment,
+    required this.completedDocuments,
     required this.onTap,
   });
 
   final Bill bill;
   final bool selected;
   final bool showShipment;
+  final int completedDocuments;
   final VoidCallback onTap;
 
   @override
@@ -399,7 +679,9 @@ class _BillTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      '${bill.fromCity} → ${bill.toCity}',
+                      bill.isBulk
+                          ? 'Bulk bill • ${bill.quantity} documents'
+                          : '${bill.fromCity} → ${bill.toCity}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -414,16 +696,27 @@ class _BillTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: MoneyText(
-                        bill.actualPaise,
+                    if (bill.actualKnown)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: MoneyText(
+                          bill.actualPaise,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        'Amount pending',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
+                          color: colors.warning,
                         ),
                       ),
-                    ),
                     Text(
                       bill.billNo,
                       maxLines: 1,
@@ -461,7 +754,22 @@ class _BillTile extends StatelessWidget {
                   dense: true,
                   icon: Icons.qr_code_2_rounded,
                 ),
-              if (bill.duePaise > 0)
+              if (bill.trackingId != null)
+                StatusPill(
+                  label: bill.trackingId!,
+                  tone: PillTone.info,
+                  dense: true,
+                  icon: Icons.qr_code_2_rounded,
+                ),
+              if (!bill.actualKnown)
+                Text(
+                  'Amount pending',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.warning,
+                    fontWeight: FontWeight.w700,
+                  ),
+                )
+              else if (bill.duePaise > 0)
                 Text(
                   '${Money.format(bill.duePaise)} due',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -487,6 +795,33 @@ class _BillTile extends StatelessWidget {
                 ),
             ],
           ),
+          if (bill.isBulk) ...[
+            const SizedBox(height: Space.xs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              child: LinearProgressIndicator(
+                value: bill.quantity == 0
+                    ? 0
+                    : (completedDocuments / bill.quantity).clamp(0.0, 1.0),
+                minHeight: 5,
+                backgroundColor: colors.sunkenSurface,
+                valueColor: AlwaysStoppedAnimation(
+                  completedDocuments >= bill.quantity
+                      ? colors.success
+                      : theme.colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              completedDocuments >= bill.quantity
+                  ? 'All $completedDocuments documents completed'
+                  : '$completedDocuments of ${bill.quantity} documents completed',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -34,6 +34,9 @@ Future<void> main() async {
   final initialPayments = database == null
       ? <BillPayment>[]
       : await database.loadPayments();
+  final initialBulkDocuments = database == null
+      ? <BulkDocument>[]
+      : await database.loadBulkDocuments();
 
   final appPrefs = AppPreferences(preferences);
 
@@ -51,6 +54,7 @@ Future<void> main() async {
         initialExpensesProvider.overrideWithValue(initialExpenses),
         initialComplaintsProvider.overrideWithValue(initialComplaints),
         initialPaymentsProvider.overrideWithValue(initialPayments),
+        initialBulkDocumentsProvider.overrideWithValue(initialBulkDocuments),
       ],
       child: const CourierDeskApp(),
     ),

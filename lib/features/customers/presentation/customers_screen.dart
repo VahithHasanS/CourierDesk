@@ -10,6 +10,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_search_field.dart';
+import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
@@ -27,6 +28,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   final _searchController = TextEditingController();
   var _query = '';
   var _onlyDues = false;
+  String? _accountFilter;
 
   @override
   void dispose() {
@@ -43,6 +45,9 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
             customer.phone.replaceAll(' ', '').contains(term) ||
             customer.city.toLowerCase().contains(term);
         if (!matches) return false;
+        if (_accountFilter != null && customer.account != _accountFilter) {
+          return false;
+        }
         if (_onlyDues) return customer.outstandingPaise > 0;
         return true;
       }).toList()
@@ -59,6 +64,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       queryController: _searchController,
       query: _query,
       onlyDues: _onlyDues,
+      accountFilter: _accountFilter,
       customers: filtered,
       totalDue: customers.fold<int>(
         0,
@@ -72,6 +78,10 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       onToggleDues: () {
         Haptics.tap();
         setState(() => _onlyDues = !_onlyDues);
+      },
+      onAccountChanged: (value) {
+        Haptics.tap();
+        setState(() => _accountFilter = value);
       },
       onSelect: (customer) {
         if (wide) {
@@ -117,11 +127,13 @@ class _CustomerListPane extends StatelessWidget {
     required this.queryController,
     required this.query,
     required this.onlyDues,
+    required this.accountFilter,
     required this.customers,
     required this.totalDue,
     required this.onQueryChanged,
     required this.onClearQuery,
     required this.onToggleDues,
+    required this.onAccountChanged,
     required this.onSelect,
     required this.selectedId,
     required this.onAdd,
@@ -130,11 +142,13 @@ class _CustomerListPane extends StatelessWidget {
   final TextEditingController queryController;
   final String query;
   final bool onlyDues;
+  final String? accountFilter;
   final List<Customer> customers;
   final int totalDue;
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onClearQuery;
   final VoidCallback onToggleDues;
+  final ValueChanged<String?> onAccountChanged;
   final ValueChanged<Customer> onSelect;
   final String? selectedId;
   final VoidCallback onAdd;
@@ -207,21 +221,39 @@ class _CustomerListPane extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.xs),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontal),
-          child: Row(
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
             children: [
-              FilterChip(
-                label: const Text('Has dues'),
-                selected: onlyDues,
-                onSelected: (_) => onToggleDues(),
-                avatar: Icon(
-                  onlyDues
-                      ? Icons.check_circle_rounded
-                      : Icons.account_balance_wallet_outlined,
-                  size: 16,
+              Padding(
+                padding: const EdgeInsets.only(right: Space.xs),
+                child: FilterChip(
+                  label: const Text('Has dues'),
+                  selected: onlyDues,
+                  onSelected: (_) => onToggleDues(),
+                  avatar: Icon(
+                    onlyDues
+                        ? Icons.check_circle_rounded
+                        : Icons.account_balance_wallet_outlined,
+                    size: 16,
+                  ),
                 ),
               ),
+              for (final option in const [
+                ('CASH', 'Cash account'),
+                ('CREDIT', 'Credit account'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: Space.xs),
+                  child: FilterChip(
+                    label: Text(option.$2),
+                    selected: accountFilter == option.$1,
+                    onSelected: (selected) =>
+                        onAccountChanged(selected ? option.$1 : null),
+                  ),
+                ),
             ],
           ),
         ),
@@ -367,76 +399,141 @@ Future<void> showAddCustomerSheet(BuildContext context, WidgetRef ref) async {
   final name = TextEditingController();
   final phone = TextEditingController();
   final city = TextEditingController();
+  final notes = TextEditingController();
   final formKey = GlobalKey<FormState>();
   final messenger = ScaffoldMessenger.of(context);
+  var account = 'CASH';
 
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (sheetContext) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          Space.md,
-          Space.xs,
-          Space.md,
-          MediaQuery.viewInsetsOf(sheetContext).bottom + Space.md,
-        ),
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'New customer',
-                style: Theme.of(sheetContext).textTheme.titleLarge,
-              ),
-              const SizedBox(height: Space.md),
-              TextFormField(
-                controller: name,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Name *'),
-                validator: (value) =>
-                    (value ?? '').trim().isEmpty ? 'Name is required' : null,
-              ),
-              const SizedBox(height: Space.sm),
-              TextFormField(
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone',
-                  hintText: 'Optional',
+      return StatefulBuilder(
+        builder: (sheetContext, setState) {
+          final theme = Theme.of(sheetContext);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              Space.md,
+              Space.xs,
+              Space.md,
+              MediaQuery.viewInsetsOf(sheetContext).bottom + Space.md,
+            ),
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('New customer', style: theme.textTheme.titleLarge),
+                    const SizedBox(height: Space.md),
+                    TextFormField(
+                      controller: name,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Name *'),
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? 'Name is required'
+                          : null,
+                    ),
+                    const SizedBox(height: Space.sm),
+                    TextFormField(
+                      controller: phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone',
+                        hintText: 'Optional',
+                      ),
+                    ),
+                    const SizedBox(height: Space.sm),
+                    TextFormField(
+                      controller: city,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'City',
+                        hintText: 'Namakkal',
+                      ),
+                    ),
+                    const SizedBox(height: Space.md),
+                    Text(
+                      'Account type',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    AppSegmented<String>(
+                      selected: account,
+                      onChanged: (value) {
+                        Haptics.tap();
+                        setState(() => account = value);
+                      },
+                      segments: const [
+                        AppSegment(
+                          value: 'CASH',
+                          label: 'Cash',
+                          icon: Icons.payments_outlined,
+                        ),
+                        AppSegment(
+                          value: 'CREDIT',
+                          label: 'Credit',
+                          icon: Icons.credit_card_outlined,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      account == 'CREDIT'
+                          ? 'Credit customers can book before the actual '
+                                'amount is agreed; set it later from the bill.'
+                          : 'Cash customers pay on booking; every bill needs '
+                                'its actual amount up front.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: Space.sm),
+                    TextFormField(
+                      controller: notes,
+                      textCapitalization: TextCapitalization.sentences,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes',
+                        hintText: 'Optional',
+                      ),
+                    ),
+                    const SizedBox(height: Space.md),
+                    FilledButton(
+                      onPressed: () {
+                        if (!(formKey.currentState?.validate() ?? false)) {
+                          return;
+                        }
+                        ref
+                            .read(customersProvider.notifier)
+                            .add(
+                              name: name.text,
+                              phone: phone.text,
+                              city: city.text,
+                              account: account,
+                              notes: notes.text,
+                            );
+                        Haptics.success();
+                        Navigator.of(sheetContext).pop();
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('${name.text.trim()} added.')),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                      child: const Text('Add customer'),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: Space.sm),
-              TextFormField(
-                controller: city,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'City',
-                  hintText: 'Namakkal',
-                ),
-              ),
-              const SizedBox(height: Space.md),
-              FilledButton(
-                onPressed: () {
-                  if (!(formKey.currentState?.validate() ?? false)) return;
-                  ref
-                      .read(customersProvider.notifier)
-                      .add(name: name.text, phone: phone.text, city: city.text);
-                  Haptics.success();
-                  Navigator.of(sheetContext).pop();
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('${name.text.trim()} added.')),
-                  );
-                },
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-                child: const Text('Add customer'),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
     },
   );
@@ -444,4 +541,5 @@ Future<void> showAddCustomerSheet(BuildContext context, WidgetRef ref) async {
   name.dispose();
   phone.dispose();
   city.dispose();
+  notes.dispose();
 }

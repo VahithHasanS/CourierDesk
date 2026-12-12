@@ -108,4 +108,29 @@ void main() {
     expect(after.colorScheme.primary, isNot(before.colorScheme.primary));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('bills screen switches between small and bulk tabs', (
+    tester,
+  ) async {
+    await pumpCourierDesk(tester, prefs: {'onboarding_completed': true});
+
+    await tester.tap(find.text('Bills').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Small bills'), findsOneWidget);
+    expect(find.text('Bulk bills'), findsOneWidget);
+    expect(find.text('Bookings'), findsWidgets);
+
+    await tester.tap(find.text('Bulk bills'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('In progress'), findsOneWidget);
+    expect(
+      find.textContaining('Bulk bills cover many documents'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

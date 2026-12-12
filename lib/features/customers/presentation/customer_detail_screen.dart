@@ -42,16 +42,51 @@ class CustomerDetailScreen extends ConsumerWidget {
   }
 }
 
-class CustomerDetailView extends ConsumerWidget {
+class CustomerDetailView extends ConsumerStatefulWidget {
   const CustomerDetailView({super.key, required this.customer});
 
   final Customer customer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CustomerDetailView> createState() => _CustomerDetailViewState();
+}
+
+class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
+  DateTimeRange? _range;
+
+  bool _inRange(DateTime value) {
+    final range = _range;
+    if (range == null) return true;
+    final day = DateTime(value.year, value.month, value.day);
+    final start = DateTime(
+      range.start.year,
+      range.start.month,
+      range.start.day,
+    );
+    final end = DateTime(range.end.year, range.end.month, range.end.day);
+    return !day.isBefore(start) && !day.isAfter(end);
+  }
+
+  Future<void> _pickRange() async {
+    Haptics.tap();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2015),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDateRange: _range,
+      helpText: 'Filter bookings by date',
+    );
+    if (picked != null && mounted) {
+      setState(() => _range = picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.palette;
-    final bills =
+    final customer = widget.customer;
+    final allBills =
         ref
             .watch(billsProvider)
             .where(
@@ -61,11 +96,69 @@ class CustomerDetailView extends ConsumerWidget {
             )
             .toList()
           ..sort((a, b) => b.bookingDate.compareTo(a.bookingDate));
+    final bills = allBills.where((bill) => _inRange(bill.bookingDate)).toList();
 
-    final gross = bills.fold<int>(0, (sum, bill) => sum + bill.actualPaise);
+    final gross = bills.fold<int>(
+      0,
+      (sum, bill) => sum + (bill.actualKnown ? bill.actualPaise : 0),
+    );
     final paid = bills.fold<int>(0, (sum, bill) => sum + bill.paidPaise);
     final due = bills.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+    final bookings = bills.fold<int>(0, (sum, bill) => sum + bill.bookingCount);
     final firstDue = bills.firstWhereOrNull((bill) => bill.duePaise > 0);
+
+    final documents = ref.watch(bulkDocumentsProvider);
+    final bulkIds = bills
+        .where((bill) => bill.isBulk)
+        .map((bill) => bill.id)
+        .toSet();
+    const trackedStages = [
+      ShipmentStatus.booked,
+      ShipmentStatus.pickedUp,
+      ShipmentStatus.inTransit,
+      ShipmentStatus.outForDelivery,
+      ShipmentStatus.delivered,
+    ];
+    final stageCounts = <ShipmentStatus, int>{
+      for (final stage in trackedStages) stage: 0,
+    };
+    for (final bill in bills.where((bill) => bill.isSmall)) {
+      final stage = bill.trackingStatus;
+      if (stageCounts.containsKey(stage)) {
+        stageCounts[stage] = stageCounts[stage]! + 1;
+      }
+    }
+    for (final document in documents) {
+      if (!bulkIds.contains(document.billId)) continue;
+      final stage = document.status;
+      if (stageCounts.containsKey(stage)) {
+        stageCounts[stage] = stageCounts[stage]! + 1;
+      }
+    }
+    // Bulk documents not completed yet are still bookings — they sit at
+    // the Booked stage until their destination is filled in.
+    for (final bill in bills.where((bill) => bill.isBulk)) {
+      final done = documents
+          .where((document) => document.billId == bill.id)
+          .length;
+      final remaining = bill.quantity - done;
+      if (remaining > 0) {
+        stageCounts[ShipmentStatus.booked] =
+            stageCounts[ShipmentStatus.booked]! + remaining;
+      }
+    }
+
+    final complaints =
+        ref
+            .watch(complaintsProvider)
+            .where(
+              (complaint) =>
+                  complaint.customerName.toLowerCase() ==
+                      customer.name.toLowerCase() &&
+                  _inRange(complaint.createdAt),
+            )
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     return CustomScrollView(
       slivers: [
@@ -194,7 +287,36 @@ class CustomerDetailView extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: Space.lg),
+                    const SizedBox(height: Space.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _range == null
+                                ? 'All-time figures'
+                                : '${Dates.date(_range!.start)} – '
+                                      '${Dates.date(_range!.end)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        if (_range != null)
+                          IconButton(
+                            tooltip: 'Clear dates',
+                            onPressed: () => setState(() => _range = null),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                        TextButton.icon(
+                          onPressed: _pickRange,
+                          icon: const Icon(Icons.date_range_rounded, size: 16),
+                          label: Text(
+                            _range == null ? 'Pick dates' : 'Change dates',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xs),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         const gap = Space.xs;
@@ -220,6 +342,7 @@ class CustomerDetailView extends ConsumerWidget {
                                 value: Money.format(due, compact: true),
                                 danger: due > 0,
                               ),
+                              _Stat(label: 'Bookings', value: '$bookings'),
                             ])
                               SizedBox(width: tileWidth, child: tile),
                           ],
@@ -228,16 +351,51 @@ class CustomerDetailView extends ConsumerWidget {
                     ),
                     const SizedBox(height: Space.xl),
                     SectionHeader(
+                      title: 'Tracking stages',
+                      subtitle: bills.isEmpty
+                          ? 'No bookings in this period'
+                          : 'Where $bookings document'
+                                '${bookings == 1 ? '' : 's'} stand',
+                    ),
+                    AppCard(
+                      child: Wrap(
+                        spacing: Space.md,
+                        runSpacing: Space.sm,
+                        children: [
+                          for (final stage in trackedStages)
+                            _StageStat(
+                              label: stage.label,
+                              count: stageCounts[stage] ?? 0,
+                              icon: switch (stage) {
+                                ShipmentStatus.booked =>
+                                  Icons.receipt_long_outlined,
+                                ShipmentStatus.pickedUp =>
+                                  Icons.inventory_2_outlined,
+                                ShipmentStatus.inTransit =>
+                                  Icons.local_shipping_outlined,
+                                ShipmentStatus.outForDelivery =>
+                                  Icons.delivery_dining_outlined,
+                                _ => Icons.check_circle_outline_rounded,
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: Space.xl),
+                    SectionHeader(
                       title: 'Bills',
                       subtitle: bills.isEmpty
                           ? 'No bookings yet'
-                          : '${bills.length} booking${bills.length == 1 ? '' : 's'}',
+                          : '${bills.length} bill${bills.length == 1 ? '' : 's'} · '
+                                '$bookings booking${bookings == 1 ? '' : 's'}',
                     ),
                     if (bills.isEmpty)
                       const EmptyState(
                         compact: true,
                         title: 'No bills yet',
-                        message: 'Create the first bill for this customer and it will show here.',
+                        message:
+                            'Create the first bill for this customer and it '
+                            'will show here.',
                         icon: Icons.receipt_long_outlined,
                       )
                     else
@@ -255,6 +413,43 @@ class CustomerDetailView extends ConsumerWidget {
                             ) ...[
                               _CustomerBillRow(bill: bills[index]),
                               if (index != bills.length - 1)
+                                Divider(height: 1, color: colors.outlineSoft),
+                            ],
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: Space.xl),
+                    SectionHeader(
+                      title: 'Complaints',
+                      subtitle: complaints.isEmpty
+                          ? 'Nothing raised'
+                          : '${complaints.length} on record',
+                    ),
+                    if (complaints.isEmpty)
+                      AppCard(
+                        child: Text(
+                          'No complaints for this customer. Anything raised '
+                          'from the Complaints screen will appear here.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      AppCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.sm,
+                          vertical: Space.xxs,
+                        ),
+                        child: Column(
+                          children: [
+                            for (
+                              var index = 0;
+                              index < complaints.length;
+                              index++
+                            ) ...[
+                              _ComplaintRow(complaint: complaints[index]),
+                              if (index != complaints.length - 1)
                                 Divider(height: 1, color: colors.outlineSoft),
                             ],
                           ],
@@ -331,6 +526,125 @@ class CustomerDetailView extends ConsumerWidget {
   }
 }
 
+class _StageStat extends StatelessWidget {
+  const _StageStat({
+    required this.label,
+    required this.count,
+    required this.icon,
+  });
+
+  final String label;
+  final int count;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final active = count > 0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 17,
+          color: active ? theme.colorScheme.primary : colors.outlineSoft,
+        ),
+        const SizedBox(width: 6),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$count',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: active ? null : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ComplaintRow extends StatelessWidget {
+  const _ComplaintRow({required this.complaint});
+
+  final Complaint complaint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.sm,
+        vertical: Space.sm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            complaint.status == ComplaintStatus.open
+                ? Icons.error_outline_rounded
+                : Icons.check_circle_outline_rounded,
+            size: 18,
+            color: complaint.status == ComplaintStatus.open
+                ? colors.warning
+                : colors.success,
+          ),
+          const SizedBox(width: Space.xs),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(complaint.category, style: theme.textTheme.titleSmall),
+                Text(
+                  complaint.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.xs),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              StatusPill(
+                label: complaint.status == ComplaintStatus.open
+                    ? 'Open'
+                    : 'Resolved',
+                tone: complaint.status == ComplaintStatus.open
+                    ? PillTone.warning
+                    : PillTone.success,
+                dense: true,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                Dates.relative(complaint.createdAt),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Stat extends StatelessWidget {
   const _Stat({required this.label, required this.value, this.danger = false});
 
@@ -398,7 +712,7 @@ class _CustomerBillRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${bill.fromCity} → ${bill.toCity}',
+                    bill.routeSummary,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall,
@@ -416,12 +730,21 @@ class _CustomerBillRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                MoneyText(
-                  bill.actualPaise,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                if (bill.actualKnown)
+                  MoneyText(
+                    bill.actualPaise,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                else
+                  Text(
+                    'Pending',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: context.palette.warning,
+                    ),
                   ),
-                ),
                 StatusPill.payment(bill.paymentStatus, dense: true),
               ],
             ),

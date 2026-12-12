@@ -10,9 +10,17 @@ class BusinessSetup {
     required this.businessName,
     required this.commissionRateBp,
     required this.onboardingCompleted,
+    this.businessAddress = '',
+    this.businessPhone = '',
+    this.businessGstin = '',
   });
 
   final String businessName;
+
+  /// Printed on bills/PDFs when set (Settings → Business profile, Q-04).
+  final String businessAddress;
+  final String businessPhone;
+  final String businessGstin;
 
   /// Rate in basis points. Defaults to the owner-confirmed 25% (2500 bp)
   /// when nothing is stored; editable in Settings at any time (ADR-014).
@@ -22,11 +30,24 @@ class BusinessSetup {
 
   bool get hasCommission => commissionRateBp != null && commissionRateBp! > 0;
 
+  /// Second line printed under the business name on bills and PDFs.
+  String get pdfBranchLine {
+    final parts = <String>[
+      if (businessAddress.trim().isNotEmpty) businessAddress.trim(),
+      if (businessPhone.trim().isNotEmpty) businessPhone.trim(),
+      if (businessGstin.trim().isNotEmpty) 'GSTIN ${businessGstin.trim()}',
+    ];
+    return parts.isEmpty ? 'Courier Service, Namakkal' : parts.join(' · ');
+  }
+
   BusinessSetup copyWith({
     String? businessName,
     int? commissionRateBp,
     bool clearCommission = false,
     bool? onboardingCompleted,
+    String? businessAddress,
+    String? businessPhone,
+    String? businessGstin,
   }) {
     return BusinessSetup(
       businessName: businessName ?? this.businessName,
@@ -34,6 +55,9 @@ class BusinessSetup {
           ? null
           : (commissionRateBp ?? this.commissionRateBp),
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      businessAddress: businessAddress ?? this.businessAddress,
+      businessPhone: businessPhone ?? this.businessPhone,
+      businessGstin: businessGstin ?? this.businessGstin,
     );
   }
 }
@@ -48,6 +72,9 @@ class SetupController extends Notifier<BusinessSetup> {
       businessName: _preferences.businessName,
       commissionRateBp: _preferences.commissionRateBp,
       onboardingCompleted: _preferences.onboardingCompleted,
+      businessAddress: _preferences.businessAddress,
+      businessPhone: _preferences.businessPhone,
+      businessGstin: _preferences.businessGSTIN,
     );
   }
 
@@ -74,6 +101,24 @@ class SetupController extends Notifier<BusinessSetup> {
     if (trimmed.isEmpty) return;
     await _preferences.setBusinessName(trimmed);
     state = state.copyWith(businessName: trimmed);
+  }
+
+  Future<void> setBusinessDetails({
+    required String address,
+    required String phone,
+    required String gstin,
+  }) async {
+    final a = address.trim();
+    final p = phone.trim();
+    final g = gstin.trim();
+    await _preferences.setBusinessAddress(a);
+    await _preferences.setBusinessPhone(p);
+    await _preferences.setBusinessGSTIN(g);
+    state = state.copyWith(
+      businessAddress: a,
+      businessPhone: p,
+      businessGstin: g,
+    );
   }
 
   Future<void> setCommissionRate(int? basisPoints) async {

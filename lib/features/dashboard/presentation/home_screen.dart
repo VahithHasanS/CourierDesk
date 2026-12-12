@@ -321,7 +321,7 @@ class _HeroCard extends StatelessWidget {
                       const SizedBox(width: Space.xs),
                       Expanded(
                         child: Text(
-                          '${today.billCount} booking${today.billCount == 1 ? '' : 's'}',
+                          '${today.bookingCount} booking${today.bookingCount == 1 ? '' : 's'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
@@ -691,7 +691,8 @@ class _MetricsSection extends StatelessWidget {
                 label: 'Gross bookings',
                 icon: Icons.receipt_long_outlined,
                 value: MoneyText(month.grossPaise, compact: true),
-                caption: '${month.billCount} bills',
+                caption:
+                    '${month.bookingCount} booking${month.bookingCount == 1 ? '' : 's'}',
               ),
               MetricTile(
                 label: 'Outstanding',

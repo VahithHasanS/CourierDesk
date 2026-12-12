@@ -76,6 +76,38 @@ class AppPreferences {
     }
   }
 
+  // Business profile fields for PDF headers (Q-04)
+  static const _kBusinessAddress = 'business_address';
+  static const _kBusinessPhone = 'business_phone';
+  static const _kBusinessGSTIN = 'business_gstin';
+  static const _kBusinessLogo = 'business_logo';
+
+  String get businessAddress =>
+      _prefs.getString(_kBusinessAddress) ?? 'PC-4, Namakkal, Tamil Nadu';
+
+  Future<void> setBusinessAddress(String value) =>
+      _prefs.setString(_kBusinessAddress, value);
+
+  String get businessPhone => _prefs.getString(_kBusinessPhone) ?? '';
+
+  Future<void> setBusinessPhone(String value) =>
+      _prefs.setString(_kBusinessPhone, value);
+
+  String get businessGSTIN => _prefs.getString(_kBusinessGSTIN) ?? '';
+
+  Future<void> setBusinessGSTIN(String value) =>
+      _prefs.setString(_kBusinessGSTIN, value);
+
+  String? get businessLogo => _prefs.getString(_kBusinessLogo);
+
+  Future<void> setBusinessLogo(String? value) async {
+    if (value == null) {
+      await _prefs.remove(_kBusinessLogo);
+    } else {
+      await _prefs.setString(_kBusinessLogo, value);
+    }
+  }
+
   // Reminder preferences (P15-04). Defaults mirror the Reminders screen.
   bool get reminderDue => _prefs.getBool('reminder_due') ?? true;
   bool get reminderFollowUps => _prefs.getBool('reminder_followups') ?? true;

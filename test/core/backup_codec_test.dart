@@ -3,7 +3,7 @@ import 'package:courierdesk/core/demo/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('BackupCodec (plain local backup v2)', () {
+  group('BackupCodec (plain local backup v3)', () {
     test('bill round-trips including commission snapshot', () {
       final bill = Bill(
         id: 'b1',
@@ -129,6 +129,121 @@ void main() {
       expect(cm.priority, ComplaintPriority.high);
       expect(cm.billNo, 'CD-2612-0001');
       expect(cm.followUpAt, complaint.followUpAt);
+    });
+
+    test('v3 bulk bill with tracking ID and pending amount round-trips', () {
+      final bulk = Bill(
+        id: 'b-bulk',
+        billNo: 'CD-2612-0042',
+        customerId: 'c9',
+        fromName: 'Bulk Sender',
+        fromCity: 'Namakkal',
+        fromPhone: '9842011223',
+        toName: '',
+        toCity: '',
+        toPhone: '',
+        actualPaise: 0,
+        paidPaise: 5000,
+        bookingDate: DateTime(2026, 12, 4),
+        submittedAt: DateTime(2026, 12, 4, 9),
+        source: 'Branch',
+        account: 'CREDIT',
+        paymentMethod: 'UPI',
+        trackingStatus: ShipmentStatus.booked,
+        kind: BillKind.bulk,
+        quantity: 12,
+        actualKnown: false,
+        commissionRateBp: 2500,
+      );
+      final restored = BackupCodec.billFromJson(BackupCodec.billToJson(bulk));
+      expect(restored.kind, BillKind.bulk);
+      expect(restored.quantity, 12);
+      expect(restored.actualKnown, isFalse);
+      expect(restored.bookingCount, 12);
+      expect(restored.paymentStatus, PaymentStatus.amountPending);
+
+      final small = Bill(
+        id: 'b-small',
+        billNo: 'CD-2612-0043',
+        customerId: 'c3',
+        fromName: 'Small Sender',
+        fromCity: 'Namakkal',
+        fromPhone: '1',
+        toName: 'Receiver',
+        toCity: 'Salem',
+        toPhone: '2',
+        actualPaise: 9000,
+        paidPaise: 0,
+        bookingDate: DateTime(2026, 12, 4),
+        submittedAt: DateTime(2026, 12, 4, 9),
+        source: 'Route',
+        account: 'CASH',
+        paymentMethod: 'Wallet',
+        trackingStatus: ShipmentStatus.booked,
+        trackingId: 'NKL637001',
+      );
+      final restoredSmall = BackupCodec.billFromJson(
+        BackupCodec.billToJson(small),
+      );
+      expect(restoredSmall.trackingId, 'NKL637001');
+      expect(restoredSmall.kind, BillKind.small);
+      expect(restoredSmall.quantity, 1);
+      expect(restoredSmall.actualKnown, isTrue);
+    });
+
+    test(
+      'a v2 bill JSON without v3 fields restores as a small priced bill',
+      () {
+        final restored = BackupCodec.billFromJson({
+          'id': 'b-v2',
+          'billNo': 'CD-2612-0007',
+          'customerId': 'c1',
+          'fromName': 'Legacy Sender',
+          'fromCity': 'Namakkal',
+          'fromPhone': '1',
+          'toName': 'Receiver',
+          'toCity': 'Salem',
+          'toPhone': '2',
+          'actualPaise': 7000,
+          'paidPaise': 7000,
+          'bookingDate': DateTime(2026, 12, 1).toIso8601String(),
+          'submittedAt': DateTime(2026, 12, 1).toIso8601String(),
+          'source': 'Branch',
+          'account': 'CASH',
+          'paymentMethod': 'Wallet',
+          'trackingStatus': 'delivered',
+          'commissionRateBp': 2500,
+        });
+        expect(restored.kind, BillKind.small);
+        expect(restored.quantity, 1);
+        expect(restored.trackingId, isNull);
+        expect(restored.actualKnown, isTrue);
+        expect(restored.paymentStatus, PaymentStatus.paid);
+      },
+    );
+
+    test('bulk document round-trips its consignee and stage', () {
+      final document = BulkDocument(
+        id: 'd1',
+        billId: 'b-bulk',
+        toName: 'Consignee',
+        toCity: 'Salem',
+        toPhone: '9842099887',
+        toPincode: '636001',
+        toAddress: '12 Bazaar Street',
+        trackingId: 'NKL637042',
+        status: ShipmentStatus.inTransit,
+        createdAt: DateTime(2026, 12, 2),
+        updatedAt: DateTime(2026, 12, 4),
+      );
+      final restored = BackupCodec.bulkDocumentFromJson(
+        BackupCodec.bulkDocumentToJson(document),
+      );
+      expect(restored.billId, 'b-bulk');
+      expect(restored.toCity, 'Salem');
+      expect(restored.trackingId, 'NKL637042');
+      expect(restored.status, ShipmentStatus.inTransit);
+      expect(restored.updatedAt, document.updatedAt);
     });
   });
 }

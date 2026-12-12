@@ -8,6 +8,7 @@ import 'models.dart';
 class BusinessMetrics {
   const BusinessMetrics({
     required this.billCount,
+    required this.bookingCount,
     required this.grossPaise,
     required this.collectedPaise,
     required this.outstandingPaise,
@@ -17,7 +18,11 @@ class BusinessMetrics {
     required this.expensesPaise,
   });
 
+  /// Bill records (one bulk bill counts once).
   final int billCount;
+
+  /// Documents booked — small bills count 1, bulk bills count their quantity.
+  final int bookingCount;
   final int grossPaise;
   final int collectedPaise;
   final int outstandingPaise;
@@ -33,6 +38,7 @@ class BusinessMetrics {
 
   static const empty = BusinessMetrics(
     billCount: 0,
+    bookingCount: 0,
     grossPaise: 0,
     collectedPaise: 0,
     outstandingPaise: 0,
@@ -63,10 +69,15 @@ abstract final class Insights {
     var excess = 0;
     var commission = 0;
     var payable = 0;
+    var bookings = 0;
 
     for (final bill in scoped) {
-      gross += bill.actualPaise;
+      bookings += bill.bookingCount;
+      // Payments are real money, so they count even while an amount is
+      // pending. Revenue, dues and commission wait for the price.
       collected += bill.paidPaise;
+      if (!bill.actualKnown) continue;
+      gross += bill.actualPaise;
       outstanding += bill.duePaise;
       excess += bill.excessPaise;
       // Per-bill snapshot (ADR-014) wins over the current setting, so rate
@@ -87,6 +98,7 @@ abstract final class Insights {
 
     return BusinessMetrics(
       billCount: scoped.length,
+      bookingCount: bookings,
       grossPaise: gross,
       collectedPaise: collected,
       outstandingPaise: outstanding,
@@ -150,6 +162,112 @@ abstract final class Insights {
         .toList();
   }
 
+  /// "Booked by" breakdown: document count + known value per source.
+  static List<BreakdownSlice> sourceSlices(List<Bill> bills) {
+    final counts = <String, int>{};
+    final amounts = <String, int>{};
+    for (final bill in bills) {
+      counts.update(
+        bill.source,
+        (value) => value + bill.bookingCount,
+        ifAbsent: () => bill.bookingCount,
+      );
+      if (bill.actualKnown) {
+        amounts.update(
+          bill.source,
+          (value) => value + bill.actualPaise,
+          ifAbsent: () => bill.actualPaise,
+        );
+      }
+    }
+    final entries = counts.entries.toList()
+      ..sort((a, b) {
+        final amount = (amounts[b.key] ?? 0).compareTo(amounts[a.key] ?? 0);
+        return amount != 0 ? amount : b.value.compareTo(a.value);
+      });
+    return [
+      for (final entry in entries)
+        BreakdownSlice(
+          label: entry.key,
+          count: entry.value,
+          amountPaise: amounts[entry.key] ?? 0,
+        ),
+    ];
+  }
+
+  /// Cash vs Credit account breakdown.
+  static List<BreakdownSlice> accountSlices(List<Bill> bills) {
+    final counts = <String, int>{};
+    final amounts = <String, int>{};
+    for (final bill in bills) {
+      final label = bill.isCredit ? 'Credit' : 'Cash';
+      counts.update(
+        label,
+        (value) => value + bill.bookingCount,
+        ifAbsent: () => bill.bookingCount,
+      );
+      if (bill.actualKnown) {
+        amounts.update(
+          label,
+          (value) => value + bill.actualPaise,
+          ifAbsent: () => bill.actualPaise,
+        );
+      }
+    }
+    return _sortedSlices(counts, amounts, ['Cash', 'Credit']);
+  }
+
+  /// Payment methods from the auditable ledger, scoped by payment date.
+  static List<BreakdownSlice> paymentMethodSlices(
+    List<BillPayment> payments, {
+    required DateTime from,
+    required DateTime to,
+  }) {
+    final counts = <String, int>{};
+    final amounts = <String, int>{};
+    for (final payment in payments) {
+      if (!_within(payment.paidAt, from, to)) continue;
+      counts.update(payment.method, (value) => value + 1, ifAbsent: () => 1);
+      amounts.update(
+        payment.method,
+        (value) => value + payment.amountPaise,
+        ifAbsent: () => payment.amountPaise,
+      );
+    }
+    return _sortedSlices(counts, amounts, const []);
+  }
+
+  static List<BreakdownSlice> _sortedSlices(
+    Map<String, int> counts,
+    Map<String, int> amounts,
+    List<String> preferredOrder,
+  ) {
+    final labels = counts.keys.toList()
+      ..sort((a, b) {
+        final amount = (amounts[b] ?? 0).compareTo(amounts[a] ?? 0);
+        if (amount != 0) return amount;
+        return counts[b]!.compareTo(counts[a]!);
+      });
+    if (preferredOrder.isNotEmpty) {
+      labels.sort((a, b) {
+        final ai = preferredOrder.indexOf(a);
+        final bi = preferredOrder.indexOf(b);
+        if (ai == -1 && bi == -1) return 0;
+        if (ai == -1) return 1;
+        if (bi == -1) return -1;
+        return ai.compareTo(bi);
+      });
+    }
+    return [
+      for (final label in labels)
+        BreakdownSlice(
+          label: label,
+          count: counts[label] ?? 0,
+          amountPaise: amounts[label] ?? 0,
+        ),
+    ];
+  }
+
   static List<AgingBucket> aging(List<Bill> bills, {DateTime? asOf}) {
     final now = asOf ?? DateTime.now();
     const labels = ['0–15 days', '16–30 days', '31–60 days', '60+ days'];
@@ -166,7 +284,8 @@ abstract final class Insights {
           ? 2
           : 3;
       amounts[index] += bill.duePaise;
-      counts[index] += 1;
+      // Each document inside a bulk bill is a booking still waiting.
+      counts[index] += bill.bookingCount;
     }
     return List.generate(
       labels.length,

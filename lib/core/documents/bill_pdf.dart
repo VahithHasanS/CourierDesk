@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:barcode/barcode.dart' as barcode;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 
+import '../demo/insights.dart';
 import '../demo/models.dart';
 import '../utils/money.dart';
 
@@ -91,6 +93,7 @@ abstract final class BillPdf {
   }
 
   static String _statusText(Bill bill) => switch (bill.paymentStatus) {
+    PaymentStatus.amountPending => 'AMOUNT PENDING',
     PaymentStatus.paid => 'PAID',
     PaymentStatus.pending => 'PARTLY PAID',
     PaymentStatus.unpaid => 'UNPAID',
@@ -104,7 +107,9 @@ abstract final class BillPdf {
     List<BillPayment> payments = const [],
   }) async {
     final doc = pw.Document(title: 'Bill ${bill.billNo}', author: businessName);
-    final balanceLabel = bill.duePaise > 0
+    final balanceLabel = !bill.actualKnown
+        ? 'Amount pending'
+        : bill.duePaise > 0
         ? 'Balance due'
         : bill.excessPaise > 0
         ? 'Excess received'
@@ -190,10 +195,45 @@ abstract final class BillPdf {
                 width: 0.7,
               ),
             ),
+            if (bill.trackingId != null && bill.trackingId!.isNotEmpty) ...[
+              pw.SizedBox(height: 8),
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Container(
+                    width: 150,
+                    height: 34,
+                    child: pw.BarcodeWidget(
+                      barcode: barcode.Barcode.code128(),
+                      data: bill.trackingId!,
+                      drawText: false,
+                    ),
+                  ),
+                  pw.SizedBox(width: 10),
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'TRACKING ID',
+                        style: _style(
+                          7.5,
+                          font: _bold,
+                          color: pdf.PdfColors.grey700,
+                        ),
+                      ),
+                      pw.Text(bill.trackingId!, style: _style(12, font: _bold)),
+                    ],
+                  ),
+                ],
+              ),
+            ],
             pw.SizedBox(height: 12),
             pw.TableHelper.fromTextArray(
               data: [
-                ['Parcel charges (Actual)', rupees(bill.actualPaise)],
+                [
+                  'Parcel charges (Actual)',
+                  bill.actualKnown ? rupees(bill.actualPaise) : 'Pending',
+                ],
                 ['Paid', rupees(bill.paidPaise)],
               ],
               cellStyle: _style(10.5),
@@ -220,11 +260,13 @@ abstract final class BillPdf {
                 children: [
                   pw.Text(balanceLabel, style: _style(11, font: _bold)),
                   pw.Text(
-                    rupees(
-                      balanceLabel == 'Balance due'
-                          ? bill.duePaise
-                          : bill.excessPaise,
-                    ),
+                    !bill.actualKnown
+                        ? '-'
+                        : rupees(
+                            balanceLabel == 'Balance due'
+                                ? bill.duePaise
+                                : bill.excessPaise,
+                          ),
                     style: _style(11, font: _bold),
                   ),
                 ],
@@ -236,7 +278,10 @@ abstract final class BillPdf {
               children: [
                 pw.Expanded(
                   child: pw.Text(
-                    'Amount in words: ${Money.amountInWords(bill.actualPaise)}',
+                    bill.actualKnown
+                        ? 'Amount in words: '
+                              '${Money.amountInWords(bill.actualPaise)}'
+                        : 'Amount in words: to be confirmed with the customer.',
                     style: _style(9.5, font: _italic),
                   ),
                 ),
@@ -345,6 +390,262 @@ abstract final class BillPdf {
     return doc.save();
   }
 
+  /// Bulk bill receipt: one entry covering many documents, with every
+  /// completed document listed. A5 portrait, paginated when the list is long.
+  static Future<Uint8List> buildBulkReceipt({
+    required Bill bill,
+    required String businessName,
+    String branchLine = 'Courier Service, Namakkal',
+    List<BulkDocument> documents = const [],
+    List<BillPayment> payments = const [],
+  }) async {
+    final doc = pw.Document(
+      title: 'Bulk bill ${bill.billNo}',
+      author: businessName,
+    );
+    final completed = documents.length;
+    final balanceLabel = !bill.actualKnown
+        ? 'Amount pending'
+        : bill.duePaise > 0
+        ? 'Balance due'
+        : bill.excessPaise > 0
+        ? 'Excess received'
+        : 'Settled';
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: _marginFormat,
+        header: (context) => pw.Column(
+          children: [_header(businessName, branchLine), pw.SizedBox(height: 8)],
+        ),
+        footer: (context) => pw.Text(
+          'Page ${context.pageNumber} of ${context.pagesCount}',
+          style: _style(8, color: pdf.PdfColors.grey700),
+          textAlign: pw.TextAlign.center,
+        ),
+        build: (context) => [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('BULK RECEIPT', style: _style(14, font: _bold)),
+              pw.Text(
+                '${bill.billNo} · ${_dateFormat.format(bill.bookingDate)}',
+                style: _style(10, font: _bold),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 8),
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: _partyBox('FROM (BOOKED BY)', [
+                  bill.fromName,
+                  bill.fromCity,
+                  if (bill.fromPhone.isNotEmpty) bill.fromPhone,
+                ]),
+              ),
+              pw.SizedBox(width: 10),
+              pw.Expanded(
+                child: _partyBox('BULK SUMMARY', [
+                  '${bill.quantity} documents',
+                  '$completed completed · ${bill.quantity - completed} open',
+                  '${bill.source} · ${bill.account}',
+                ]),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          pw.TableHelper.fromTextArray(
+            data: [
+              [
+                'Parcel charges (Actual)',
+                bill.actualKnown ? rupees(bill.actualPaise) : 'Pending',
+              ],
+              ['Paid', rupees(bill.paidPaise)],
+              [
+                balanceLabel,
+                !bill.actualKnown
+                    ? '-'
+                    : rupees(
+                        balanceLabel == 'Balance due'
+                            ? bill.duePaise
+                            : bill.excessPaise,
+                      ),
+              ],
+            ],
+            cellStyle: _style(10.5),
+            cellAlignments: {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerRight,
+            },
+            border: pw.TableBorder.all(
+              color: pdf.PdfColors.grey500,
+              width: 0.7,
+            ),
+          ),
+          pw.SizedBox(height: 10),
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: pw.Text(
+                  bill.actualKnown
+                      ? 'Amount in words: '
+                            '${Money.amountInWords(bill.actualPaise)}'
+                      : 'Amount in words: to be confirmed with the customer.',
+                  style: _style(9.5, font: _italic),
+                ),
+              ),
+              pw.SizedBox(width: 12),
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: pdf.PdfColors.black, width: 1.4),
+                ),
+                child: pw.Text(
+                  _statusText(bill),
+                  style: _style(11, font: _bold),
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Documents completed ($completed of ${bill.quantity})',
+            style: _style(11, font: _bold),
+          ),
+          pw.SizedBox(height: 4),
+          if (documents.isEmpty)
+            pw.Text(
+              'No documents have been completed yet. Complete each document '
+              'in CourierDesk as it arrives.',
+              style: _style(9.5, font: _italic),
+            )
+          else
+            pw.TableHelper.fromTextArray(
+              headers: const [
+                '#',
+                'Consignee',
+                'City',
+                'Tracking ID',
+                'Status',
+              ],
+              data: [
+                for (var i = 0; i < documents.length; i++)
+                  [
+                    '${i + 1}',
+                    documents[i].toName,
+                    documents[i].toCity,
+                    documents[i].trackingId ?? '-',
+                    documents[i].status.label,
+                  ],
+              ],
+              headerStyle: _style(8.5, font: _bold),
+              cellStyle: _style(9),
+              headerDecoration: const pw.BoxDecoration(
+                color: pdf.PdfColors.grey300,
+              ),
+              cellAlignments: {
+                0: pw.Alignment.centerRight,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerLeft,
+                3: pw.Alignment.centerLeft,
+                4: pw.Alignment.centerLeft,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
+          if (payments.isNotEmpty) ...[
+            pw.SizedBox(height: 12),
+            pw.Text('Payments received', style: _style(10, font: _bold)),
+            pw.SizedBox(height: 4),
+            pw.TableHelper.fromTextArray(
+              headers: const ['Date', 'Method', 'Amount'],
+              data: [
+                for (final p in payments)
+                  [
+                    _dateTimeFormat.format(p.paidAt),
+                    p.method,
+                    rupees(p.amountPaise),
+                  ],
+              ],
+              headerStyle: _style(8.5, font: _bold),
+              cellStyle: _style(9),
+              headerDecoration: const pw.BoxDecoration(
+                color: pdf.PdfColors.grey300,
+              ),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerRight,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
+          ],
+          if (bill.remarks.isNotEmpty) ...[
+            pw.SizedBox(height: 10),
+            pw.Text(
+              'Remarks: ${bill.remarks}',
+              style: _style(9.5, font: _italic),
+            ),
+          ],
+          pw.SizedBox(height: 24),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Container(
+                    width: 130,
+                    decoration: const pw.BoxDecoration(
+                      border: pw.Border(top: pw.BorderSide(width: 0.7)),
+                    ),
+                    child: pw.SizedBox(height: 4),
+                  ),
+                  pw.SizedBox(height: 3),
+                  pw.Text('For $businessName', style: _style(9)),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  pw.Container(
+                    width: 130,
+                    decoration: const pw.BoxDecoration(
+                      border: pw.Border(top: pw.BorderSide(width: 0.7)),
+                    ),
+                    child: pw.SizedBox(height: 4),
+                  ),
+                  pw.SizedBox(height: 3),
+                  pw.Text('Receiver signature', style: _style(9)),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 10),
+          pw.Text(
+            'One bulk receipt covers every document listed above. '
+            'Keep it for settlement and follow-up.',
+            style: _style(8, font: _italic, color: pdf.PdfColors.grey700),
+            textAlign: pw.TextAlign.center,
+          ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
   /// Multi-page A5 statement (dues, weekly settlement, monthly summary).
   /// [rows] are pre-formatted strings; the last column is right-aligned.
   static Future<Uint8List> buildStatement({
@@ -410,6 +711,181 @@ abstract final class BillPdf {
               pw.Text(totalText, style: _style(12, font: _bold)),
             ],
           ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
+  /// A4 business report for Reports → Export PDF: period summary, the three
+  /// breakdowns (booked by / account type / payment method) and every bill
+  /// in the period. Amount-pending bills list their amount as pending and
+  /// contribute only to booking counts.
+  static Future<Uint8List> buildReport({
+    required String businessName,
+    String branchLine = 'Courier Service, Namakkal',
+    required String title,
+    required String periodLabel,
+    required BusinessMetrics metrics,
+    required List<BreakdownSlice> sourceSlices,
+    required List<BreakdownSlice> accountSlices,
+    required List<BreakdownSlice> paymentSlices,
+    required List<Bill> bills,
+  }) async {
+    final doc = pw.Document(title: title, author: businessName);
+    final a4 = pdf.PdfPageFormat.a4.copyWith(
+      marginTop: 36,
+      marginBottom: 36,
+      marginLeft: 36,
+      marginRight: 36,
+    );
+
+    pw.Widget breakdownTable(String heading, List<BreakdownSlice> slices) {
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(heading, style: _style(11, font: _bold)),
+          pw.SizedBox(height: 4),
+          if (slices.isEmpty)
+            pw.Text('No data in this period.', style: _style(9.5))
+          else
+            pw.TableHelper.fromTextArray(
+              headers: const ['', 'Bookings', 'Amount'],
+              data: [
+                for (final slice in slices)
+                  [
+                    slice.label,
+                    '${slice.count}',
+                    slice.amountPaise == 0 && slice.count > 0
+                        ? '—'
+                        : rupees(slice.amountPaise),
+                  ],
+              ],
+              headerStyle: _style(8.5, font: _bold),
+              cellStyle: _style(9.5),
+              headerDecoration: const pw.BoxDecoration(
+                color: pdf.PdfColors.grey300,
+              ),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerRight,
+                2: pw.Alignment.centerRight,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
+          pw.SizedBox(height: 12),
+        ],
+      );
+    }
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: a4,
+        header: (context) => pw.Column(
+          children: [
+            _header(businessName, branchLine),
+            pw.SizedBox(height: 8),
+            pw.Text(title, style: _style(15, font: _bold)),
+            pw.SizedBox(height: 2),
+            pw.Text(
+              periodLabel,
+              style: _style(9.5, color: pdf.PdfColors.grey700),
+            ),
+            pw.SizedBox(height: 10),
+          ],
+        ),
+        footer: (context) => pw.Text(
+          'Page ${context.pageNumber} of ${context.pagesCount}',
+          style: _style(8, color: pdf.PdfColors.grey700),
+          textAlign: pw.TextAlign.center,
+        ),
+        build: (context) => [
+          pw.Text('Summary', style: _style(12, font: _bold)),
+          pw.SizedBox(height: 4),
+          pw.TableHelper.fromTextArray(
+            headers: const ['Measure', 'Value'],
+            data: [
+              ['Bookings (documents)', '${metrics.bookingCount}'],
+              ['Bill records', '${metrics.billCount}'],
+              ['Gross bookings', rupees(metrics.grossPaise)],
+              ['Collected', rupees(metrics.collectedPaise)],
+              ['Outstanding', rupees(metrics.outstandingPaise)],
+              ['Commission (branch share)', rupees(metrics.commissionPaise)],
+              ['Courier payable', rupees(metrics.courierPayablePaise)],
+              ['Expenses', rupees(metrics.expensesPaise)],
+              ['Net profit', rupees(metrics.netProfitPaise)],
+            ],
+            headerStyle: _style(8.5, font: _bold),
+            cellStyle: _style(9.5),
+            headerDecoration: const pw.BoxDecoration(
+              color: pdf.PdfColors.grey300,
+            ),
+            cellAlignments: {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerRight,
+            },
+            border: pw.TableBorder.all(
+              color: pdf.PdfColors.grey500,
+              width: 0.7,
+            ),
+          ),
+          pw.SizedBox(height: 14),
+          breakdownTable('Booked by', sourceSlices),
+          breakdownTable('Account type', accountSlices),
+          breakdownTable('Payment methods (from payments)', paymentSlices),
+          pw.Text('Bills in this period', style: _style(12, font: _bold)),
+          pw.SizedBox(height: 4),
+          if (bills.isEmpty)
+            pw.Text('No bills in this period.', style: _style(9.5))
+          else
+            pw.TableHelper.fromTextArray(
+              headers: const [
+                'Date',
+                'Bill No',
+                'From',
+                'To / Documents',
+                'Amount',
+                'Paid',
+                'Status',
+              ],
+              data: [
+                for (final bill in bills)
+                  [
+                    _dateFormat.format(bill.bookingDate),
+                    bill.billNo,
+                    bill.fromName,
+                    bill.isBulk
+                        ? '${bill.quantity} documents'
+                        : '${bill.toName}, ${bill.toCity}',
+                    bill.actualKnown
+                        ? rupees(bill.actualPaise)
+                        : 'Amount pending',
+                    rupees(bill.paidPaise),
+                    _statusText(bill),
+                  ],
+              ],
+              headerStyle: _style(8, font: _bold),
+              cellStyle: _style(8.5),
+              headerDecoration: const pw.BoxDecoration(
+                color: pdf.PdfColors.grey300,
+              ),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerLeft,
+                3: pw.Alignment.centerLeft,
+                4: pw.Alignment.centerRight,
+                5: pw.Alignment.centerRight,
+                6: pw.Alignment.centerLeft,
+              },
+              border: pw.TableBorder.all(
+                color: pdf.PdfColors.grey500,
+                width: 0.7,
+              ),
+            ),
         ],
       ),
     );

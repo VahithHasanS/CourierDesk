@@ -1,12 +1,19 @@
+import 'dart:io';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/documents/bill_pdf.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
@@ -57,6 +64,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final theme = Theme.of(context);
     final colors = context.palette;
     final bills = ref.watch(billsProvider);
+    final payments = ref.watch(paymentsProvider);
     final expenses = ref.watch(expensesProvider);
     final customers = ref.watch(customersProvider);
     final setup = ref.watch(setupControllerProvider);
@@ -89,6 +97,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         .toList();
     final cities = <String, int>{};
     for (final bill in scopedBills) {
+      // Bulk bills have no single destination and pending bills have no
+      // value yet — neither belongs in a city ranking.
+      if (bill.isBulk || !bill.actualKnown) continue;
       cities.update(
         bill.toCity,
         (value) => value + bill.actualPaise,
@@ -98,18 +109,34 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final topCities = cities.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
+    final sourceSlices = Insights.sourceSlices(scopedBills);
+    final accountSlices = Insights.accountSlices(scopedBills);
+    final paymentSlices = Insights.paymentMethodSlices(
+      payments,
+      from: range.from,
+      to: range.to,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reports'),
         actions: [
           IconButton(
             tooltip: 'Export CSV',
-            onPressed: () => _export(context, 'CSV'),
+            onPressed: () => _exportCsv(context, scopedBills),
             icon: const Icon(Icons.table_view_outlined, size: 20),
           ),
           IconButton(
             tooltip: 'Export PDF',
-            onPressed: () => _export(context, 'PDF'),
+            onPressed: () => _exportPdf(
+              context,
+              metrics: metrics,
+              periodLabel: _periodLabel(_period, range),
+              sourceSlices: sourceSlices,
+              accountSlices: accountSlices,
+              paymentSlices: paymentSlices,
+              bills: scopedBills,
+            ),
             icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
           ),
           const SizedBox(width: Space.xxs),
@@ -205,7 +232,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                                   metrics.grossPaise,
                                   compact: true,
                                 ),
-                                caption: '${metrics.billCount} bills',
+                                caption:
+                                    '${metrics.bookingCount} booking${metrics.bookingCount == 1 ? '' : 's'} · '
+                                    '${metrics.billCount} bill${metrics.billCount == 1 ? '' : 's'}',
                               ),
                               MetricTile(
                                 label: 'Collected',
@@ -300,32 +329,53 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           ),
                         ),
                         const SizedBox(height: Space.xl),
+                        _AgingCard(
+                          buckets: Insights.aging(bills, asOf: range.to),
+                        ),
+                        const SizedBox(height: Space.xl),
+                        const SectionHeader(
+                          title: 'Breakdowns',
+                          subtitle:
+                              'Bookings count documents — every bulk '
+                              'document is one booking',
+                        ),
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final wide = constraints.maxWidth >= 760;
-                            final aging = _AgingCard(
-                              buckets: Insights.aging(bills, asOf: range.to),
+                            final bySource = _DonutCard(
+                              title: 'Booked by',
+                              subtitle: 'Branch, route, CCC and others',
+                              slices: sourceSlices,
                             );
-                            final sources = _BreakdownCard(
-                              title: 'Booking sources',
-                              subtitle: 'Where the work came from',
-                              points: Insights.sourceBreakdown(scopedBills),
+                            final byAccount = _DonutCard(
+                              title: 'Account type',
+                              subtitle: 'Cash vs credit bookings',
+                              slices: accountSlices,
                             );
-                            if (!wide) {
+                            final byPayment = _DonutCard(
+                              title: 'Payment methods',
+                              subtitle: 'From recorded payments',
+                              slices: paymentSlices,
+                            );
+                            if (constraints.maxWidth < 760) {
                               return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  aging,
+                                  bySource,
                                   const SizedBox(height: Space.md),
-                                  sources,
+                                  byAccount,
+                                  const SizedBox(height: Space.md),
+                                  byPayment,
                                 ],
                               );
                             }
                             return Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(child: aging),
+                                Expanded(child: bySource),
                                 const SizedBox(width: Space.md),
-                                Expanded(child: sources),
+                                Expanded(child: byAccount),
+                                const SizedBox(width: Space.md),
+                                Expanded(child: byPayment),
                               ],
                             );
                           },
@@ -395,16 +445,132 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     };
   }
 
-  void _export(BuildContext context, String format) {
+  static String _rupeesText(int paise) {
+    final sign = paise < 0 ? '-' : '';
+    final abs = paise.abs();
+    return '$sign${abs ~/ 100}.${(abs % 100).toString().padLeft(2, '0')}';
+  }
+
+  static String _csvCell(String value) {
+    final needsQuotes =
+        value.contains(',') || value.contains('"') || value.contains('\n');
+    return needsQuotes ? '"${value.replaceAll('"', '""')}"' : value;
+  }
+
+  /// Real CSV export of the bills in the selected period, shared through
+  /// the system share sheet (written to the cache root — share_plus clears
+  /// its own subfolder before copying, same rule as the backup share).
+  Future<void> _exportCsv(BuildContext context, List<Bill> scopedBills) async {
     Haptics.tap();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$format export arrives with the database in Phase 1. '
-          'The figures on screen are ready for it.',
+    try {
+      final sorted = [...scopedBills]
+        ..sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
+      const headers = [
+        'Bill No',
+        'Date',
+        'Kind',
+        'Documents',
+        'From Name',
+        'From City',
+        'From Phone',
+        'To Name',
+        'To City',
+        'To Phone',
+        'Booked By',
+        'Account',
+        'Actual (Rs)',
+        'Paid (Rs)',
+        'Balance (Rs)',
+        'Status',
+        'AWB',
+        'Tracking ID',
+        'Payment Method',
+        'Weight (kg)',
+        'Remarks',
+      ];
+      final lines = <String>[
+        headers.join(','),
+        for (final bill in sorted)
+          [
+            bill.billNo,
+            Dates.date(bill.bookingDate),
+            bill.isBulk ? 'Bulk' : 'Small',
+            '${bill.bookingCount}',
+            bill.fromName,
+            bill.fromCity,
+            bill.fromPhone,
+            bill.toName,
+            bill.toCity,
+            bill.toPhone,
+            bill.source,
+            bill.account,
+            bill.actualKnown ? _rupeesText(bill.actualPaise) : 'Amount pending',
+            _rupeesText(bill.paidPaise),
+            bill.actualKnown ? _rupeesText(bill.balancePaise) : '',
+            bill.paymentStatus.label,
+            bill.awb ?? '',
+            bill.trackingId ?? '',
+            bill.paymentMethod,
+            bill.weightGrams == null
+                ? ''
+                : (bill.weightGrams! / 1000).toString(),
+            bill.remarks,
+          ].map(_csvCell).join(','),
+      ];
+      final cache = await getTemporaryDirectory();
+      final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+      final file = File('${cache.path}/courierdesk_report_$stamp.csv');
+      await file.writeAsString(lines.join('\n'));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'CourierDesk report — ${sorted.length} bills for this period.',
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not export the CSV report.')),
+      );
+    }
+  }
+
+  /// Real PDF export: period summary + breakdowns + bill table, shared as
+  /// a CourierDesk A4 report document.
+  Future<void> _exportPdf(
+    BuildContext context, {
+    required BusinessMetrics metrics,
+    required String periodLabel,
+    required List<BreakdownSlice> sourceSlices,
+    required List<BreakdownSlice> accountSlices,
+    required List<BreakdownSlice> paymentSlices,
+    required List<Bill> bills,
+  }) async {
+    Haptics.tap();
+    try {
+      final setup = ref.read(setupControllerProvider);
+      final sorted = [...bills]
+        ..sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
+      await Printing.sharePdf(
+        bytes: await BillPdf.buildReport(
+          businessName: setup.businessName,
+          branchLine: setup.pdfBranchLine,
+          title: 'Business Report',
+          periodLabel: periodLabel,
+          metrics: metrics,
+          sourceSlices: sourceSlices,
+          accountSlices: accountSlices,
+          paymentSlices: paymentSlices,
+          bills: sorted,
+        ),
+        filename: 'courierdesk_report.pdf',
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not export the PDF report.')),
+      );
+    }
   }
 }
 
@@ -503,7 +669,7 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: Space.xs),
           Text(
             'Gross bookings ${Money.format(metrics.grossPaise)} · '
-            '${metrics.billCount} bills · '
+            '${metrics.bookingCount} bookings (${metrics.billCount} bills) · '
             '${(metrics.collectionRate * 100).round()}% collected',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -720,40 +886,109 @@ class _AgingCard extends StatelessWidget {
   }
 }
 
-class _BreakdownCard extends StatelessWidget {
-  const _BreakdownCard({
+/// Donut breakdown with a legend of bookings + amount per slice.
+/// Sized by amount when the period has known value, otherwise by bookings
+/// (e.g. a period of only amount-pending credit bills).
+class _DonutCard extends StatelessWidget {
+  const _DonutCard({
     required this.title,
     required this.subtitle,
-    required this.points,
+    required this.slices,
   });
 
   final String title;
   final String subtitle;
-  final List<TrendPoint> points;
+  final List<BreakdownSlice> slices;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = points.fold<int>(0, (sum, point) => sum + point.valuePaise);
+    final colors = context.palette;
+    final palette = <Color>[
+      theme.colorScheme.primary,
+      colors.success,
+      colors.info,
+      colors.warning,
+      colors.danger,
+      theme.colorScheme.onSurfaceVariant,
+    ];
+    final totalAmount = slices.fold<int>(0, (sum, s) => sum + s.amountPaise);
+    final totalBookings = slices.fold<int>(0, (sum, s) => sum + s.count);
+    final byAmount = totalAmount > 0;
+
+    Color colorAt(int index) => palette[index % palette.length];
+
     return AppCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(title: title, subtitle: subtitle),
-          if (points.isEmpty)
+          if (slices.isEmpty)
             Text(
               'No data in this period.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             )
-          else
-            for (final point in points) ...[
+          else ...[
+            SizedBox(
+              height: 150,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 42,
+                      sections: [
+                        for (var i = 0; i < slices.length; i++)
+                          PieChartSectionData(
+                            value: byAmount
+                                ? slices[i].amountPaise.toDouble()
+                                : slices[i].count.toDouble(),
+                            color: colorAt(i),
+                            radius: 34,
+                            showTitle: false,
+                          ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$totalBookings',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'bookings',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+            for (var i = 0; i < slices.length; i++) ...[
               Row(
                 children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: colorAt(i),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: Space.xxs),
                   Expanded(
                     child: Text(
-                      point.label,
+                      slices[i].label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -761,27 +996,31 @@ class _BreakdownCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  MoneyText(
-                    point.valuePaise,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  Text(
+                    '${slices[i].count} bookings',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: Space.xxs),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: MoneyText(
+                        slices[i].amountPaise,
+                        compact: true,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(Radii.pill),
-                child: LinearProgressIndicator(
-                  value: total == 0
-                      ? 0
-                      : (point.valuePaise / total).clamp(0.0, 1.0),
-                  minHeight: 6,
-                  backgroundColor: context.palette.sunkenSurface,
-                ),
-              ),
-              const SizedBox(height: Space.sm),
+              if (i != slices.length - 1) const SizedBox(height: 5),
             ],
+          ],
         ],
       ),
     );

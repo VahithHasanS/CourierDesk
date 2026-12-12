@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/demo/demo_providers.dart';
+import '../../core/demo/models.dart';
 import '../../core/utils/haptics.dart';
 import '../theme/app_tokens.dart';
 import 'brand_mark.dart';
@@ -10,7 +13,7 @@ import 'brand_mark.dart';
 /// - Compact: bottom navigation + floating New bill.
 /// - Medium/expanded: navigation rail with the same five destinations so
 ///   state and muscle memory survive a rotation.
-class AdaptiveShell extends StatelessWidget {
+class AdaptiveShell extends ConsumerWidget {
   const AdaptiveShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
@@ -52,17 +55,25 @@ class AdaptiveShell extends StatelessWidget {
     );
   }
 
-  void _newBill(BuildContext context) {
+  void _newBill(BuildContext context, BillKind kind) {
     Haptics.medium();
-    context.push('/bills/new');
+    context.push(kind == BillKind.bulk ? '/bills/new?kind=bulk' : '/bills/new');
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final useRail = width >= Sizes.compactBreakpoint;
     final extendedRail = width >= Sizes.expandedBreakpoint;
     final showFab = navigationShell.currentIndex <= 1;
+    // On the Bills tab the FAB mirrors the visible tab; Home always books a
+    // small bill so the common action stays one tap.
+    final fabKind =
+        navigationShell.currentIndex == 1 &&
+            ref.watch(billKindTabProvider) == BillKind.bulk
+        ? BillKind.bulk
+        : BillKind.small;
+    final fabLabel = fabKind == BillKind.bulk ? 'New bulk bill' : 'New bill';
 
     if (useRail) {
       return Scaffold(
@@ -152,9 +163,9 @@ class AdaptiveShell extends StatelessWidget {
         ),
         floatingActionButton: showFab
             ? FloatingActionButton.extended(
-                onPressed: () => _newBill(context),
+                onPressed: () => _newBill(context, fabKind),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('New bill'),
+                label: Text(fabLabel),
               )
             : null,
       );
@@ -164,9 +175,9 @@ class AdaptiveShell extends StatelessWidget {
       body: navigationShell,
       floatingActionButton: showFab
           ? FloatingActionButton.extended(
-              onPressed: () => _newBill(context),
+              onPressed: () => _newBill(context, fabKind),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('New bill'),
+              label: Text(fabLabel),
             )
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,

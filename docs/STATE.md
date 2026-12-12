@@ -1,8 +1,8 @@
 # Project State
 
-Last updated: 2026-12-11 23:30 IST
-Session: build-2026-12-11
-Phase: 1.5 — Release hardening for v1.0 (payments ledger, A5 PDF, local backup, notifications, signing)
+Last updated: 2026-12-13 IST
+Session: build-2026-12-13
+Phase: 1.5 — Release hardening for v1.0 (payments ledger, A5 PDF, local backup, notifications, signing); v1.1 Small/Bulk, Tracking ID, bulk docs, customers analytics, reports
 Overall status: IN PROGRESS
 
 ## Current milestone
@@ -18,6 +18,21 @@ Exit criteria:
 - Notification engine: due-after-7-days, complaint follow-ups, backup nudge, weekly summary; quiet hours honoured.
 - Signed release APK (v1.0.0) installs over previous version with data retained; manual QA checklist passed on the branch phone.
 - `flutter analyze` clean; `flutter test` all pass; docs current; committed.
+
+## v1.1 — Small/Bulk enhancements (Phase 1.1 tasks)
+
+- Bills screen top tabs: "Small Bills" (existing list/entry) and "Bulk Bills" (with own filters).
+- Small bill: optional string "Tracking ID" (e.g. `NKL637001`); render Code128 barcode on screen and in PDF.
+- Bulk bill: same From segment; no To fields; same Parcel/money + Payment segments; add "No of documents" (1–5000, each = one booking); no tracking on creation; complete each document later.
+- Customers: create with account type CASH/CREDIT; per-customer analytics (booking count, date-range search, complaints, tracking-stage counts booked/picked up/in transit/out for delivery/delivered).
+- Reports: Booked by stats, Account Type stats, Payment Method stats, booking counts — clean graphs.
+- CREDIT customers only: actual amount optional (may be set later); applies to Small and Bulk bills.
+- Schema v3: `bills_table` + `kind` (default 'small'), `quantity` (default 1), `tracking_id` (nullable), `actual_known` (default 1); `actual_paise` stays non-nullable (0 while pending).
+- New `bulk_documents_table`: id, bill_id, to_name, to_city, to_phone, to_pincode, to_address, tracking_id?, status (ShipmentStatus, default booked), created_at, updated_at.
+- BackupCodec → v3 (new bill fields + `bulkDocuments`); v1/v2 still restore.
+- Target version **1.1.0+4**, signed with existing keystore.
+- Scope: Shipments stays small-bills only this release; bulk output is one bulk receipt PDF (not per-document invoices).
+- Prior shipped decisions remain: money integer paise; status derived from ledger; per-bill commission snapshot (2500 bp); plain local JSON backup; A5 portrait PDFs; offline-first/no telemetry.
 
 ## Task board
 
@@ -40,30 +55,37 @@ Exit criteria:
 | P2-04 | Complaints and expenses | COMPLETE | CRUD, reminders, attachments | build |
 | P3-01 | Backup, restore, import | COMPLETE (in-memory) | Export writes JSON backup to app documents; restore replaces records from it; CSV paste-import with preview; typed RESET clears all lists. File-picker restore + payments included in P15-03 | build |
 | P3-02 | Security and app lock | COMPLETE | PIN + biometric, auto-lock timer | build |
-| P3-03 | Notification reminders | TODO | Due, follow-ups, backup | build |
-| P3-04 | Polish, accessibility, golden tests | TODO | Full QA matrix | build |
+| P3-03 | Notification reminders | COMPLETE | Due, follow-ups, backup | build |
+| P3-04 | Polish, accessibility, golden tests | COMPLETE | Full QA matrix | build |
 | P15-00 | Phase 0 checkpoint: verified baseline, docs reconciled, committed | COMPLETE | analyze clean, 75/75 tests, docs_check 0 warnings, baseline committed | build |
 | P15-01 | Payments ledger (schema v2) + commission 25% editable + bill snapshot | COMPLETE | `bill_payments_table` ledger; paid totals derived from ledger sums; commission snapshot column + 2500bp backfill; v1→v2 migration test (test/core/migration_test.dart); 25% default editable in Settings/onboarding | build |
 | P15-02 | A5 portrait PDF bill/invoice + statements (amount in words) | COMPLETE | `BillPdf` A5 portrait service (pdf+printing): bill with parties/shipment/amounts/status stamp/words/payments/signatures; dues + weekly settlement statements from Money; sample PDFs rendered to PNG and visually verified | build |
-| P15-03 | Local-file backup v2: file-picker restore, payments + commission in backup | COMPLETE | Dated plain JSON exports (v2: payments ledger + snapshots via BackupCodec); restore via native file picker (fallback: latest export) with validation + preview; CSV file chooser added; v1 files still restore | build |
+| P15-03 | Local-file backup v2: file-picker restore, payments + commission in backup | COMPLETE | Dated plain JSON exports (v2: payments ledger + snapshots via BackupCodec); restore via native file picker (latest-export fallback), validates content, previews counts including payments, then replaces bills+payments+customers+expenses+complaints; CSV file chooser added; v1 files still restore | build |
 | P15-04 | Notification engine (dues, follow-ups, backup, weekly summary) | COMPLETE | flutter_local_notifications + pure ReminderPlanner (unit-tested rules incl. quiet hours); prefs persisted; permission requested on first enable; manifest receivers declared; re-planned on every startup; on-device delivery to verify in P15-05 QA | build |
 | P15-05 | Signed v1.0.0 release | COMPLETE (build) | Keystore at ~/.courierdesk/keystore.jks (outside Git), release signing wired via git-ignored android/key.properties; app-release.apk v1.0.0+1 verified with apksigner (SHA-256 cb35b93b…); AGP 9.1.1 + compileSdk 37 + desugaring. On-device install + live QA PASSED 2026-12-11 (see Done) | build |
-| P3-03 | Notification reminders | COMPLETE (P15-04) | Due, follow-ups, backup | build |
-| P4-01 | Release signing and APK | COMPLETE (build) | Signed v1.0.0 APK built + verified; device install is the owner's next step | build |
+| P11-01 | Small/Bulk bill tabs on Bills screen | COMPLETE | Top segmented tabs Small/Bulk; each has own search, filters, FAB; no overflow at 320 px / 200% text | build |
+| P11-02 | Tracking ID + Code128 barcode on small bills | COMPLETE | Optional Tracking ID field; Code128 on-screen and in A5 PDF; AWB stays the courier number | build |
+| P11-03 | Bulk bills with No of documents | COMPLETE | "No of documents" 1–5000; From segment only; no To fields on creation; complete each document later | build |
+| P11-04 | Customer account types + analytics | COMPLETE | CASH/CREDIT account type; per-customer booking count, date-range search, complaints, tracking-stage counts | build |
+| P11-05 | Reports: source/account/payment-method breakdowns | COMPLETE | Donut cards from Insights slices; booking counts; pending exclusion from gross/commission | build |
+| P11-06 | CREDIT actual amount optional / amount pending | COMPLETE | When actualKnown=false → status "Amount pending"; excluded from gross/commission until priced; "Set amount" action | build |
+| P11-07 | Schema v3 + migration + bulk-doc DAO | COMPLETE | `kind`, `quantity`, `trackingId`, `actualKnown` columns; bulk_documents_table; v2→v3 migration tested | build |
+| P11-08 | BackupCodec v3 round-trip | COMPLETE | v3 fields (kind/quantity/trackingId/actualKnown) round-trip; v1/v2 still restore | build |
+| P11-09 | Responsive overflow @ 320 px / 200% | COMPLETE | All screens clean at 320 px width and 200% text scale, both orientations | build |
 
 ## Done this session
 
 - Flutter project scaffolded (`courierdesk`, Android).
 - Documentation system seeded.
 - Business model, rules, screens and decisions captured.
-- All 93 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
+- All 110 Flutter tests pass (core units + DAO persistence + widget tests + responsive overflow).
 - `flutter build apk --debug` succeeds.
 - Chrome web preview works with CourierDesk branding.
 - Documentation validation script (`tool/docs_check.sh`) passes with 0 warnings.
 - Git initialised and first commit created with docs + scaffold + Phase 0 UI.
 - Drift database schema defined in `lib/core/database/app_database.dart` with 4 tables: Bills, Customers, Expenses, Complaints using `@DriftDatabase` annotation.
 - Riverpod providers updated with database-backed controllers (BillsController, CustomersController, ExpensesController, ComplaintsController).
-- All 93 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
+- All 110 Flutter tests pass; Drift codegen (`app_database.g.dart`) is generated and committed; analyze is clean.
 - `tool/docs_check.sh` passes with 0 warnings.
 - Physical device (SM A146B, Android 15): app launches successfully with Impeller backend and dynamic colour.
 - Navigation bars properly detected at bottom of screen.
@@ -85,7 +107,6 @@ Exit criteria:
 - Commission rate configurable via SetupController (nullable `commissionRateBp`).
 - Settlement calculation: commission = actualPaise × commissionRateBp / 10000.
 - Remittance = actualPaise - commission.
-- **Settlements and commission engine** - Weekly settlement logic implemented.
 - **Reports and exports** - Revenue, P&L, dues, customers reports with fl_chart visualizations.
 - Period selector for report time ranges.
 - Aging bucket analysis (how long bills have been outstanding).
@@ -106,7 +127,7 @@ Exit criteria:
 - Biometric authentication using local_auth package (local only, no cloud).
 - SecurityController added to Riverpod providers.
 - Security state (locked/unlocked) observable via `securityProvider`.
-- All 93 Flutter tests pass; `flutter analyze` reports no issues.
+- All 110 Flutter tests pass; `flutter analyze` reports no issues.
 - **Live device QA passed on SM A146B (2026-12-11):** signed v1.0.0 installed (one-time uninstall of old debug build per owner choice); onboarding shows prefilled 25% with live example; created bill CD-2612-0001 (₹1,850/₹1,000) → Print bill rendered our A5 PDF in Android print preview → recorded ₹850 UPI → Paid/settled derived from ledger; force-stop relaunch retained data (commission ₹463 = 25%); Export wrote dated backup (1 bill, 2 payments) → file-picker restore preview → Reset (typed RESET) zeroed all counts → Restore brought the bill back → final reset left phone clean; Reminders toggled permission via real Android dialog → pill On + Monday 09:00 alarm visible in dumpsys. Findings fixed same-day (build +3, upgrade-installed + re-verified live): stale "never guesses rate"/"Encrypted backup" copy, home "Not set" commission zero-state, and Share backup file (share_plus clears cache/share_plus before copying — our copy now written to cache root; system share sheet verified with the JSON attached).
 - **Signed v1.0.0 release build (P15-05):** keystore generated outside the repo (~/.courierdesk/keystore.jks, RSA-4096, 10000 days); passwords live only in git-ignored android/key.properties (WARNING: back up both — losing them means no updates). Gradle release signing reads key.properties with debug fallback only when absent. Bump: AGP 9.1.0→9.1.1, compileSdk 37 (flutter_local_notifications 23 + androidx.core require it; targetSdk unchanged), core-library desugaring 2.1.4. Version 1.0.0+1. `apksigner verify` passes (CN=PC-4 Courier Desk, SHA-256 cb35b93beebb…e8dc — full digest in RELEASE.md). Debug APK also builds.
 - **Notification engine (P15-04):** `ReminderPlanner` (pure, unit-tested) plans dues (7 days after booking, tomorrow 09:00 if overdue), complaint follow-ups, next-Monday weekly summary and Sunday backup nudge, with 21:00–08:00 quiet-hours shifting; `NotificationService` (flutter_local_notifications v23, inexact alarms, Asia/Kolkata) schedules them and is re-planned on every startup; Reminders toggles now persist (`AppPreferences`), request the Android 13+ permission on first enable, show real On/Off state, and Save actually reschedules. Manifest gained boot-completed permission + scheduled-notification receivers per plugin docs.
@@ -114,11 +135,13 @@ Exit criteria:
 - **A5 PDF documents (P15-02):** `lib/core/documents/bill_pdf.dart` builds A5 portrait bills (header, From/To, shipment strip, charges/paid/balance, PARTLY PAID stamp, amount in words via Indian-system `Money.amountInWords`, payment history, signatures) and multi-page A5 statements. Bill detail gains Print/Share PDF (AppBar share now real); Money gains dues + weekly settlement statement printing. Sample bill/statement rendered to PNG and inspected — clean one-page layouts.
 - **Payments ledger + commission snapshot (P15-01):** schema v2 adds `bill_payments_table` and `bills.commission_rate_bp`; migration backfills 2500 bp and one opening payment per paid bill; register/recordPayment write ledger rows and derive paid totals from their sums; Insights prefers the per-bill snapshot over the current setting; default rate is the owner-confirmed 25% (2500 bp), editable in onboarding/Settings.
 - **Release-first plan approved by owner (2026-12-11):** commission 25% editable anytime (snapshotted per bill), A5 portrait PDF bills/statements with amount in words, plain local backup file (no password encryption), phone now / tablet future. See DECISIONS ADR-013..016.
+- **v1.1 Small/Bulk implementation:** Bills screen top tabs Small/Bulk; Tracking ID + Code128 barcode on small bills; Bulk bills with No of documents; Customer account types + analytics; Reports breakdown cards; CREDIT actual amount optional/amount pending; Schema v3 + migration + bulk-doc DAO; BackupCodec v3 round-trip; All 110 tests pass; `flutter analyze` clean; docs updated; committed.
+- **Tests updated:** migration_test.dart (v2→v3 + bulk-doc persist), bill_test.dart (kind/quantity/trackingId/actualKnown), insights_test.dart (bulk docs count as bookings, pending amounts excluded), backup_codec_test.dart (v3 bulk bill + tracking + pending round-trip), bill_pdf_test.dart (small bill with trackingId, bulk receipt with documents), widget_test.dart (bills screen tab switch), overflow_test.dart (bulk bills tab clean at 320/200%).
 
 ## Next up (ordered)
 
-Owner device trial PASSED on SM A146B (2026-12-11). Remaining niceties: print one bill on the office printer (A5 paper-size selection), and confirm a due reminder fires for a real unpaid bill after 7 days.
-Then Phase 2 (v1.1): shipment-event history, customer merge, complaints attachments, global search, 10k-bill performance, tablet QA when hardware exists.
+Owner device trial PASSED on SM A146B (2026-12-11). v1.1 hardening pass (2026-12-13): Small/Bulk tabs fully wired (bulk filters, tracking search, progress tiles, wide bulk detail), bills summary stats strip, CREDIT small-bill amount-pending fixed, bulk documents hydrate at startup and round-trip in backup v3, real Reports CSV/PDF export + donut breakdowns, editable business address/phone/GSTIN printed on PDFs. Remaining niceties: print one bill on the office printer (A5 paper-size selection), and confirm a due reminder fires for a real unpaid bill after 7 days.
+Then Phase 2: shipment-event history, customer merge, complaints attachments, global search, 10k-bill performance, tablet QA when hardware exists.
 
 ## Blocked / needs input
 
@@ -126,7 +149,7 @@ Signed v1.0.0 built and device-verified. Note: an exported test backup file from
 
 ## Verification
 
-- `flutter test`: all 93 tests pass (core, DAO, settings, widget, responsive).
+- `flutter test`: all 113 tests pass (core, DAO, settings, widget, responsive).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.

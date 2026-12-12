@@ -1,10 +1,22 @@
-enum PaymentStatus { unpaid, pending, paid }
+enum PaymentStatus { amountPending, unpaid, pending, paid }
 
 extension PaymentStatusX on PaymentStatus {
   String get label => switch (this) {
+    PaymentStatus.amountPending => 'Amount pending',
     PaymentStatus.unpaid => 'Unpaid',
     PaymentStatus.pending => 'Pending',
     PaymentStatus.paid => 'Paid',
+  };
+}
+
+/// Small = one parcel with a destination; bulk = one record covering many
+/// documents (bookings) that have no destination at entry time.
+enum BillKind { small, bulk }
+
+extension BillKindX on BillKind {
+  String get label => switch (this) {
+    BillKind.small => 'Small bill',
+    BillKind.bulk => 'Bulk bill',
   };
 }
 
@@ -69,6 +81,10 @@ class Bill {
     required this.account,
     required this.paymentMethod,
     required this.trackingStatus,
+    this.kind = BillKind.small,
+    this.quantity = 1,
+    this.trackingId,
+    this.actualKnown = true,
     this.awb,
     this.weightGrams,
     this.remarks = '',
@@ -84,6 +100,9 @@ class Bill {
   final String toName;
   final String toCity;
   final String toPhone;
+
+  /// Total for the whole bill. While [actualKnown] is false this is 0 and the
+  /// real figure has not been entered yet (CREDIT bills only).
   final int actualPaise;
   final int paidPaise;
   final DateTime bookingDate;
@@ -92,6 +111,21 @@ class Bill {
   final String account;
   final String paymentMethod;
   final ShipmentStatus trackingStatus;
+
+  /// Small or bulk record. Bulk bills cover [quantity] documents.
+  final BillKind kind;
+
+  /// Documents covered by a bulk bill. Always 1 for a small bill.
+  final int quantity;
+
+  /// Branch-generated tracking number for small bills (separate from the
+  /// courier's AWB). Rendered as a Code 128 barcode when present.
+  final String? trackingId;
+
+  /// False only for a CREDIT bill saved before its actual amount was agreed.
+  /// Dues, commission and reports exclude it until the amount is set.
+  final bool actualKnown;
+
   final String? awb;
   final int? weightGrams;
   final String remarks;
@@ -101,13 +135,21 @@ class Bill {
   /// Null on bills created before the rate was known.
   final int? commissionRateBp;
 
+  bool get isBulk => kind == BillKind.bulk;
+
+  bool get isSmall => kind == BillKind.small;
+
+  /// Every document inside a bulk bill counts as one booking.
+  int get bookingCount => isBulk ? quantity : 1;
+
   int? get commissionPaiseAmount {
+    if (!actualKnown) return null;
     final rate = commissionRateBp;
     if (rate == null || rate <= 0 || actualPaise <= 0) return null;
     return (actualPaise * rate / 10000).round();
   }
 
-  int get balancePaise => paidPaise - actualPaise;
+  int get balancePaise => actualKnown ? paidPaise - actualPaise : 0;
 
   int get duePaise => balancePaise < 0 ? -balancePaise : 0;
 
@@ -115,9 +157,12 @@ class Bill {
 
   bool get isCredit => account == 'CREDIT';
 
-  String get routeSummary => '$fromCity → $toCity';
+  String get routeSummary => isBulk
+      ? '$fromCity · $quantity document${quantity == 1 ? '' : 's'}'
+      : '$fromCity → $toCity';
 
   PaymentStatus get paymentStatus {
+    if (!actualKnown) return PaymentStatus.amountPending;
     if (actualPaise <= 0) return PaymentStatus.paid;
     if (paidPaise <= 0) return PaymentStatus.unpaid;
     if (paidPaise < actualPaise) return PaymentStatus.pending;
@@ -125,34 +170,109 @@ class Bill {
   }
 
   Bill copyWith({
+    String? fromName,
+    String? fromCity,
+    String? fromPhone,
+    String? toName,
+    String? toCity,
+    String? toPhone,
+    int? actualPaise,
+    bool? actualKnown,
     int? paidPaise,
+    int? quantity,
     ShipmentStatus? trackingStatus,
+    String? trackingId,
+    bool clearTrackingId = false,
     String? awb,
     String? remarks,
     String? paymentMethod,
+    String? account,
+    String? source,
+    int? commissionRateBp,
   }) {
     return Bill(
       id: id,
       billNo: billNo,
       customerId: customerId,
-      fromName: fromName,
-      fromCity: fromCity,
-      fromPhone: fromPhone,
-      toName: toName,
-      toCity: toCity,
-      toPhone: toPhone,
-      actualPaise: actualPaise,
+      fromName: fromName ?? this.fromName,
+      fromCity: fromCity ?? this.fromCity,
+      fromPhone: fromPhone ?? this.fromPhone,
+      toName: toName ?? this.toName,
+      toCity: toCity ?? this.toCity,
+      toPhone: toPhone ?? this.toPhone,
+      actualPaise: actualPaise ?? this.actualPaise,
       paidPaise: paidPaise ?? this.paidPaise,
       bookingDate: bookingDate,
       submittedAt: submittedAt,
-      source: source,
-      account: account,
+      source: source ?? this.source,
+      account: account ?? this.account,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       trackingStatus: trackingStatus ?? this.trackingStatus,
+      kind: kind,
+      quantity: quantity ?? this.quantity,
+      trackingId: clearTrackingId ? null : (trackingId ?? this.trackingId),
+      actualKnown: actualKnown ?? this.actualKnown,
       awb: awb ?? this.awb,
       weightGrams: weightGrams,
       remarks: remarks ?? this.remarks,
-      commissionRateBp: commissionRateBp,
+      commissionRateBp: commissionRateBp ?? this.commissionRateBp,
+    );
+  }
+}
+
+/// One completed document inside a bulk bill. Rows exist only once the user
+/// fills in a document's destination/tracking, so a 150-doc bulk bill does not
+/// create 150 blank rows up front.
+class BulkDocument {
+  const BulkDocument({
+    required this.id,
+    required this.billId,
+    required this.toName,
+    required this.toCity,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+    this.toPhone = '',
+    this.toPincode = '',
+    this.toAddress = '',
+    this.trackingId,
+  });
+
+  final String id;
+  final String billId;
+  final String toName;
+  final String toCity;
+  final String toPhone;
+  final String toPincode;
+  final String toAddress;
+  final String? trackingId;
+  final ShipmentStatus status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  BulkDocument copyWith({
+    String? toName,
+    String? toCity,
+    String? toPhone,
+    String? toPincode,
+    String? toAddress,
+    String? trackingId,
+    bool clearTrackingId = false,
+    ShipmentStatus? status,
+    DateTime? updatedAt,
+  }) {
+    return BulkDocument(
+      id: id,
+      billId: billId,
+      toName: toName ?? this.toName,
+      toCity: toCity ?? this.toCity,
+      toPhone: toPhone ?? this.toPhone,
+      toPincode: toPincode ?? this.toPincode,
+      toAddress: toAddress ?? this.toAddress,
+      trackingId: clearTrackingId ? null : (trackingId ?? this.trackingId),
+      status: status ?? this.status,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
@@ -194,20 +314,25 @@ class Customer {
   }
 
   Customer copyWith({
+    String? name,
+    String? phone,
+    String? city,
+    String? account,
     int? outstandingPaise,
     int? billCount,
     DateTime? lastBooking,
+    String? notes,
   }) {
     return Customer(
       id: id,
-      name: name,
-      phone: phone,
-      city: city,
-      account: account,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      city: city ?? this.city,
+      account: account ?? this.account,
       outstandingPaise: outstandingPaise ?? this.outstandingPaise,
       billCount: billCount ?? this.billCount,
       lastBooking: lastBooking ?? this.lastBooking,
-      notes: notes,
+      notes: notes ?? this.notes,
     );
   }
 }
@@ -314,6 +439,19 @@ class TrendPoint {
 
   final String label;
   final int valuePaise;
+}
+
+/// A report breakdown slice carrying both a booking count and its money value.
+class BreakdownSlice {
+  const BreakdownSlice({
+    required this.label,
+    required this.count,
+    required this.amountPaise,
+  });
+
+  final String label;
+  final int count;
+  final int amountPaise;
 }
 
 class AgingBucket {

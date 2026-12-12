@@ -46,6 +46,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           title: 'Customer Dues Statement',
           periodLabel: Dates.date(DateTime.now()),
           businessName: businessName,
+          branchLine: ref.read(setupControllerProvider).pdfBranchLine,
           headers: const ['Date', 'Bill No', 'Customer', 'Balance due'],
           rows: [
             for (final bill in dueBills)
@@ -76,6 +77,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
         all
             .where(
               (b) =>
+                  b.actualKnown &&
                   !b.bookingDate.isBefore(start) &&
                   b.bookingDate.isBefore(start.add(const Duration(days: 7))),
             )
@@ -94,6 +96,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           periodLabel:
               '${Dates.date(start)} - ${Dates.date(start.add(const Duration(days: 6)))}',
           businessName: setup.businessName,
+          branchLine: setup.pdfBranchLine,
           headers: const ['Bill No', 'Booked by', 'Actual', 'Courier payable'],
           rows: [
             for (final b in weekBills)
@@ -309,7 +312,8 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                         ? 'After commission, remit '
                                               '${Money.format(week.courierPayablePaise)} '
                                               'to the courier for this week. '
-                                              'Settlement tracking arrives in Phase 2.'
+                                              'Amount-pending credit bills are '
+                                              'left out until priced.'
                                         : 'Add the branch commission rate to see '
                                               'exactly what to remit each week.',
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -749,7 +753,8 @@ class _PaymentsView extends StatelessWidget {
             children: [
               SectionHeader(
                 title: 'Collected this month',
-                subtitle: '${month.billCount} bills booked',
+                subtitle:
+                    '${month.bookingCount} booking${month.bookingCount == 1 ? '' : 's'} booked',
               ),
               MoneyText(
                 month.collectedPaise,

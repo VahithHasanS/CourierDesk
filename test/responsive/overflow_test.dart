@@ -113,6 +113,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the bulk bills tab stays clean at 320 px and 200% text', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const BillsScreen());
+    // The segmented control scrolls horizontally at large text; bring the
+    // bulk segment into view before tapping, exactly as a user would.
+    await tester.ensureVisible(find.text('Bulk bills'));
+    await tester.pump();
+    await tester.tap(find.text('Bulk bills'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('In progress'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('money format stays tabular in metric tiles', (tester) async {
     await pumpScreen(tester, const MoneyScreen());
     expect(find.textContaining('₹'), findsWidgets);
