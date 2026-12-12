@@ -1,0 +1,23 @@
+name: keepalive
+
+# External watchdog for the CourierDesk instabox server. Every 25 minutes
+# this pings the published /healthz URL, which wakes an idle-paused box
+# and counts as activity. Needs repo secret HEALTH_URL set to
+# https://<published-host>/healthz . Redundant with the owner's PC cron
+# (infra/keepalive/keepalive.sh) — either one alone is enough.
+on:
+  schedule:
+    - cron: '*/25 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping CourierDesk health endpoint
+        run: |
+          if [ -z "${{ secrets.HEALTH_URL }}" ]; then
+            echo "HEALTH_URL secret not set; skipping."
+            exit 0
+          fi
+          curl -fsS --max-time 90 "$HEALTH_URL" || curl -fsS --max-time 90 "$HEALTH_URL"
