@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
@@ -30,17 +31,6 @@ enum BulkFilter { all, inProgress, completed, amountPending }
 
 /// Date-range presets for the bills filter (plus a custom calendar range).
 enum _BillsDatePreset { all, today, week, month, last30, custom }
-
-extension _BillsDatePresetX on _BillsDatePreset {
-  String get label => switch (this) {
-    _BillsDatePreset.all => 'All time',
-    _BillsDatePreset.today => 'Today',
-    _BillsDatePreset.week => 'Week',
-    _BillsDatePreset.month => 'Month',
-    _BillsDatePreset.last30 => '30 days',
-    _BillsDatePreset.custom => 'Custom',
-  };
-}
 
 /// Booked-by sources offered as filter chips (same set as the composer).
 const _billSources = ['Branch', 'Route', 'CCC', 'PC-4', 'Other'];
@@ -136,13 +126,55 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     }
   }
 
-  void _onDatePresetChanged(_BillsDatePreset preset) {
+  String get _dateFilterLabel {
+    return switch (_datePreset) {
+      _BillsDatePreset.all => 'All time',
+      _BillsDatePreset.today => 'Today',
+      _BillsDatePreset.week => 'Week',
+      _BillsDatePreset.month => 'Month',
+      _BillsDatePreset.last30 => '30 days',
+      _BillsDatePreset.custom =>
+        _customRange == null
+            ? 'Custom'
+            : '${DateFormat('dd MMM').format(_customRange!.start)} \u2013 '
+                  '${DateFormat('dd MMM').format(_customRange!.end)}',
+    };
+  }
+
+  Future<void> _showDateFilterSheet() async {
+    Haptics.tap();
+    final preset = await showModalBottomSheet<_BillsDatePreset>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) =>
+          _DateFilterSheet(selected: _datePreset, customRange: _customRange),
+    );
+    if (!mounted || preset == null) return;
     if (preset == _BillsDatePreset.custom) {
-      _pickCustomRange();
+      await _pickCustomRange();
       return;
     }
-    Haptics.tap();
     setState(() => _datePreset = preset);
+  }
+
+  Future<void> _showSourceFilterSheet() async {
+    Haptics.tap();
+    // '' means "All", null means dismissed without choosing.
+    final kind = ref.read(billKindTabProvider);
+    final counts = <String, int>{};
+    for (final bill in ref.read(billsProvider)) {
+      if (bill.kind == kind && _inDateRange(bill)) {
+        counts[bill.source] = (counts[bill.source] ?? 0) + bill.bookingCount;
+      }
+    }
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) =>
+          _SourceFilterSheet(selected: _sourceFilter, counts: counts),
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _sourceFilter = picked.isEmpty ? null : picked);
   }
 
   List<Bill> _filtered(
@@ -266,15 +298,12 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               setState(() => _bulkFilter = BulkFilter.all);
             },
             onBulkFilterChanged: (value) => setState(() => _bulkFilter = value),
-            datePreset: _datePreset,
-            customRange: _customRange,
+            dateLabel: _dateFilterLabel,
+            dateActive: _datePreset != _BillsDatePreset.all,
             sourceFilter: _sourceFilter,
             gridView: _gridView,
-            onDatePresetChanged: _onDatePresetChanged,
-            onSourceChanged: (value) {
-              Haptics.tap();
-              setState(() => _sourceFilter = value);
-            },
+            onDateTap: _showDateFilterSheet,
+            onSourceTap: _showSourceFilterSheet,
             onGridChanged: (value) {
               setState(() => _gridView = value);
               ref.read(appPreferencesProvider).setBillsGridView(value);
@@ -332,12 +361,12 @@ class _ListPane extends StatelessWidget {
     required this.bulkFilter,
     required this.onBillKindChanged,
     required this.onBulkFilterChanged,
-    required this.datePreset,
-    required this.customRange,
+    required this.dateLabel,
+    required this.dateActive,
     required this.sourceFilter,
     required this.gridView,
-    required this.onDatePresetChanged,
-    required this.onSourceChanged,
+    required this.onDateTap,
+    required this.onSourceTap,
     required this.onGridChanged,
     required this.statsBills,
     required this.doneByBill,
@@ -361,12 +390,12 @@ class _ListPane extends StatelessWidget {
   final BulkFilter bulkFilter;
   final ValueChanged<BillKind> onBillKindChanged;
   final ValueChanged<BulkFilter> onBulkFilterChanged;
-  final _BillsDatePreset datePreset;
-  final DateTimeRange? customRange;
+  final String dateLabel;
+  final bool dateActive;
   final String? sourceFilter;
   final bool gridView;
-  final ValueChanged<_BillsDatePreset> onDatePresetChanged;
-  final ValueChanged<String?> onSourceChanged;
+  final VoidCallback onDateTap;
+  final VoidCallback onSourceTap;
   final ValueChanged<bool> onGridChanged;
 
   /// Bills of the current kind, used for the summary statistics strip.
@@ -451,7 +480,7 @@ class _ListPane extends StatelessWidget {
             children: [
               Expanded(
                 child: AppSearchField(
-                  hintText: 'Name, phone, bill, AWB or Tracking ID',
+                  hintText: 'Name, phone, bill or AWB',
                   controller: queryController,
                   onChanged: onQueryChanged,
                   trailing: query.isEmpty
@@ -523,73 +552,35 @@ class _ListPane extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Space.xs),
-        // Date range presets (+ custom calendar) — applies to list & stats.
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
+        // Date + Booked-by filters as two aligned buttons in one row.
+        // Each opens a bottom-sheet picker; active filters tint primary.
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: horizontal),
+          child: Row(
             children: [
-              for (final preset in _BillsDatePreset.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: Space.xs),
-                  child: ChoiceChip(
-                    avatar: preset == _BillsDatePreset.custom
-                        ? const Icon(Icons.calendar_month_rounded, size: 16)
-                        : null,
-                    label: Text(
-                      preset == _BillsDatePreset.custom && customRange != null
-                          ? '${Dates.date(customRange!.start)} – '
-                                '${Dates.date(customRange!.end)}'
-                          : preset.label,
-                    ),
-                    selected: datePreset == preset,
-                    onSelected: (_) => onDatePresetChanged(preset),
-                  ),
+              Expanded(
+                child: _FilterButton(
+                  icon: Icons.calendar_month_rounded,
+                  label: 'Date',
+                  value: dateLabel,
+                  active: dateActive,
+                  onTap: onDateTap,
                 ),
+              ),
+              const SizedBox(width: Space.xs),
+              Expanded(
+                child: _FilterButton(
+                  icon: Icons.badge_outlined,
+                  label: 'Booked by',
+                  value: sourceFilter ?? 'All',
+                  active: sourceFilter != null,
+                  onTap: onSourceTap,
+                ),
+              ),
             ],
           ),
         ),
-        // Booked-by sources — applies to list & stats, both tabs.
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: Space.xs),
-                child: Center(
-                  child: Text(
-                    'BOOKED BY',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: Space.xs),
-                child: ChoiceChip(
-                  label: const Text('All'),
-                  selected: sourceFilter == null,
-                  onSelected: (_) => onSourceChanged(null),
-                ),
-              ),
-              for (final source in _billSources)
-                Padding(
-                  padding: const EdgeInsets.only(right: Space.xs),
-                  child: ChoiceChip(
-                    label: Text(source),
-                    selected: sourceFilter == source,
-                    onSelected: (_) => onSourceChanged(source),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        const SizedBox(height: Space.xs),
         SizedBox(
           height: 44,
           child: ListView(
@@ -1240,6 +1231,329 @@ class _BillGridTile extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One filter button (Date / Booked by): icon, tiny label above the chosen
+/// value, dropdown arrow. Active filters tint with the primary colour so
+/// the current filtering is readable at a glance.
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final accent = theme.colorScheme.primary;
+    return Material(
+      color: active ? accent.withValues(alpha: 0.12) : colors.sunkenSurface,
+      borderRadius: BorderRadius.circular(Radii.md),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.md),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: 7,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.md),
+            border: Border.all(
+              color: active
+                  ? accent.withValues(alpha: 0.5)
+                  : colors.outlineSoft,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: active ? accent : theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: Space.xxs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label.toUpperCase(),
+                      maxLines: 1,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: active
+                            ? accent.withValues(alpha: 0.85)
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: active ? accent : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_drop_down_rounded,
+                size: 20,
+                color: active ? accent : theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared option row inside the filter sheets: icon, title (+ optional
+/// subtitle), and a check on the selected option.
+class _FilterOptionTile extends StatelessWidget {
+  const _FilterOptionTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Material(
+      color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
+      borderRadius: BorderRadius.circular(Radii.md),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: Space.sm,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: selected ? accent : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (selected) Icon(Icons.check_rounded, size: 19, color: accent),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom-sheet shell shared by the two filter pickers.
+class _FilterSheetShell extends StatelessWidget {
+  const _FilterSheetShell({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          Space.md,
+          Space.xs,
+          Space.md,
+          Space.md + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+            Flexible(child: SingleChildScrollView(child: child)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Date filter picker: presets plus a custom calendar range. Pops with the
+/// chosen preset (Custom included — the caller then opens the picker).
+class _DateFilterSheet extends StatelessWidget {
+  const _DateFilterSheet({required this.selected, required this.customRange});
+
+  final _BillsDatePreset selected;
+  final DateTimeRange? customRange;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = <(IconData, _BillsDatePreset, String, String?)>[
+      (
+        Icons.date_range_rounded,
+        _BillsDatePreset.all,
+        'All time',
+        'Every booking',
+      ),
+      (Icons.today_rounded, _BillsDatePreset.today, 'Today', null),
+      (
+        Icons.view_week_rounded,
+        _BillsDatePreset.week,
+        'This week',
+        'Monday to Sunday',
+      ),
+      (
+        Icons.calendar_month_rounded,
+        _BillsDatePreset.month,
+        'This month',
+        null,
+      ),
+      (
+        Icons.history_rounded,
+        _BillsDatePreset.last30,
+        'Last 30 days',
+        'Including today',
+      ),
+      (
+        Icons.edit_calendar_rounded,
+        _BillsDatePreset.custom,
+        'Custom range…',
+        customRange == null
+            ? 'Pick start and end dates'
+            : '${Dates.date(customRange!.start)} \\u2013 ${Dates.date(customRange!.end)}',
+      ),
+    ];
+    return _FilterSheetShell(
+      title: 'Filter by date',
+      subtitle: 'Applies to the list and the summary above',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in options)
+            _FilterOptionTile(
+              icon: option.$1,
+              title: option.$3,
+              subtitle: option.$4,
+              selected: selected == option.$2,
+              onTap: () => Navigator.of(context).pop(option.$2),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Booked-by picker: All sources plus each source with its booking count
+/// for the current tab and date range. Pops '' for All.
+class _SourceFilterSheet extends StatelessWidget {
+  const _SourceFilterSheet({required this.selected, required this.counts});
+
+  final String? selected;
+  final Map<String, int> counts;
+
+  @override
+  Widget build(BuildContext context) {
+    return _FilterSheetShell(
+      title: 'Booked by',
+      subtitle: 'Branch, route, CCC and other sources',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _FilterOptionTile(
+            icon: Icons.people_outline_rounded,
+            title: 'All sources',
+            subtitle: 'Every booking',
+            selected: selected == null,
+            onTap: () => Navigator.of(context).pop(''),
+          ),
+          for (final source in _billSources)
+            _FilterOptionTile(
+              icon: Icons.badge_outlined,
+              title: source,
+              subtitle: counts[source] == null
+                  ? 'No bookings in this view'
+                  : '${counts[source]} booking${counts[source] == 1 ? '' : 's'}',
+              selected: selected == source,
+              onTap: () => Navigator.of(context).pop(source),
+            ),
         ],
       ),
     );
