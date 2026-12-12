@@ -1,0 +1,8 @@
+# CourierDesk API reverse proxy.
+# Pilot: Caddy listens on plain HTTP inside the box; TLS is terminated by
+# the instabox published URL edge. When a real domain points at the box,
+# replace ":80" with the domain and Caddy provisions certificates itself.
+:80 {
+	encode gzip
+	reverse_proxy api:3000
+}

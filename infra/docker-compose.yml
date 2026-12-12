@@ -1,0 +1,42 @@
+# CourierDesk cloud stack — runs identically on the dev machine and on
+# the instabox box. On the box, deploy under /data/home/courierdesk/ and
+# expose Caddy with: instabox port publish <box> 8080
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-courierdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-courierdesk}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-courierdesk} -d $${POSTGRES_DB:-courierdesk}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../server
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-courierdesk}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-courierdesk}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (openssl rand -hex 32)}
+      PORT: "3000"
+      HOST: "0.0.0.0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    depends_on:
+      - api
+    restart: unless-stopped

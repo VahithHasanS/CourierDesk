@@ -41,3 +41,10 @@ courierdesk_backup.json
 *.iml
 .flutter-plugins-dependencies
 *.jks
+
+# Cloud server local state
+infra/.env
+infra/data/
+infra/backups/
+server/node_modules/
+server/dist/
