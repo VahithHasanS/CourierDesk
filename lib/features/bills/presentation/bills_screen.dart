@@ -271,7 +271,7 @@ class _ListPane extends StatelessWidget {
                     ),
                     Text(
                       billKind == BillKind.bulk
-                          ? '${bills.length} bulk bills · '
+                          ? '${bills.length} bulk bill${bills.length == 1 ? '' : 's'} · '
                                 '${bills.fold<int>(0, (sum, bill) => sum + bill.bookingCount)} documents · '
                                 '${Money.format(totalDue)} due'
                           : '${bills.length} ${view == BillsView.bookings ? (bills.length == 1 ? 'booking' : 'bookings') : (bills.length == 1 ? 'shipment' : 'shipments')} · '
@@ -323,24 +323,28 @@ class _ListPane extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.sm),
-        // Small/Bulk segment tabs
-        AppSegmented<BillKind>(
-          selected: billKind,
-          onChanged: onBillKindChanged,
-          segments: const [
-            AppSegment(
-              value: BillKind.small,
-              label: 'Small bills',
-              icon: Icons.receipt_long_outlined,
-            ),
-            AppSegment(
-              value: BillKind.bulk,
-              label: 'Bulk bills',
-              icon: Icons.stacked_line_chart,
-            ),
-          ],
+        // Small/Bulk segment tabs — padded like every other container.
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: horizontal),
+          child: AppSegmented<BillKind>(
+            selected: billKind,
+            onChanged: onBillKindChanged,
+            segments: const [
+              AppSegment(
+                value: BillKind.small,
+                label: 'Small bills',
+                icon: Icons.receipt_long_outlined,
+              ),
+              AppSegment(
+                value: BillKind.bulk,
+                label: 'Bulk bills',
+                icon: Icons.stacked_line_chart,
+              ),
+            ],
+          ),
         ),
-        if (billKind == BillKind.small)
+        if (billKind == BillKind.small) ...[
+          const SizedBox(height: Space.xs),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: horizontal),
             child: AppSegmented<BillsView>(
@@ -360,7 +364,9 @@ class _ListPane extends StatelessWidget {
               ],
             ),
           ),
-        if (billKind == BillKind.bulk)
+        ],
+        if (billKind == BillKind.bulk) ...[
+          const SizedBox(height: Space.xs),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: Space.md),
             child: Text(
@@ -370,6 +376,7 @@ class _ListPane extends StatelessWidget {
               style: TextStyle(fontSize: 11),
             ),
           ),
+        ],
         const SizedBox(height: Space.xs),
         SizedBox(
           height: 44,
@@ -497,11 +504,10 @@ class _ListPane extends StatelessWidget {
   }
 }
 
-/// Summary statistics for the bills currently in view (one kind at a time).
-///
-/// A horizontally scrollable strip of tinted stat pills — Bills, Bookings
-/// (documents), Gross, Collected and Due — so the figures are always one
-/// glance away without crowding out the list at 320 px / 200% text.
+/// Summary statistics for the bills of the current kind, in one neat card
+/// that matches every other container on this screen: Bills, Bookings
+/// (documents), Gross, Collected and Due as divided columns. Values scale
+/// down inside their column, so nothing overflows at 320 px / 200% text.
 /// Amount-pending bills count towards bookings but never towards money.
 class _BillsStatsStrip extends StatelessWidget {
   const _BillsStatsStrip({required this.bills, required this.horizontal});
@@ -524,52 +530,52 @@ class _BillsStatsStrip extends StatelessWidget {
         due += bill.duePaise;
       }
     }
+
+    Widget divider() =>
+        Container(width: 1, height: 34, color: colors.outlineSoft);
+
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontal, Space.sm, horizontal, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.xs,
+          vertical: Space.sm,
+        ),
         child: Row(
           children: [
-            _StatPill(
-              icon: Icons.receipt_long_outlined,
-              label: 'Bills',
-              value: '${bills.length}',
-              background: colors.sunkenSurface,
-              foreground: Theme.of(context).colorScheme.onSurface,
+            Expanded(
+              child: _StatItem(label: 'Bills', value: '${bills.length}'),
             ),
-            const SizedBox(width: Space.xxs),
-            _StatPill(
-              icon: Icons.receipt_rounded,
-              label: 'Bookings',
-              value: '$bookings',
-              background: colors.infoSurface,
-              foreground: colors.info,
+            divider(),
+            Expanded(
+              child: _StatItem(
+                label: 'Bookings',
+                value: '$bookings',
+                color: colors.info,
+              ),
             ),
-            const SizedBox(width: Space.xxs),
-            _StatPill(
-              icon: Icons.toll_outlined,
-              label: 'Gross',
-              value: Money.format(gross, compact: true),
-              background: colors.sunkenSurface,
-              foreground: Theme.of(context).colorScheme.onSurface,
+            divider(),
+            Expanded(
+              child: _StatItem(
+                label: 'Gross',
+                value: Money.format(gross, compact: true),
+              ),
             ),
-            const SizedBox(width: Space.xxs),
-            _StatPill(
-              icon: Icons.payments_outlined,
-              label: 'Collected',
-              value: Money.format(collected, compact: true),
-              background: colors.successSurface,
-              foreground: colors.success,
+            divider(),
+            Expanded(
+              child: _StatItem(
+                label: 'Collected',
+                value: Money.format(collected, compact: true),
+                color: colors.success,
+              ),
             ),
-            const SizedBox(width: Space.xxs),
-            _StatPill(
-              icon: Icons.schedule_rounded,
-              label: 'Due',
-              value: Money.format(due, compact: true),
-              background: due > 0 ? colors.dangerSurface : colors.sunkenSurface,
-              foreground: due > 0
-                  ? colors.danger
-                  : Theme.of(context).colorScheme.onSurface,
+            divider(),
+            Expanded(
+              child: _StatItem(
+                label: 'Due',
+                value: Money.format(due, compact: true),
+                color: due > 0 ? colors.danger : null,
+              ),
             ),
           ],
         ),
@@ -578,56 +584,40 @@ class _BillsStatsStrip extends StatelessWidget {
   }
 }
 
-class _StatPill extends StatelessWidget {
-  const _StatPill({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.background,
-    required this.foreground,
-  });
+class _StatItem extends StatelessWidget {
+  const _StatItem({required this.label, required this.value, this.color});
 
-  final IconData icon;
   final String label;
   final String value;
-  final Color background;
-  final Color foreground;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(Radii.pill),
-      ),
-      child: Row(
+    final foreground = color ?? theme.colorScheme.onSurface;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: foreground),
-          const SizedBox(width: 5),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: foreground.withValues(alpha: 0.75),
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              Text(
-                value,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+          Text(
+            value,
+            maxLines: 1,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.7,
+            ),
           ),
         ],
       ),
