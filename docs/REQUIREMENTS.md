@@ -56,6 +56,7 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 | FR-BILL-15 | Bulk bill no of documents. | "No of documents" field 1–5000; each = one booking; no tracking on creation; complete each document later. |
 | FR-BILL-16 | Bulk document completion. | Per-document: To name/city/phone/address, tracking ID, shipment status; progress tile shows completed vs total. |
 | FR-BILL-17 | CREDIT amount pending. | When actualKnown is false, status is "Amount pending"; excluded from gross/commission until priced; "Set amount" action later. |
+| FR-BILL-18 | WhatsApp acknowledgement. | Every bill can message its consignee on WhatsApp via a wa.me deep link when a mobile number exists: small bills use the To number; bulk bills message per completed document. Message carries booking acknowledgement, tracking status and references; delivered bills get the delivery acknowledgment wording. Disabled with guidance when no usable number exists. |
 
 ### Payments and money
 

@@ -14,11 +14,33 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
+
+/// Opens WhatsApp (wa.me deep link) to [rawNumber] with [message]
+/// pre-filled. No usable number (or no handler) → calm snackbar.
+Future<void> openWhatsAppFor(
+  BuildContext context,
+  String? rawNumber,
+  String message,
+) async {
+  Haptics.tap();
+  final number = normalizeWhatsAppNumber(rawNumber);
+  if (number == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No mobile number to message on WhatsApp.')),
+    );
+    return;
+  }
+  final ok = await openWhatsApp(number, message);
+  if (!context.mounted || ok) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('Could not open WhatsApp.')));
+}
 
 class BillDetailScreen extends ConsumerWidget {
   const BillDetailScreen({super.key, required this.billId});
@@ -132,6 +154,7 @@ class BillDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final payments = ref.watch(paymentsForBillProvider(bill.id));
 
     return CustomScrollView(
@@ -243,6 +266,45 @@ class BillDetailView extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: Space.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: hasWhatsAppNumber(bill.toPhone)
+                                ? () => openWhatsAppFor(
+                                    context,
+                                    bill.toPhone,
+                                    whatsappMessageForBill(
+                                      bill,
+                                      businessName: ref
+                                          .read(setupControllerProvider)
+                                          .businessName,
+                                    ),
+                                  )
+                                : null,
+                            icon: const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Send via WhatsApp'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (!hasWhatsAppNumber(bill.toPhone)) ...[
+                      const SizedBox(height: Space.xxs),
+                      Text(
+                        'Add the consignee mobile number to message '
+                        'them on WhatsApp.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: Space.xl),
                     SectionHeader(
                       title: 'Tracking',
@@ -1016,6 +1078,10 @@ class BulkBillDetailView extends ConsumerWidget {
                               index++
                             )
                               _BulkDocumentRow(
+                                bill: bill,
+                                businessName: ref
+                                    .read(setupControllerProvider)
+                                    .businessName,
                                 document: documents[index],
                                 onTap: () => showCompleteDocumentSheet(
                                   context,
@@ -1221,8 +1287,15 @@ class _BulkStatusBanner extends StatelessWidget {
 }
 
 class _BulkDocumentRow extends StatelessWidget {
-  const _BulkDocumentRow({required this.document, required this.onTap});
+  const _BulkDocumentRow({
+    required this.bill,
+    required this.businessName,
+    required this.document,
+    required this.onTap,
+  });
 
+  final Bill bill;
+  final String businessName;
   final BulkDocument document;
   final VoidCallback onTap;
 
@@ -1263,6 +1336,23 @@ class _BulkDocumentRow extends StatelessWidget {
             ),
             const SizedBox(width: Space.xs),
             StatusPill.shipment(document.status, dense: true),
+            if (hasWhatsAppNumber(document.toPhone))
+              IconButton(
+                tooltip: 'Message on WhatsApp',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+                onPressed: () => openWhatsAppFor(
+                  context,
+                  document.toPhone,
+                  whatsappMessageForDocument(
+                    bill,
+                    document,
+                    businessName: businessName,
+                  ),
+                ),
+              ),
             const Icon(Icons.chevron_right_rounded, size: 18),
           ],
         ),

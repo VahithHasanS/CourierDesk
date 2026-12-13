@@ -208,3 +208,16 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
   (uploaded/downloaded counts + duration), pending uploads grouped by
   entity as chips, and the recent activity history with per-event
   outcome icons.
+
+## WhatsApp actions (2026-12-13)
+
+- Small bill detail Actions gain a full-width **Send via WhatsApp**
+  button (chat icon). Enabled only when the consignee number normalises
+  to a usable wa.me number; otherwise disabled with a caption guiding
+  the user to add the mobile number. Tapping opens WhatsApp (or the
+  browser fallback) with the acknowledgement pre-filled — booking
+  confirmation + current tracking status, or the delivery
+  acknowledgment once delivered.
+- Bulk bill documents show a chat icon button on the row (only when the
+  document has a usable number) messaging that consignee about their
+  own document, tracking ID and status.

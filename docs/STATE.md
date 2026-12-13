@@ -158,7 +158,7 @@ Signed v1.0.0 built and device-verified. Note: an exported test backup file from
 
 ## Verification
 
-- `flutter test`: all 122 tests pass (core, DAO, settings, widget, responsive, sync engine).
+- `flutter test`: all 132 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.
