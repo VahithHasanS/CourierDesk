@@ -30,3 +30,4 @@ screenshots and manual QA notes.
 | D1.6 command palette | [`d1.6-command-palette.md`](d1.6-command-palette.md) | 2026-12-13 | PASS on Linux (Xvfb): 250 tests, ranking pinned |
 | D1.7 shortcuts and help | [`d1.7-shortcuts-help.md`](d1.7-shortcuts-help.md) | 2026-12-13 | PASS on Linux (Xvfb): 264 tests, registry conflict-free |
 | D1.8 theme and density | [`d1.8-theme-density.md`](d1.8-theme-density.md) | 2026-12-13 | PASS on Linux (Xvfb): 267 tests, contrast AA for all 21 theme combos |
+| D1.9 tests and mobile regression | [`d1.9-tests-regression.md`](d1.9-tests-regression.md) | 2026-12-13 | PASS: 270 tests, shell goldens, Android debug APK builds |

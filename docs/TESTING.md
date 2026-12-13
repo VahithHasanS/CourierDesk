@@ -148,6 +148,9 @@ Desktop-specific automated tests (added in D1/D2):
 - Desktop contrast: WCAG AA for text (4.5:1) and UI (3:1) across every palette,
   light and dark, with and without AMOLED; plus the desktop extension wiring
   and the dense type scale (unit, D1.8).
+- Shell goldens at 1024/1280/1440 with the real fonts and a static fixture
+  (golden, D1.9). Regenerate only with `--update-goldens` after inspecting the
+  images, and only on Linux (the CI platform).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).

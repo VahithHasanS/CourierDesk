@@ -74,6 +74,11 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Contrast is now checked automatically for all 21 palette × light/dark × AMOLED combinations (WCAG AA; worst body text 6.43:1, worst UI 4.23:1), so a new palette cannot ship unreadable.
 - 3 new tests (267 total).
 
+### Added — Desktop D1.9: shell goldens and mobile regression
+
+- Golden tests for the desktop shell at 1024×700, 1280×800 and 1440×900, rendered with the real bundled fonts and a deterministic content fixture (dashboard data depends on the date and would not be stable).
+- Full regression pass: 270/270 tests (including the unchanged mobile widget, overflow, DAO and sync suites) and a locally built Android debug APK; the mobile shell files are byte-identical to `main`.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

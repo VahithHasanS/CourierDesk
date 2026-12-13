@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 19:05 IST
+Last updated: 2026-12-13 20:35 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -95,7 +95,7 @@ Exit criteria:
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
-| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.8 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
+| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.9 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
@@ -244,11 +244,18 @@ Exit criteria:
 - Density uses the existing compact/comfortable setting for both Material density and the desktop metrics.
 - Tests 264 → **267**: WCAG contrast for all 21 palette × light/dark × AMOLED combinations (worst text 6.43:1, worst UI 4.23:1), extension wiring and the dense type scale. Screenshots: light/Indigo, dark/Emerald, AMOLED/Ocean (+ palette open). Evidence: [`evidence/desktop/d1.8-theme-density.md`](evidence/desktop/d1.8-theme-density.md).
 
+### D1.9 tests and mobile regression
+
+- Shell goldens at 1024×700, 1280×800 and 1440×900 (`test/desktop/desktop_golden_test.dart`) with the real fonts loaded and a deterministic content fixture; regenerate only deliberately with `--update-goldens`.
+- Full suite **270/270** (58 in `test/desktop`), including the unchanged mobile widget/overflow/DAO/sync suites.
+- `flutter build apk --debug` succeeds locally (189 s), and the mobile shell files (`adaptive_shell.dart`, `brand_mark.dart`) are byte-identical to `main`; the changed mobile files are additive and listed in the evidence.
+- Evidence: [`evidence/desktop/d1.9-tests-regression.md`](evidence/desktop/d1.9-tests-regression.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D1.9** D1 tests and mobile regression (widget tests, goldens at 1024/1280/1440, full mobile suite), then D1.10 closes D1. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D1.10** closes D1 (clean tree, gates, evidence linked), then D2 starts with the desktop data grid. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -269,9 +276,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 267 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 270 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 267 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 270 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

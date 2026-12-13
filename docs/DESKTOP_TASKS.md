@@ -259,7 +259,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the desktop layer is additive over the shared palette. Contrast is now an automated test over **all** 21 palette × brightness × AMOLED combinations (worst body text 6.43:1, worst UI 4.23:1), not a spot check. Compact as the desktop default is left to D4 so the shipped mobile default does not change.
 
 ### D1.9 — D1 tests and mobile regression
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.9-tests-regression.md`](evidence/desktop/d1.9-tests-regression.md)
 - Size: M
 - Depends: D1.3–D1.8
 - Goal: Prove the shell and that mobile is untouched.
@@ -269,6 +269,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Run existing mobile overflow/golden suite.
 - Acceptance: all green; no mobile diff.
 - Evidence: test output + goldens.
+- Done note: shell goldens at 1024/1280/1440 with real fonts and a static fixture; 270/270 tests; Android debug APK builds locally. "No mobile diff" means the mobile shell files are unchanged and the remaining mobile edits are additive (documented in the evidence).
 
 ### D1.10 — D1 commit
 - Status: TODO
