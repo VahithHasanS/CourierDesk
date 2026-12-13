@@ -153,3 +153,7 @@ Durable facts about the business, the user and the environment. Keep this file s
   layout for Bills and Customers (one pane below 1000 px, splitter persisted in
   `UiPreferences` under `desktop.split.<screen>`). The "wide" decision must use
   the pane width, not the window width, because the shell rail takes 72–236 px.
+- Command palette (D1.6): `CommandIndex` builds from existing providers only
+  (bills, customers, complaints, expenses, destinations, actions) and ranks via
+  `matcher.dart`; hidden `keywords` carry phone/tracking/AWB so an identifier
+  finds its record. Recents live in `UiPreferences` (`desktop.palette.recent`).

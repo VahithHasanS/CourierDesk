@@ -3,7 +3,6 @@ import 'package:courierdesk/app/router.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_breadcrumbs.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_rail.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_shell.dart';
-import 'package:courierdesk/core/command_palette/command_item.dart';
 import 'package:courierdesk/core/command_palette/command_palette.dart';
 import 'package:courierdesk/core/demo/models.dart';
 import 'package:courierdesk/core/platform/app_platform.dart';
@@ -385,48 +384,6 @@ void main() {
       final trail = desktopCrumbsFor('/bills/CD-2612-0001');
       expect(trail.map((crumb) => crumb.label), ['Bills', 'CD-2612-0001']);
       expect(desktopCrumbsFor('').single.label, 'Home');
-    });
-  });
-
-  group('command filtering', () {
-    CommandItem item(
-      String label, {
-      String? subtitle,
-      CommandGroup group = CommandGroup.goTo,
-    }) => CommandItem(
-      id: label,
-      label: label,
-      subtitle: subtitle,
-      icon: Icons.circle,
-      group: group,
-      onRun: () {},
-    );
-
-    test('empty query keeps the original order', () {
-      final items = [item('Bills'), item('Customers')];
-      expect(filterCommands(items, ''), items);
-      expect(filterCommands(items, '   '), items);
-    });
-
-    test('prefix matches rank before substring matches', () {
-      final items = [
-        item('New bill'),
-        item('Bills', subtitle: 'Book a parcel'),
-        item('Shipments'),
-      ];
-      final results = filterCommands(items, 'bil');
-      expect(results.map((result) => result.label), ['Bills', 'New bill']);
-    });
-
-    test('matches the subtitle too', () {
-      final items = [item('Money', subtitle: 'Dues and payments')];
-      expect(filterCommands(items, 'dues'), hasLength(1));
-      expect(filterCommands(items, 'nothing'), isEmpty);
-    });
-
-    test('is case-insensitive', () {
-      final items = [item('Reports')];
-      expect(filterCommands(items, 'REP'), hasLength(1));
     });
   });
 }

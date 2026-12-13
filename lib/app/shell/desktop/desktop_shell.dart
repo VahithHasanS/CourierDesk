@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/command_palette/command_item.dart';
 import '../../../core/command_palette/command_palette.dart';
-import '../../../core/settings/theme_controller.dart';
-import '../../../core/settings/theme_settings.dart';
+import '../../../core/command_palette/index.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../theme/app_tokens.dart';
@@ -52,45 +50,14 @@ class DesktopShell extends ConsumerStatefulWidget {
 
 class _DesktopShellState extends ConsumerState<DesktopShell> {
   Future<void> _openPalette() async {
-    final items = <CommandItem>[
-      for (var i = 0; i < widget.destinations.length; i++)
-        CommandItem(
-          id: 'go-${widget.destinations[i].id}',
-          label: widget.destinations[i].label,
-          subtitle: 'Go to ${widget.destinations[i].label.toLowerCase()}',
-          icon: widget.destinations[i].selectedIcon,
-          group: CommandGroup.goTo,
-          onRun: () => widget.onSelected(i),
-        ),
-      CommandItem(
-        id: 'new-bill',
-        label: 'New bill',
-        subtitle: 'Book a parcel',
-        icon: Icons.add_rounded,
-        group: CommandGroup.actions,
-        onRun: () => widget.onOpenLocation('/bills/new'),
-      ),
-      CommandItem(
-        id: 'new-bulk-bill',
-        label: 'New bulk bill',
-        subtitle: 'Many documents in one booking',
-        icon: Icons.library_add_outlined,
-        group: CommandGroup.actions,
-        onRun: () => widget.onOpenLocation('/bills/new?kind=bulk'),
-      ),
-      CommandItem(
-        id: 'toggle-theme',
-        label: 'Toggle light / dark',
-        icon: Icons.contrast_rounded,
-        group: CommandGroup.actions,
-        onRun: () {
-          final controller = ref.read(themeControllerProvider.notifier);
-          final mode = ref.read(themeControllerProvider).mode;
-          controller.setMode(
-            mode == AppThemeMode.dark ? AppThemeMode.light : AppThemeMode.dark,
-          );
-        },
-      ),
+    final index = ref.read(commandIndexProvider);
+    final items = [
+      for (final item in index.build(
+        onOpenLocation: _openLocation,
+        onSelectDestination: widget.onSelected,
+      ))
+        // Running a command also records it for the Recent group.
+        withRecent(index, item),
     ];
     await showCommandPalette(context, items: items);
   }

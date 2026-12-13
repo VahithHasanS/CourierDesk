@@ -133,6 +133,11 @@ Desktop-specific automated tests (added in D1/D2):
 - Layout preferences: per-screen round-trip, corrupt values ignored,
   non-finite values never written, `clearAll` leaves business data alone
   (unit, D1.5).
+- Palette matcher: ranking bands, case-insensitivity, subsequence fallback,
+  keyword bonus, group order, recent de-duplication (unit, D1.6).
+- Palette index: every destination and action present, exact bill number /
+  tracking id / phone land on the record first, per-group cap, newest kept
+  (unit, D1.6).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).

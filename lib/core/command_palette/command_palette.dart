@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../app/theme/app_tokens.dart';
 import 'command_item.dart';
+import 'matcher.dart';
 
 /// Opens the command palette over the current page.
 ///
@@ -72,7 +73,7 @@ class _CommandPaletteState extends State<CommandPalette> {
   @override
   void initState() {
     super.initState();
-    _results = filterCommands(widget.items, '');
+    _results = rankCommands(widget.items, '');
   }
 
   @override
@@ -84,7 +85,7 @@ class _CommandPaletteState extends State<CommandPalette> {
 
   void _onQueryChanged(String value) {
     setState(() {
-      _results = filterCommands(widget.items, value);
+      _results = rankCommands(widget.items, value);
       _selected = 0;
     });
   }

@@ -189,7 +189,7 @@ lib/core/preferences/     AppPreferences (business/theme) + UiPreferences (layou
   secure_storage_port.dart  keyring availability + session fallback
   lock_service.dart         PIN (PBKDF2) + optional Windows Hello
 lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs
-lib/core/command_palette/   palette overlay + command model (fuzzy index in D1.6)
+lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile router untouched)
 lib/app/theme/desktop_theme.dart  hover/focus/table/menu/dialog theming
 lib/core/widgets/desktop/   master–detail scaffold + splitter (grid and palette widgets follow in D1.6/D2)

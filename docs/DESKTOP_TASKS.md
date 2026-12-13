@@ -217,7 +217,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: one scaffold for both screens with a mouse + keyboard splitter (arrows, Shift/Ctrl, Home/End, double-click reset), clamped to keep the detail ≥420 px. Width is persisted per screen in `UiPreferences` and was verified across a relaunch by measuring the divider in Xvfb screenshots (680 → 775 → 775).
 
 ### D1.6 — Command palette
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.6-command-palette.md`](evidence/desktop/d1.6-command-palette.md)
 - Size: M
 - Depends: D1.3
 - Goal: `Ctrl+K` search and actions.
@@ -228,6 +228,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Keyboard navigation, recent items, empty/loading states.
 - Acceptance: exact bill no/tracking/phone ranks first; `Esc` closes; no network.
 - Evidence: unit + widget tests, screenshot.
+- Done note: ranking is pinned by tests (exact bill number, tracking id and phone each land on the record first), the index reads existing providers only, and recent commands persist in `UiPreferences`. Screenshot taken from the real build with XTest key events.
 
 ### D1.7 — Shortcuts and help
 - Status: TODO

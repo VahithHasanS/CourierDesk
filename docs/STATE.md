@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 16:10 IST
+Last updated: 2026-12-13 17:15 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -95,7 +95,7 @@ Exit criteria:
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
-| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.5 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
+| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.6 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
@@ -221,11 +221,18 @@ Exit criteria:
 - Bills and Customers now share it instead of hard-coded widths; `wide` is computed from the pane width (shell rail excluded) so selection and visible panes agree.
 - Tests 213 → **232** (layout modes, drag/keyboard/persistence/clamping, focus, plus an integration check that both screens render it). Evidence: [`evidence/desktop/d1.5-master-detail.md`](evidence/desktop/d1.5-master-detail.md) with measured divider positions before/after drag and after relaunch.
 
+### D1.6 command palette
+
+- `matcher.dart`: fuzzy ranking (exact > prefix > word boundary > substring > subsequence) across label, subtitle and hidden keywords (phone, tracking id, AWB), with group order preserved.
+- `index.dart`: `CommandIndex`/`buildCommandItems` index the eight destinations, bills, customers, complaints and expenses (newest first, capped per group) plus actions. It reads the existing providers only — no network, no second copy of the data.
+- Recent commands are stored in `UiPreferences` (`desktop.palette.recent`) and shown first on an empty query; running a command records it.
+- Tests 232 → **250** (matcher ranking bands, keyword hits, group order, recents; index coverage with real Bill/Customer objects, exact bill no/tracking/phone ranking first, caps). Evidence: [`evidence/desktop/d1.6-command-palette.md`](evidence/desktop/d1.6-command-palette.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D1.6** command palette: fuzzy matcher, record index and recent items, then D1.7 shortcuts. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D1.7** shortcuts: central registry, `Ctrl+/` help sheet and the navigation/edit/print bindings. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -246,9 +253,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 232 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell, router and master–detail).
+- `flutter test`: all 250 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell, router, master–detail and palette).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 232 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 250 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

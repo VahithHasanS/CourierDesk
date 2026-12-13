@@ -30,6 +30,7 @@ class CommandItem {
     required this.onRun,
     this.subtitle,
     this.shortcut,
+    this.keywords = const [],
   });
 
   final String id;
@@ -43,28 +44,8 @@ class CommandItem {
 
   /// Shortcut hint shown on the right of the row.
   final String? shortcut;
-}
 
-/// Simple case-insensitive filter used until D1.6 adds the fuzzy matcher.
-///
-/// Prefix matches rank before substring matches and the original group order
-/// is preserved inside each rank, so "bil" offers Bills before "New bill".
-List<CommandItem> filterCommands(List<CommandItem> items, String query) {
-  final needle = query.trim().toLowerCase();
-  if (needle.isEmpty) return List.of(items);
-
-  bool matches(CommandItem item, String haystack) => haystack.contains(needle);
-
-  final prefix = <CommandItem>[];
-  final contains = <CommandItem>[];
-  for (final item in items) {
-    final label = item.label.toLowerCase();
-    final subtitle = item.subtitle?.toLowerCase() ?? '';
-    if (label.startsWith(needle)) {
-      prefix.add(item);
-    } else if (matches(item, label) || matches(item, subtitle)) {
-      contains.add(item);
-    }
-  }
-  return [...prefix, ...contains];
+  /// Extra searchable text that is not displayed: phone numbers, tracking ids,
+  /// AWB numbers, account numbers. Matched with a small score bonus.
+  final List<String> keywords;
 }
