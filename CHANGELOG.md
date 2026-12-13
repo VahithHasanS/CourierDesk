@@ -123,6 +123,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Mobile keeps the full-screen composer unchanged.
 - 5 new tests (317 total).
 
+### Added — Desktop D2.7: shipments workspace
+
+- Desktop Shipments workspace (`lib/features/desktop/shipments/`): small bills only, stage chips with counts for every shipment status, search over bill number, customer, city, AWB, tracking id and phone, a tracking grid (AWB, tracking id, status pill) with update/edit actions, and the bill detail beside it.
+- Status updates reuse the tracking sheet and the ledger controller, so the bill and its activity trail update together; the desktop router's Shipments branch hosts the workspace while mobile keeps its Bills segment.
+- 6 new tests (323 total), including the audit row check against a real in-memory database.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

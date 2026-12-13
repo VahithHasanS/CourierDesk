@@ -363,13 +363,14 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the sheet hosts the same composer in an `embedded` mode (keyboard save, dirty guard, drafts), so validation, ledger rules, paid-now read-only and the bulk floor are shared with mobile. `Ctrl+N` still opens the full-page route; unifying it with the sheet is a follow-up.
 
 ### D2.7 — Shipments grid
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d2.7-shipments-grid.md`](evidence/desktop/d2.7-shipments-grid.md)
 - Size: M
 - Depends: D2.1
 - Goal: Desktop tracking workspace.
 - Steps: stage filters, grid, detail, update status with confirmation + activity.
 - Acceptance: status updates reflect on bills/detail; activity row appears.
 - Evidence: tests.
+- Done note: small bills only (bulk documents stay in the bulk flow). The update test runs on a real in-memory Drift database because activity rows are persisted, and checks both the bill status and the audit row.
 
 ### D2.8 — D2 tests, goldens, performance
 - Status: TODO

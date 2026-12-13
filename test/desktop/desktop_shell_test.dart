@@ -11,7 +11,7 @@ import 'package:courierdesk/core/preferences/app_preferences.dart';
 import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/widgets/desktop/master_detail_scaffold.dart';
 import 'package:courierdesk/features/bills/presentation/bill_composer_screen.dart';
-import 'package:courierdesk/features/bills/presentation/bills_screen.dart';
+import 'package:courierdesk/features/desktop/shipments/shipments_desktop_workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -311,13 +311,13 @@ void main() {
       }
     });
 
-    testWidgets('shipments destination opens the Shipments segment', (
+    testWidgets('shipments destination opens the shipments workspace', (
       tester,
     ) async {
       await pumpApp(tester);
       await tapRailDestination(tester, 'Shipments');
-      final bills = tester.widget<BillsScreen>(find.byType(BillsScreen));
-      expect(bills.initialView, BillsView.shipments);
+      expect(find.byType(ShipmentsDesktopWorkspace), findsOneWidget);
+      expect(find.text('Shipments'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

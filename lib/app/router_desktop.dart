@@ -6,12 +6,12 @@ import '../core/demo/models.dart';
 import '../core/settings/setup_controller.dart';
 import '../features/bills/presentation/bill_composer_screen.dart';
 import '../features/bills/presentation/bill_detail_screen.dart';
-import '../features/bills/presentation/bills_screen.dart';
 import '../features/complaints/presentation/complaints_screen.dart';
 import '../features/customers/presentation/customer_detail_screen.dart';
 import '../features/customers/presentation/customers_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/desktop/bills/bills_desktop_workspace.dart';
+import '../features/desktop/shipments/shipments_desktop_workspace.dart';
 import '../features/money/presentation/money_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
@@ -119,10 +119,8 @@ GoRouter buildDesktopRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/shipments',
-                // Same screen and data as mobile; the Shipments segment opens
-                // first. A dedicated desktop shipments workspace is D3.
-                builder: (context, state) =>
-                    const BillsScreen(initialView: BillsView.shipments),
+                // Desktop tracking workspace (mobile keeps its Bills segment).
+                builder: (context, state) => const ShipmentsDesktopWorkspace(),
               ),
             ],
           ),

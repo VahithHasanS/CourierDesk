@@ -183,7 +183,7 @@ lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile routes untouched)
 lib/app/theme/desktop_theme.dart  desktop interaction states, component chrome, dense type + tabular figures
 lib/core/widgets/desktop/   master–detail scaffold + splitter, data_grid/ (DesktopDataGrid)
-lib/features/desktop/       desktop-specific compositions (dashboard, reports) [D3+]
+lib/features/desktop/       desktop compositions: bills/, shipments/ (dashboard, reports follow) [D3+]
 ```
 
 Rules:
