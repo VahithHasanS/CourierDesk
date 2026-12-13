@@ -435,7 +435,8 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: section visibility is a local preference (never synced); the chart scales with a max-height layout and the whole page scrolls, so 900 px at 200 % text does not overflow.
 
 ### D3.6 — D3 tests and commit
-- Status: TODO
+- Status: DONE (2026-12-14)
+- Done note: customers workspace golden added; `tool/verify.sh` and `tool/desktop_check.sh` PASSED (354 tests).
 - Depends: D3.1–D3.5
 - Acceptance: goldens; mobile regression; docs.
 
