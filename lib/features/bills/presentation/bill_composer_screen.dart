@@ -1,4 +1,8 @@
 import 'package:collection/collection.dart';
+
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -22,6 +27,7 @@ class BillComposerScreen extends ConsumerStatefulWidget {
     this.kind = BillKind.small,
     this.bill,
     this.minQuantity = 1,
+    this.embedded = false,
   });
 
   final BillKind kind;
@@ -31,6 +37,11 @@ class BillComposerScreen extends ConsumerStatefulWidget {
 
   /// Bulk edit guard: quantity may not drop below completed documents.
   final int minQuantity;
+
+  /// Hosted in the desktop side sheet: adds a compact header, keyboard save
+  /// shortcuts, a dirty-close confirmation and per-kind draft autosave.
+  /// Mobile keeps the full-screen composer exactly as shipped.
+  final bool embedded;
 
   @override
   ConsumerState<BillComposerScreen> createState() => _BillComposerScreenState();
@@ -61,6 +72,15 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
   String _account = 'CASH';
   String _method = 'Wallet';
   bool _saving = false;
+  bool _dirty = false;
+
+  /// Snapshot of the form when it was opened/restored, for the dirty check.
+  Map<String, String> _initialSnapshot = const {};
+
+  Timer? _draftTimer;
+
+  /// A draft found on open, offered as a restore banner.
+  Map<String, Object?>? _restorableDraft;
 
   static const _sources = ['Branch', 'Route', 'CCC', 'PC-4', 'Other'];
   static const _methods = ['Wallet', 'UPI', 'Bank Transfer', 'Cash', 'Cheque'];
@@ -103,10 +123,128 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     _actual.addListener(_recalculate);
     _paid.addListener(_recalculate);
     _quantity.addListener(_recalculate);
+    _initialSnapshot = _snapshot();
+    if (widget.embedded) {
+      for (final controller in _allControllers) {
+        controller.addListener(_onFieldChanged);
+      }
+      if (editing == null) {
+        final draft = ref
+            .read(appPreferencesProvider)
+            .sharedPreferences
+            .getString('desktop.draft.$_draftKey');
+        if (draft != null) {
+          try {
+            final decoded = jsonDecode(draft);
+            if (decoded is Map && decoded.isNotEmpty) {
+              _restorableDraft = decoded.cast<String, Object?>();
+            }
+          } on FormatException {
+            // A corrupt draft is simply not offered.
+          }
+        }
+      }
+    }
+  }
+
+  String get _draftKey => 'composer.${_isBulk ? 'bulk' : 'small'}';
+
+  List<TextEditingController> get _allControllers => [
+    _fromName,
+    _fromPhone,
+    _fromAddress,
+    _fromCity,
+    _fromPin,
+    _toName,
+    _toPhone,
+    _toAddress,
+    _toCity,
+    _toPin,
+    _actual,
+    _paid,
+    _weight,
+    _quantity,
+    _trackingId,
+    _remarks,
+  ];
+
+  Map<String, String> _snapshot() => {
+    for (final (index, controller) in _allControllers.indexed)
+      '$index': controller.text,
+    'date': _bookingDate.toIso8601String(),
+    'source': _source,
+    'account': _account,
+    'method': _method,
+  };
+
+  void _onFieldChanged() {
+    final dirty = _snapshot().toString() != _initialSnapshot.toString();
+    if (dirty != _dirty) setState(() => _dirty = dirty);
+    if (_isEdit) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 600), _saveDraft);
+  }
+
+  void _saveDraft() {
+    if (!widget.embedded || !_dirty) return;
+    final draft = {..._snapshot(), 'savedAt': DateTime.now().toIso8601String()};
+    ref
+        .read(appPreferencesProvider)
+        .sharedPreferences
+        .setString('desktop.draft.$_draftKey', jsonEncode(draft));
+  }
+
+  void _clearDraft() {
+    _draftTimer?.cancel();
+    ref
+        .read(appPreferencesProvider)
+        .sharedPreferences
+        .remove('desktop.draft.$_draftKey');
+  }
+
+  void _restoreDraft() {
+    final draft = _restorableDraft;
+    if (draft == null) return;
+    for (final (index, controller) in _allControllers.indexed) {
+      final value = draft['$index'];
+      if (value is String) controller.text = value;
+    }
+    final date = DateTime.tryParse(draft['date'] as String? ?? '');
+    setState(() {
+      _bookingDate = date ?? _bookingDate;
+      _source = draft['source'] as String? ?? _source;
+      _account = draft['account'] as String? ?? _account;
+      _method = draft['method'] as String? ?? _method;
+      _restorableDraft = null;
+    });
+    _initialSnapshot = _snapshot();
+    setState(() => _dirty = false);
+  }
+
+  Future<bool> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard this bill?'),
+        content: const Text('The form has unsaved changes.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    return discard == true;
   }
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
     for (final controller in [
       _fromName,
       _fromPhone,
@@ -175,7 +313,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool saveAndNew = false}) async {
     if (_saving) return;
     if (!(_formKey.currentState?.validate() ?? false)) {
       Haptics.warning();
@@ -340,6 +478,18 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
 
     if (!mounted) return;
     Haptics.success();
+    _clearDraft();
+    _initialSnapshot = _snapshot();
+    if (saveAndNew && !_isEdit) {
+      _reset();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Saved. Ready for the next bill.')),
+        );
+      return;
+    }
     final action = await _showSaved(bill);
     if (!mounted) return;
     switch (action) {
@@ -505,13 +655,17 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     ]) {
       controller.clear();
     }
+    _clearDraft();
     setState(() {
       _bookingDate = DateTime.now();
       _source = 'Branch';
       _account = 'CASH';
       _method = 'Wallet';
       _saving = false;
+      _dirty = false;
+      _restorableDraft = null;
     });
+    _initialSnapshot = _snapshot();
   }
 
   @override
@@ -525,8 +679,9 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
         ? Space.xl
         : Space.md;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
         title: Text(
           _isEdit
               ? (_isBulk ? 'Edit bulk bill' : 'Edit bill')
@@ -534,6 +689,12 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
         ),
         actions: [
           TextButton(onPressed: _reset, child: const Text('Clear')),
+          if (widget.embedded)
+            IconButton(
+              tooltip: 'Close',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(Icons.close_rounded, size: 20),
+            ),
           const SizedBox(width: Space.xxs),
         ],
       ),
@@ -554,6 +715,17 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_restorableDraft != null) ...[
+                      _DraftBanner(
+                        savedAt: _restorableDraft!['savedAt'] as String?,
+                        onRestore: _restoreDraft,
+                        onDiscard: () {
+                          _clearDraft();
+                          setState(() => _restorableDraft = null);
+                        },
+                      ),
+                      const SizedBox(height: Space.md),
+                    ],
                     _BalancePreview(
                       actualPaise: _actualPaise,
                       paidPaise: _paidPaise,
@@ -991,7 +1163,91 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
         actualPaise: _actualPaise,
         paidPaise: _paidPaise,
         saving: _saving,
-        onSave: _save,
+        onSave: () => _save(),
+      ),
+    );
+
+    if (!widget.embedded) return scaffold;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): () =>
+            _save(),
+        const SingleActivator(
+          LogicalKeyboardKey.enter,
+          control: true,
+          shift: true,
+        ): () =>
+            _save(saveAndNew: true),
+      },
+      // A dialog route focuses its own scope, which sits above this
+      // CallbackShortcuts: autofocus inside the sheet so key events start
+      // here.
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          canPop: !_dirty,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            final navigator = Navigator.of(context);
+            final discard = await _confirmDiscard();
+            if (!discard || !mounted) return;
+            _clearDraft();
+            navigator.pop();
+          },
+          child: scaffold,
+        ),
+      ),
+    );
+  }
+}
+
+/// Offer to restore an autosaved draft.
+class _DraftBanner extends StatelessWidget {
+  const _DraftBanner({
+    required this.savedAt,
+    required this.onRestore,
+    required this.onDiscard,
+  });
+
+  final String? savedAt;
+  final VoidCallback onRestore;
+  final VoidCallback onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final at = DateTime.tryParse(savedAt ?? '');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        Space.sm,
+        Space.xs,
+        Space.xs,
+        Space.xs,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.history_rounded, size: 16, color: scheme.onSurfaceVariant),
+          const SizedBox(width: Space.xs),
+          Expanded(
+            child: Text(
+              at == null
+                  ? 'An unsaved draft is available.'
+                  : 'Unsaved draft from ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(at))}.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+          TextButton(onPressed: onDiscard, child: const Text('Discard')),
+          FilledButton.tonal(
+            onPressed: onRestore,
+            child: const Text('Restore'),
+          ),
+        ],
       ),
     );
   }

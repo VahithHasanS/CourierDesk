@@ -15,6 +15,7 @@ class UiPreferences {
   static const _splitPrefix = 'desktop.split.';
   static const _gridPrefix = 'desktop.grid.';
   static const _viewsPrefix = 'desktop.views.';
+  static const _draftPrefix = 'desktop.draft.';
   static const _kRecentCommands = 'desktop.palette.recent';
   static const _maxRecent = 8;
 
@@ -77,6 +78,24 @@ class UiPreferences {
   Future<void> setSavedViews(String key, List<Map<String, Object?>> views) =>
       _prefs.setString('$_viewsPrefix$key', jsonEncode(views));
 
+  /// A composer draft (unsaved form) for a kind, or null.
+  Map<String, Object?>? composerDraft(String key) {
+    final raw = _prefs.getString('$_draftPrefix$key');
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? decoded.cast<String, Object?>() : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> setComposerDraft(String key, Map<String, Object?> draft) =>
+      _prefs.setString('$_draftPrefix$key', jsonEncode(draft));
+
+  Future<void> clearComposerDraft(String key) =>
+      _prefs.remove('$_draftPrefix$key');
+
   /// Most recently run palette commands, newest first.
   List<String> get recentCommandIds =>
       _prefs.getStringList(_kRecentCommands) ?? const [];
@@ -97,6 +116,7 @@ class UiPreferences {
       if (key.startsWith(_splitPrefix) ||
           key.startsWith(_gridPrefix) ||
           key.startsWith(_viewsPrefix) ||
+          key.startsWith(_draftPrefix) ||
           key == _kRecentCommands) {
         await _prefs.remove(key);
       }

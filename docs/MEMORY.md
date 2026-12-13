@@ -162,6 +162,8 @@ Durable facts about the business, the user and the environment. Keep this file s
   in `UiPreferences` under `desktop.grid.<key>`. Selection is caller-owned.
   Never register `onDoubleTap` next to `onTap` on a row: it delays every click
   by the double-tap timeout (detect double clicks by timing instead).
+- The composer has an `embedded` mode for the desktop sheet; never change the
+  mobile full-screen presentation to match it (the sheet is opt-in).
 - Batch actions (D2.4) never edit money: no bulk payment exists by design.
   Clipboard writes are fire-and-forget because the platform reply can hang in
   tests.

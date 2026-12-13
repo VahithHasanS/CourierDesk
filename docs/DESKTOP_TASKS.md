@@ -349,7 +349,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the sections were extracted with identical composition (the mobile widget tree is unchanged apart from the public names), so the desktop tabs and the mobile page share one source of truth. Bulk bills keep the mobile bulk detail for now.
 
 ### D2.6 — Composer sheet
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d2.6-composer-sheet.md`](evidence/desktop/d2.6-composer-sheet.md)
 - Size: L
 - Depends: D1.5
 - Goal: Fast keyboard-first bill entry.
@@ -360,6 +360,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   4. Draft autosave per kind.
 - Acceptance: create/edit via keyboard; validation; no ledger bypass.
 - Evidence: widget tests + screenshots.
+- Done note: the sheet hosts the same composer in an `embedded` mode (keyboard save, dirty guard, drafts), so validation, ledger rules, paid-now read-only and the bulk floor are shared with mobile. `Ctrl+N` still opens the full-page route; unifying it with the sheet is a follow-up.
 
 ### D2.7 — Shipments grid
 - Status: TODO

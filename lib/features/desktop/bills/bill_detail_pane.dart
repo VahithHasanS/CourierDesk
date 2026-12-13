@@ -11,6 +11,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
+import 'bill_composer_sheet.dart';
 
 /// Desktop bill detail: a sticky header with the bill identity and its
 /// actions, then Overview / Payments / Documents / Activity tabs.
@@ -139,7 +140,7 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
                   _Action(
                     tooltip: 'Edit',
                     icon: Icons.edit_outlined,
-                    onPressed: () => openBillEditor(context, bill),
+                    onPressed: () => showBillComposerSheet(context, bill: bill),
                   ),
                   _Action(
                     tooltip: 'Delete',

@@ -116,6 +116,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - New desktop `BillDetailPane`: sticky header with the bill identity and actions (record payment / set amount, print, share PDF, WhatsApp, edit, delete) plus Overview, Payments, Documents and Activity tabs, hosted in the Bills workspace.
 - 1 net new test (312 total).
 
+### Added — Desktop D2.6: composer sheet
+
+- Right-side composer sheet for desktop bill entry (560–760 px, full height, slide + fade over a dismissible barrier), opened by New bill, New bulk bill and Edit in the Bills workspace.
+- Keyboard-first composer mode: `Ctrl+Enter` saves, `Ctrl+Shift+Enter` saves and starts the next bill, a dirty close asks before discarding, and per-kind drafts autosave and are offered for restore on the next open.
+- Mobile keeps the full-screen composer unchanged.
+- 5 new tests (317 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

@@ -7,6 +7,7 @@ import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import 'package:courierdesk/features/bills/presentation/bill_composer_screen.dart';
 import 'package:courierdesk/features/bills/presentation/bill_detail_screen.dart';
 import 'package:courierdesk/features/desktop/bills/bill_detail_pane.dart';
 import 'package:courierdesk/features/desktop/bills/bills_desktop_workspace.dart';
@@ -67,15 +68,20 @@ void main() {
 
   late SharedPreferences prefs;
 
-  Future<void> pump(
+  Future<SharedPreferences> pump(
     WidgetTester tester, {
     List<Bill>? bills,
     Size size = const Size(1400, 900),
     double textScale = 1,
     FileSaveService? fileSaveService,
+    SharedPreferences? preferences,
   }) async {
-    SharedPreferences.setMockInitialValues({});
-    prefs = await SharedPreferences.getInstance();
+    if (preferences != null) {
+      prefs = preferences;
+    } else {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+    }
     final appPrefs = AppPreferences(prefs);
 
     tester.view.physicalSize = size;
@@ -140,6 +146,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
+    return prefs;
   }
 
   testWidgets('lists small bills with amounts, dues and status', (
@@ -393,6 +400,112 @@ void main() {
       expect(find.text('CD-2612-0001'), findsNothing);
       expect(find.text('CD-2612-0002'), findsNothing);
       expect(find.text('CD-2612-0003'), findsOneWidget);
+    });
+  });
+
+  group('composer sheet', () {
+    Finder field(String label) => find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.decoration?.labelText == label,
+    );
+
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.text('New bill').first);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('New bill opens the right-side sheet', (tester) async {
+      await pump(tester);
+      await openSheet(tester);
+      expect(find.byType(BillComposerScreen), findsOneWidget);
+      final size = tester.getSize(find.byType(BillComposerScreen));
+      expect(size.width, lessThan(900), reason: '45% of 1400 = 630');
+      expect(size.height, 900);
+    });
+
+    testWidgets('Ctrl+Enter validates an empty form', (tester) async {
+      await pump(tester);
+      await openSheet(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('From customer is required'), findsOneWidget);
+      expect(find.text('To customer is required'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+Enter saves a filled bill', (tester) async {
+      await pump(tester);
+      await openSheet(tester);
+      await tester.enterText(field('Customer name *'), 'Walk In');
+      await tester.enterText(field('Customer name'), 'Ravi Kumar');
+      await tester.enterText(field('City *'), 'Chennai');
+      await tester.enterText(field('Actual amount *'), '500');
+      await tester.pump();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      // The save bar shows a progress spinner while the saved sheet is open,
+      // so settle with explicit frames instead of pumpAndSettle.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // The saved sheet offers view / add another / done.
+      // "Add another" keeps the sheet open and needs no router (the test
+      // harness has no GoRouter for the "Done" pop).
+      await tester.tap(find.text('Add another'));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(BillsDesktopWorkspace)),
+      );
+      expect(
+        container
+            .read(billsProvider)
+            .any((bill) => bill.toName == 'Ravi Kumar'),
+        isTrue,
+      );
+    });
+
+    testWidgets('closing a dirty sheet asks first', (tester) async {
+      await pump(tester);
+      await openSheet(tester);
+      await tester.enterText(field('Customer name *'), 'Dirty');
+      await tester.pump();
+
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard this bill?'), findsOneWidget);
+
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BillComposerScreen), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BillComposerScreen), findsNothing);
+    });
+
+    testWidgets('an autosaved draft can be restored', (tester) async {
+      final prefs = await pump(tester);
+      await openSheet(tester);
+      await tester.enterText(field('Customer name *'), 'Draft Customer');
+      await tester.pump(const Duration(milliseconds: 700));
+
+      final draft = prefs.getString('desktop.draft.composer.small');
+      expect(draft, isNotNull);
+      expect(draft, contains('Draft Customer'));
+
+      // Tear the tree down first, or Flutter reuses the existing elements
+      // (and the composer state) and the draft is never read again.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, preferences: prefs);
+      await openSheet(tester);
+      expect(find.textContaining('Unsaved draft from'), findsOneWidget);
+      await tester.tap(find.text('Restore'));
+      await tester.pump();
+      expect(find.text('Draft Customer'), findsOneWidget);
     });
   });
 

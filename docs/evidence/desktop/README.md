@@ -36,4 +36,5 @@ screenshots and manual QA notes.
 | D2.3 saved views | [`d2.3-saved-views.md`](d2.3-saved-views.md) | 2026-12-14 | PASS: 306 tests, filters + grid layout restored |
 | D2.4 batch actions | [`d2.4-batch-actions.md`](d2.4-batch-actions.md) | 2026-12-14 | PASS: 311 tests, selection-scoped actions |
 | D2.5 bill detail pane | [`d2.5-bill-detail-pane.md`](d2.5-bill-detail-pane.md) | 2026-12-14 | PASS: 312 tests, real-app screenshot of the tabs |
+| D2.6 composer sheet | [`d2.6-composer-sheet.md`](d2.6-composer-sheet.md) | 2026-12-14 | PASS: 317 tests, keyboard save + drafts |
 | D1.10 D1 milestone close | D1.1–D1.9 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-13 | PASS: `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |

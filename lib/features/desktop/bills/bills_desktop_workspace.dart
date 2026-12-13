@@ -20,10 +20,10 @@ import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
-import '../../bills/presentation/bill_composer_screen.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../../bills/presentation/bills_screen.dart'
     show BookingFilter, BulkFilter;
+import 'bill_composer_sheet.dart';
 import 'bill_detail_pane.dart';
 import 'bills_batch_bar.dart';
 import 'bills_saved_views.dart';
@@ -412,7 +412,8 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                   id: 'edit',
                   label: 'Edit',
                   icon: Icons.edit_outlined,
-                  onRun: (context, bill) => openBillEditor(context, bill),
+                  onRun: (context, bill) =>
+                      showBillComposerSheet(context, bill: bill),
                 ),
                 DesktopGridAction(
                   id: 'delete',
@@ -637,11 +638,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
       _bulkFilter == BulkFilter.all;
 
   void _newBill(BuildContext context, BillKind kind) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => BillComposerScreen(kind: kind),
-      ),
-    );
+    showBillComposerSheet(context, kind: kind);
   }
 
   void _openDetail(BuildContext context, Bill bill) {
