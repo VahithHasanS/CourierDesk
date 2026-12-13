@@ -1,0 +1,402 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
+
+import '../../../app/theme/app_tokens.dart';
+import '../../../core/demo/demo_providers.dart';
+import '../../../core/demo/models.dart';
+import '../../../core/settings/setup_controller.dart';
+import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/utils/whatsapp.dart';
+import '../../../core/widgets/status_pill.dart';
+import '../../bills/presentation/bill_detail_screen.dart';
+
+/// Desktop bill detail: a sticky header with the bill identity and its
+/// actions, then Overview / Payments / Documents / Activity tabs.
+///
+/// The sections are the same widgets the mobile detail renders (extracted in
+/// D2.5), so a fix or a rule lands in both places.
+class BillDetailPane extends ConsumerStatefulWidget {
+  const BillDetailPane({super.key, required this.bill});
+
+  final Bill bill;
+
+  @override
+  ConsumerState<BillDetailPane> createState() => _BillDetailPaneState();
+}
+
+class _BillDetailPaneState extends ConsumerState<BillDetailPane>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 4, vsync: this);
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _print(Bill bill) async {
+    try {
+      await Printing.layoutPdf(onLayout: (_) => buildBillPdf(ref, bill));
+    } on Object {
+      if (mounted) _snack('Could not open printing.');
+    }
+  }
+
+  Future<void> _share(Bill bill) async {
+    try {
+      await Printing.sharePdf(
+        bytes: await buildBillPdf(ref, bill),
+        filename: '${bill.billNo}.pdf',
+      );
+    } on Object {
+      if (mounted) _snack('Could not share the bill PDF.');
+    }
+  }
+
+  Future<void> _delete(Bill bill) =>
+      confirmDeleteBill(context, ref, bill, popOnSuccess: false);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bill = widget.bill;
+    final documents = ref.watch(bulkDocumentsForBillProvider(bill.id));
+    final canMessage = bill.isSmall && hasWhatsAppNumber(bill.toPhone);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Sticky header.
+        Container(
+          padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.xs, 0),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      bill.billNo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  StatusPill.payment(bill.paymentStatus, dense: true),
+                  const SizedBox(width: Space.xs),
+                  _Action(
+                    tooltip: 'Record payment',
+                    icon: Icons.payments_outlined,
+                    onPressed: bill.actualKnown
+                        ? () => showPaymentSheet(context, ref, bill)
+                        : () => showSetAmountSheet(context, ref, bill),
+                  ),
+                  _Action(
+                    tooltip: 'Print',
+                    icon: Icons.print_outlined,
+                    onPressed: () => _print(bill),
+                  ),
+                  _Action(
+                    tooltip: 'Share PDF',
+                    icon: Icons.ios_share_rounded,
+                    onPressed: () => _share(bill),
+                  ),
+                  if (canMessage)
+                    _Action(
+                      tooltip: 'WhatsApp',
+                      icon: Icons.chat_outlined,
+                      onPressed: () {
+                        final businessName = ref
+                            .read(setupControllerProvider)
+                            .businessName;
+                        openWhatsAppFor(
+                          context,
+                          bill.toPhone,
+                          whatsappMessageForBill(
+                            bill,
+                            businessName: businessName,
+                          ),
+                        );
+                      },
+                    ),
+                  _Action(
+                    tooltip: 'Edit',
+                    icon: Icons.edit_outlined,
+                    onPressed: () => openBillEditor(context, bill),
+                  ),
+                  _Action(
+                    tooltip: 'Delete',
+                    icon: Icons.delete_outline_rounded,
+                    destructive: true,
+                    onPressed: () => _delete(bill),
+                  ),
+                  const SizedBox(width: Space.xxs),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: Space.sm),
+                child: Text(
+                  [
+                    bill.toName,
+                    bill.routeSummary,
+                    Money.format(bill.actualPaise),
+                    Dates.date(bill.bookingDate),
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelStyle: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                unselectedLabelStyle: theme.textTheme.labelMedium,
+                tabs: [
+                  const Tab(height: 38, text: 'Overview'),
+                  Tab(
+                    height: 38,
+                    text: 'Payments (${bill.paidPaise > 0 ? '•' : '0'})',
+                  ),
+                  if (bill.isBulk)
+                    Tab(height: 38, text: 'Documents (${documents.length})')
+                  else
+                    const Tab(height: 38, text: 'Documents'),
+                  const Tab(height: 38, text: 'Activity'),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabs,
+            children: [
+              _Scrollable(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    BillStatusBanner(bill: bill),
+                    const SizedBox(height: Space.md),
+                    BillMoneySection(
+                      bill: bill,
+                      onSetAmount: bill.actualKnown
+                          ? null
+                          : () => showSetAmountSheet(context, ref, bill),
+                    ),
+                    const SizedBox(height: Space.md),
+                    BillRouteSection(bill: bill),
+                    const SizedBox(height: Space.md),
+                    BillTrackingSection(
+                      bill: bill,
+                      onEdit: () => showTrackingSheet(context, ref, bill),
+                    ),
+                    const SizedBox(height: Space.md),
+                    BillMetaSection(bill: bill),
+                  ],
+                ),
+              ),
+              _Scrollable(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: bill.actualKnown
+                          ? () => showPaymentSheet(context, ref, bill)
+                          : () => showSetAmountSheet(context, ref, bill),
+                      icon: const Icon(Icons.payments_outlined, size: 18),
+                      label: Text(
+                        bill.actualKnown
+                            ? 'Record payment'
+                            : 'Set the amount first',
+                      ),
+                    ),
+                    const SizedBox(height: Space.md),
+                    BillPaymentsSection(
+                      bill: bill,
+                      payments: ref.watch(paymentsForBillProvider(bill.id)),
+                    ),
+                  ],
+                ),
+              ),
+              _Scrollable(
+                child: bill.isBulk
+                    ? _BulkDocuments(
+                        bill: bill,
+                        documents: documents,
+                        onComplete: (document) => showCompleteDocumentSheet(
+                          context,
+                          ref,
+                          bill,
+                          document: document,
+                        ),
+                        onAdd: () =>
+                            showCompleteDocumentSheet(context, ref, bill),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          BillTrackingSection(
+                            bill: bill,
+                            onEdit: () => showTrackingSheet(context, ref, bill),
+                          ),
+                          const SizedBox(height: Space.md),
+                          BillMetaSection(bill: bill),
+                        ],
+                      ),
+              ),
+              _Scrollable(child: BillActivitySection(bill: bill)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Scrollable extends StatelessWidget {
+  const _Scrollable({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Space.md),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _BulkDocuments extends StatelessWidget {
+  const _BulkDocuments({
+    required this.bill,
+    required this.documents,
+    required this.onComplete,
+    required this.onAdd,
+  });
+
+  final Bill bill;
+  final List<BulkDocument> documents;
+  final ValueChanged<BulkDocument> onComplete;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${documents.length} of ${bill.quantity} documents completed',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: documents.length >= bill.quantity ? null : onAdd,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Complete document'),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        if (documents.isEmpty)
+          Text(
+            'No documents completed yet.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          )
+        else
+          for (final document in documents)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                document.status.isTerminal
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.description_outlined,
+                size: 18,
+              ),
+              title: Text(
+                document.toName.isEmpty ? 'Document' : document.toName,
+              ),
+              subtitle: Text(
+                [
+                  document.toCity,
+                  if ((document.trackingId ?? '').isNotEmpty)
+                    document.trackingId!,
+                  document.status.label,
+                ].where((value) => value.isNotEmpty).join(' · '),
+              ),
+              trailing: IconButton(
+                tooltip: 'Edit document',
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                onPressed: () => onComplete(document),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.destructive = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      iconSize: 18,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      padding: EdgeInsets.zero,
+      icon: Icon(icon, color: destructive ? scheme.error : null),
+    );
+  }
+}

@@ -24,6 +24,7 @@ import '../../bills/presentation/bill_composer_screen.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../../bills/presentation/bills_screen.dart'
     show BookingFilter, BulkFilter;
+import 'bill_detail_pane.dart';
 import 'bills_batch_bar.dart';
 import 'bills_saved_views.dart';
 
@@ -451,7 +452,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                 ? null
                 : selected.isBulk
                 ? BulkBillDetailView(bill: selected)
-                : BillDetailView(bill: selected),
+                : BillDetailPane(bill: selected),
             detailPlaceholder: const BillDetailPlaceholder(),
           ),
         ),

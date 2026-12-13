@@ -110,6 +110,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - No bulk money edits exist: payments stay on the ledger, one bill at a time.
 - 5 new tests (311 total).
 
+### Added — Desktop D2.5: tabbed bill detail pane
+
+- The bill detail sections (`BillStatusBanner`, `BillMoneySection`, `BillRouteSection`, `BillTrackingSection`, `BillPaymentsSection`, `BillActivitySection`, `BillMetaSection`) are now reusable widgets composed identically by the mobile detail, so a rule or layout fix reaches both platforms.
+- New desktop `BillDetailPane`: sticky header with the bill identity and actions (record payment / set amount, print, share PDF, WhatsApp, edit, delete) plus Overview, Payments, Documents and Activity tabs, hosted in the Bills workspace.
+- 1 net new test (312 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

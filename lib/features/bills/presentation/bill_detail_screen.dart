@@ -232,16 +232,16 @@ class BillDetailView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _StatusBanner(bill: bill),
+                    BillStatusBanner(bill: bill),
                     const SizedBox(height: Space.md),
-                    _MoneyCard(
+                    BillMoneySection(
                       bill: bill,
                       onSetAmount: () => showSetAmountSheet(context, ref, bill),
                     ),
                     const SizedBox(height: Space.md),
-                    _RouteCard(bill: bill),
+                    BillRouteSection(bill: bill),
                     const SizedBox(height: Space.md),
-                    _TrackingIdCard(
+                    BillTrackingSection(
                       bill: bill,
                       onEdit: () => showTrackingSheet(context, ref, bill),
                     ),
@@ -409,11 +409,11 @@ class BillDetailView extends ConsumerWidget {
                     ),
                     _TrackingTimeline(bill: bill),
                     const SizedBox(height: Space.xl),
-                    _PaymentsCard(bill: bill, payments: payments),
+                    BillPaymentsSection(bill: bill, payments: payments),
                     const SizedBox(height: Space.xl),
-                    _ActivityCard(bill: bill),
+                    BillActivitySection(bill: bill),
                     const SizedBox(height: Space.xl),
-                    _MetaCard(bill: bill),
+                    BillMetaSection(bill: bill),
                   ],
                 ),
               ),
@@ -425,8 +425,8 @@ class BillDetailView extends ConsumerWidget {
   }
 }
 
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.bill});
+class BillStatusBanner extends StatelessWidget {
+  const BillStatusBanner({super.key, required this.bill});
 
   final Bill bill;
 
@@ -510,8 +510,8 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-class _MoneyCard extends StatelessWidget {
-  const _MoneyCard({required this.bill, this.onSetAmount});
+class BillMoneySection extends StatelessWidget {
+  const BillMoneySection({super.key, required this.bill, this.onSetAmount});
 
   final Bill bill;
   final VoidCallback? onSetAmount;
@@ -656,8 +656,8 @@ class _MoneyFact extends StatelessWidget {
   }
 }
 
-class _RouteCard extends StatelessWidget {
-  const _RouteCard({required this.bill});
+class BillRouteSection extends StatelessWidget {
+  const BillRouteSection({super.key, required this.bill});
 
   final Bill bill;
 
@@ -861,8 +861,12 @@ class _RouteFact extends StatelessWidget {
   }
 }
 
-class _TrackingIdCard extends StatelessWidget {
-  const _TrackingIdCard({required this.bill, required this.onEdit});
+class BillTrackingSection extends StatelessWidget {
+  const BillTrackingSection({
+    super.key,
+    required this.bill,
+    required this.onEdit,
+  });
 
   final Bill bill;
   final VoidCallback onEdit;
@@ -942,8 +946,12 @@ class _TrackingIdCard extends StatelessWidget {
   }
 }
 
-class _PaymentsCard extends StatelessWidget {
-  const _PaymentsCard({required this.bill, required this.payments});
+class BillPaymentsSection extends StatelessWidget {
+  const BillPaymentsSection({
+    super.key,
+    required this.bill,
+    required this.payments,
+  });
 
   final Bill bill;
   final List<BillPayment> payments;
@@ -1108,7 +1116,7 @@ class BulkBillDetailView extends ConsumerWidget {
                   children: [
                     _BulkStatusBanner(bill: bill, completed: done),
                     const SizedBox(height: Space.md),
-                    _MoneyCard(
+                    BillMoneySection(
                       bill: bill,
                       onSetAmount: () => showSetAmountSheet(context, ref, bill),
                     ),
@@ -1294,9 +1302,9 @@ class BulkBillDetailView extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: Space.xl),
-                    _PaymentsCard(bill: bill, payments: payments),
+                    BillPaymentsSection(bill: bill, payments: payments),
                     const SizedBox(height: Space.xl),
-                    _ActivityCard(bill: bill),
+                    BillActivitySection(bill: bill),
                     const SizedBox(height: Space.xl),
                     AppCard(
                       child: Column(
@@ -1630,8 +1638,8 @@ class _TrackingTimeline extends StatelessWidget {
   }
 }
 
-class _MetaCard extends StatelessWidget {
-  const _MetaCard({required this.bill});
+class BillMetaSection extends StatelessWidget {
+  const BillMetaSection({super.key, required this.bill});
 
   final Bill bill;
 
@@ -2365,8 +2373,8 @@ class BillDetailPlaceholder extends StatelessWidget {
 /// Bill activity timeline: created, edited, payments, tracking changes
 /// and bulk-document events, newest first. Falls back to a synthetic
 /// "Bill created" row for bills that predate activity recording.
-class _ActivityCard extends ConsumerWidget {
-  const _ActivityCard({required this.bill});
+class BillActivitySection extends ConsumerWidget {
+  const BillActivitySection({super.key, required this.bill});
 
   final Bill bill;
 

@@ -8,6 +8,7 @@ import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import 'package:courierdesk/features/bills/presentation/bill_detail_screen.dart';
+import 'package:courierdesk/features/desktop/bills/bill_detail_pane.dart';
 import 'package:courierdesk/features/desktop/bills/bills_desktop_workspace.dart';
 
 import 'dart:convert';
@@ -205,14 +206,45 @@ void main() {
     expect(find.text('CD-2612-0001'), findsOneWidget);
   });
 
-  testWidgets('selecting a row opens the detail pane', (tester) async {
+  testWidgets('selecting a row opens the tabbed detail pane', (tester) async {
     await pump(tester);
-    expect(find.byType(BillDetailView), findsNothing);
+    expect(find.byType(BillDetailPane), findsNothing);
     await tester.tap(find.text('CD-2612-0001'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(BillDetailView), findsOneWidget);
+
+    expect(find.byType(BillDetailPane), findsOneWidget);
     expect(find.byType(DesktopDataGrid<Bill>), findsOneWidget);
+    for (final tab in ['Overview', 'Documents', 'Activity']) {
+      expect(find.text(tab), findsOneWidget, reason: tab);
+    }
+    expect(find.textContaining('Payments'), findsOneWidget);
+    // Sticky header actions.
+    for (final tooltip in [
+      'Record payment',
+      'Print',
+      'Share PDF',
+      'Edit',
+      'Delete',
+    ]) {
+      expect(find.byTooltip(tooltip), findsOneWidget, reason: tooltip);
+    }
+  });
+
+  testWidgets('detail tabs switch sections', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('CD-2612-0001'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(BillMoneySection), findsOneWidget);
+    await tester.tap(find.textContaining('Payments'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillPaymentsSection), findsOneWidget);
+
+    await tester.tap(find.text('Activity'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillActivitySection), findsOneWidget);
   });
 
   group('saved views', () {

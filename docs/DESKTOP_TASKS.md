@@ -336,7 +336,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: batch print uses one statement PDF for the whole selection; WhatsApp is disabled with a tooltip when nothing is eligible and always shows a summary first; deletion cascades per bill but keeps activity. Shift+click range selection is still open.
 
 ### D2.5 — Bill detail pane
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d2.5-bill-detail-pane.md`](evidence/desktop/d2.5-bill-detail-pane.md)
 - Size: L
 - Depends: D2.2
 - Goal: Desktop detail with tabs and sticky actions.
@@ -346,6 +346,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Sticky header actions.
 - Acceptance: mobile detail unchanged; desktop actions work; tests/goldens.
 - Evidence: mobile regression + desktop screenshots.
+- Done note: the sections were extracted with identical composition (the mobile widget tree is unchanged apart from the public names), so the desktop tabs and the mobile page share one source of truth. Bulk bills keep the mobile bulk detail for now.
 
 ### D2.6 — Composer sheet
 - Status: TODO
