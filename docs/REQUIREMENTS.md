@@ -1,6 +1,6 @@
 # Requirements
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-13 IST (desktop D1)
 
 Requirement IDs are stable. Acceptance criteria are written as observable behaviour. When a requirement changes, update this file and `docs/STATE.md`.
 
@@ -49,7 +49,7 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 | FR-BILL-08 | Drafts autosave and unsaved changes are guarded. | Leaving with a dirty form asks for confirmation; a restored draft is offered after a crash. |
 | FR-BILL-09 | Bill detail shows route, money, payments, tracking, complaint link and metadata. | Every action works from the detail screen. |
 | FR-BILL-10 | Soft-delete and restore a bill. | Deleted bills leave lists and reports but can be restored from an archive; audit is preserved. |
-| FR-BILL-11 | Share and print a branded invoice. | PDF opens, shares and prints; A4 and 80 mm layouts are available. |
+| FR-BILL-11 | Share and print a branded invoice. | PDF opens, shares and prints; A5 portrait bill and statement layouts are available (A4 report export). |
 | FR-BILL-12 | Duplicate an existing bill into a new draft. | Customer, route and charges copy; dates and identifiers reset. |
 | FR-BILL-13 | Small/Bulk tab segmentation. | Top tabs "Small bills" and "Bulk bills" filter the list; Small shows Bookings/Shipments segments; Bulk shows filter by All/In progress/Completed/Amount pending. |
 | FR-BILL-14 | Small bill Tracking ID. | Optional string field (e.g. NKL637001); renders Code128 barcode on screen and in PDF. |
@@ -74,10 +74,10 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
-| FR-SET-01 | Each bill snapshots commission rate, commission amount and courier payable. | Changing a rate later does not alter old bills. |
-| FR-SET-02 | Commission rules are configurable per partner and/or source with effective dates. | Rates can be percentage or fixed; overlapping rules resolve deterministically. |
-| FR-SET-03 | Record a weekly remittance with date, partner, period, amount, method and reference. | Payable, remitted and outstanding update immediately. |
-| FR-SET-04 | The app shows courier payable and commission at risk. | Unpaid bills with commission are flagged; no figures are fabricated when the rate is unset. |
+| FR-MON-01 | Each bill snapshots commission rate, commission amount and courier payable. | Changing a rate later does not alter old bills. |
+| FR-MON-02 | Commission rules are configurable per partner and/or source with effective dates. | Rates can be percentage or fixed; overlapping rules resolve deterministically. |
+| FR-MON-03 | Record a weekly remittance with date, partner, period, amount, method and reference. | Payable, remitted and outstanding update immediately. |
+| FR-MON-04 | The app shows courier payable and commission at risk. | Unpaid bills with commission are flagged; no figures are fabricated when the rate is unset. |
 
 ### Tracking
 
@@ -112,7 +112,7 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 |---|---|---|
 | FR-SET-01 | Edit business profile, sources, categories and commission rules. | Changes apply to new records; history is preserved. |
 | FR-SET-02 | Theme studio: mode, palette, dynamic colour, AMOLED, text scale, density, reduced motion. | Every option previews live and persists. |
-| FR-SET-03 | Backup and restore. | Encrypted backup can be exported, validated and restored with a preview. |
+| FR-SET-03 | Backup and restore. | A plain JSON backup (ADR-016) can be exported, validated, previewed and restored. |
 | FR-SET-04 | Import customers/bills from CSV/Excel with mapping and dry-run. | Invalid rows are reported; duplicates are detected; nothing is written until confirmed. |
 | FR-SET-05 | App lock with PIN and biometric. | Optional, with auto-lock timeout and screenshot protection. |
 | FR-SET-06 | Local notifications for dues, follow-ups, backup and daily summary. | Permission is requested contextually; reminders can be disabled. |
@@ -169,7 +169,7 @@ FR above; it adds a second way to use the same data.
 | NFR-DATA-02 | Financial writes are transactional; bill numbers are concurrency-safe. |
 | NFR-DATA-03 | Soft delete and audit trail for financial records. |
 | NFR-SEC-01 | Offline by default; no telemetry; no network unless the user shares/exports. |
-| NFR-SEC-02 | Optional app lock, encrypted backups, no secrets in the repository. |
+| NFR-SEC-02 | Optional app lock, plain local backups kept safe by the user (ADR-016), no secrets in the repository. |
 | NFR-A11Y-01 | Semantics labels, contrast AA, keyboard/focus support, reduced motion. |
 | NFR-I18N-01 | All strings externalised; English and Tamil-ready; INR and en_IN formatting. |
 | NFR-FUTURE-01 | Domain and data layers platform-agnostic; Android-only APIs behind interfaces. |

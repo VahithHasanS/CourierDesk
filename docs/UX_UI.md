@@ -1,6 +1,6 @@
 # UX, UI and Design System
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-13 IST (desktop D1)
 
 ## Design intent
 
@@ -45,7 +45,7 @@ Phone bottom tabs:
 
 Centre FAB: **New Bill**. Long-press or expand shows New Customer, Record Payment, Update Tracking.
 
-Tablet rail destinations: Home, Bills, Customers, Shipments, Money, Reports, Complaints, Settings. Bills and Customers open a list/detail split.
+Tablet rail uses the same five destinations as the phone (Home, Bills, Customers, Money, More). Bills and Customers open a list/detail split. The eight-destination rail is desktop-only (`DesktopShell`, see [`DESKTOP.md`](DESKTOP.md)).
 
 ## Screen catalogue
 
@@ -58,7 +58,7 @@ Tablet rail destinations: Home, Bills, Customers, Shipments, Money, Reports, Com
 | Bills | Find and act on bookings | Segmented control, filter sheet, swipe actions, bulk select |
 | Bill composer | Fast, accurate entry | Customer autocomplete, live balance, sticky save, draft autosave |
 | Bill detail | Understand and act on one bill | Route connector, payment timeline, tracking timeline, share |
-| Invoice | Branded document | A4/thermal toggle, share/print |
+| Invoice | Branded document | A5 portrait PDF, print/share (ADR-015) |
 | Customers | Manage relationships | Search, dues badges, merge, call/WhatsApp |
 | Customer detail | Full history | Tabs: Overview, Bills, Payments, Complaints, Notes |
 | Shipments | Move parcels through statuses | List/board toggle, aging badges, update sheet |

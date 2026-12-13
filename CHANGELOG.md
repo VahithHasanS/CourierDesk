@@ -79,6 +79,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Golden tests for the desktop shell at 1024×700, 1280×800 and 1440×900, rendered with the real bundled fonts and a deterministic content fixture (dashboard data depends on the date and would not be stable).
 - Full regression pass: 270/270 tests (including the unchanged mobile widget, overflow, DAO and sync suites) and a locally built Android debug APK; the mobile shell files are byte-identical to `main`.
 
+### Desktop D1 complete
+
+- D1 (desktop shell foundation) closed: platform ports, remembered window, eight-destination shell, desktop router, master–detail scaffold, command palette, shortcut registry + help, desktop theme and shell goldens. `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux debug build + headless smoke) both pass. Evidence: `docs/evidence/desktop/`.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

@@ -6,7 +6,7 @@ screenshots and manual QA notes.
 ## Naming
 
 - File: `<task-id>-<short-description>.md` and `.png`
-- Example: `d1-3-desktop-shell-1280-light.png`
+- Example: `d1.3-shell-light-1280x800.png`
 
 ## Rules
 
@@ -31,3 +31,4 @@ screenshots and manual QA notes.
 | D1.7 shortcuts and help | [`d1.7-shortcuts-help.md`](d1.7-shortcuts-help.md) | 2026-12-13 | PASS on Linux (Xvfb): 264 tests, registry conflict-free |
 | D1.8 theme and density | [`d1.8-theme-density.md`](d1.8-theme-density.md) | 2026-12-13 | PASS on Linux (Xvfb): 267 tests, contrast AA for all 21 theme combos |
 | D1.9 tests and mobile regression | [`d1.9-tests-regression.md`](d1.9-tests-regression.md) | 2026-12-13 | PASS: 270 tests, shell goldens, Android debug APK builds |
+| D1.10 D1 milestone close | D1.1–D1.9 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-13 | PASS: `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |

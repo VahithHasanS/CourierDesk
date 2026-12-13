@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-13 IST (cloud sync shipped)
+Last updated: 2026-12-13 IST (desktop D1 complete)
 
 ## Stack
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-13 IST (cloud sync shipped)
 | Models | Freezed + json_serializable | Immutable, copyWith, unions, backup serialisation |
 | Charts | fl_chart + custom painters | Animated, themed, performant |
 | Motion | flutter_animate + implicit animations | Consistent, reduced-motion aware |
-| PDF | pdf + printing | Invoice A4 and 80 mm thermal |
+| PDF | pdf + printing | A5 portrait bills, bulk receipts and statements; A4 report export (ADR-015) |
 | Localisation | flutter_localizations + ARB | English now, Tamil-ready |
 | Utilities | intl, path_provider, uuid, collection, flutter_svg | Offline-friendly basics |
 | HTTP | dio | Typed REST client for the sync API (token refresh interceptor) |
@@ -53,38 +53,28 @@ lib/
   main.dart
   app/
     app.dart
-    router.dart
+    router.dart            mobile router (buildMobileRouter)
+    router_desktop.dart    desktop router (eight branches in DesktopShell)
     shell/
-    theme/
+      adaptive_shell.dart  Android phone + tablet
+      desktop/             DesktopShell, rail, top bar, breadcrumbs, shortcuts + help
+    theme/                 app theme, desktop theme, tokens
   core/
-    database/
-      app_database.dart
-      tables/
-      daos/
-      migrations/
-    errors/
-    extensions/
-    services/
-    utils/
-    widgets/
+    command_palette/       palette overlay, fuzzy matcher, command index
+    database/              Drift AppDatabase + conditional openers
+    documents/             A5 bill/statement PDFs, A4 report
+    notifications/         local notification service + reminder planner
+    platform/              capability ports (window, share, save, notifications, storage, lock)
+    preferences/           AppPreferences (business/theme), UiPreferences (layout)
+    providers/             Riverpod wiring
+    settings/              setup + theme controllers
+    sync/                  offline-first outbox, coordinator, API client
+    utils/                 money, date formatting, haptics, WhatsApp
+    widgets/               shared widgets (desktop/ master–detail + splitter)
   features/
-    dashboard/
-      data/
-      domain/
-      presentation/
-    bills/
-    customers/
-    tracking/
-    money/
-    reports/
-    complaints/
-    settings/
-  l10n/
+    bills/  complaints/  customers/  dashboard/  money/  onboarding/  reports/  settings/
 test/
-  unit/
-  widget/
-  golden/
-  integration/
+  core/  desktop/  responsive/  settings/  widget_test.dart
 tool/
 docs/
 ```
@@ -101,8 +91,8 @@ Each feature owns its routes, providers, widgets and tests. Shared visual primit
 
 ## Routing
 
-- `go_router` with `StatefulShellRoute.indexedStack` for the five tabs.
-- Tablet master–detail uses child routes with an optional selected id.
+- `go_router` with `StatefulShellRoute.indexedStack` for the five mobile tabs; the desktop router (`lib/app/router_desktop.dart`) hosts eight branches inside `DesktopShell`.
+- Tablet and desktop master–detail use child routes with an optional selected id.
 - Deep links: `/bills/:id`, `/customers/:id`, `/shipments/:id`, `/reports?period=...`.
 - Guards: onboarding incomplete, app locked.
 - Back behaviour: sheets dismiss; dirty forms confirm; detail returns to list.
@@ -182,18 +172,18 @@ lib/core/platform/          platform capability ports (no dart:io in shared code
   window_service_io.dart    window_manager-backed service (conditional import via factory)
   window_service_stub.dart  web / no-dart:io fallback
   window_service_factory.dart conditional export of stub/io (never import window_service_io.dart)
-lib/core/preferences/     AppPreferences (business/theme) + UiPreferences (layout only)
   share_service.dart        native share where supported, Save/Reveal fallback
   file_save_service.dart    save dialogs + data-folder reveal
   notifications_port.dart   scheduled (Windows) vs in-app (Linux)
   secure_storage_port.dart  keyring availability + session fallback
-  lock_service.dart         PIN (PBKDF2) + optional Windows Hello
+  lock_service.dart         lock contract; real PIN/Windows Hello in D4
+lib/core/preferences/       AppPreferences (business/theme) + UiPreferences (layout only)
 lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs, shortcuts + help sheet
 lib/core/command_palette/   palette overlay, fuzzy matcher, command index
-lib/app/router_desktop.dart desktop routes (mobile router untouched)
+lib/app/router_desktop.dart desktop routes (mobile routes untouched)
 lib/app/theme/desktop_theme.dart  desktop interaction states, component chrome, dense type + tabular figures
-lib/core/widgets/desktop/   master–detail scaffold + splitter (grid and palette widgets follow in D1.6/D2)
-lib/features/desktop/       desktop-specific compositions (dashboard, reports)
+lib/core/widgets/desktop/   master–detail scaffold + splitter (data grid follows in D2)
+lib/features/desktop/       desktop-specific compositions (dashboard, reports) [D3+]
 ```
 
 Rules:

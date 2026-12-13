@@ -118,7 +118,7 @@ lib/
   app/shell/desktop/   desktop shell (rail, top bar, shortcuts, palette host)  [D1+]
   core/         database, errors, extensions, services, shared widgets, utils
   core/platform/       platform capability ports (window, share, notifications, lock)  [D1+]
-  core/widgets/desktop/ desktop grid, master–detail, splitter                 [D1+]
+  core/widgets/desktop/ master–detail, splitter (data grid in D2)             [D1+]
   features/     dashboard, bills, customers, tracking, money, reports, complaints, settings
   l10n/         localisation
   core/sync/    offline-first sync engine (outbox, coordinator, API client)

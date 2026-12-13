@@ -1,6 +1,6 @@
 # Data Model
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-13 IST (schema v6)
 
 ## Conventions
 
@@ -12,7 +12,7 @@ Last updated: 2026-12-11 14:06 IST
 - Booleans are integers in SQLite; Drift maps them.
 - Rates stored in basis points (1% = 100 bp) and snapshotted on bills.
 - Migrations are versioned and tested. Never edit a released migration.
-- Schema version is now 3. See `test/core/migration_test.dart` for v2→v3 migration and `test/core/backup_codec_test.dart` for v3 round-trip.
+- Schema version is now 6 (see `lib/core/database/app_database.dart`). Migration coverage lives in `test/core/migration_test.dart`; backup round-trips in `test/core/backup_codec_test.dart`.
 
 ## Entity relationship
 
@@ -34,7 +34,7 @@ erDiagram
   COMPLAINTS ||--o{ COMPLAINT_FOLLOWUPS : has
 ```
 
-## Implemented in Drift (schema v3)
+## Implemented in Drift (core tables, v1–v3)
 
 `lib/core/database/app_database.dart` (generated `app_database.g.dart`) is live and wired into the Riverpod controllers: startup loads all rows into the `initial*Provider`s, and every mutation (register/payment/tracking/customer/expense/complaint writes, clear-all, replace-all) persists back. Money stays integer paise; enums store their Dart names; primary keys are the existing text IDs.
 

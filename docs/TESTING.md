@@ -1,6 +1,6 @@
 # Testing and QA
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-13 IST (desktop D1)
 
 ## Strategy
 
@@ -108,7 +108,7 @@ Required desktop evidence per task (see `docs/evidence/TEMPLATE.md`):
 - Empty, loading and error states seen, not assumed.
 - Windows: **not verified** unless run on Windows; a CI compile is not QA.
 
-Desktop-specific automated tests (added in D1/D2):
+Desktop-specific automated tests (D1 implemented; each later task adds its own):
 
 - Platform capability matrix for Android/iOS/Linux/Windows/macOS/web/unknown
   (unit, D1.1) — a dependency bump that changes a plugin's platform support
@@ -153,17 +153,17 @@ Desktop-specific automated tests (added in D1/D2):
   images, and only on Linux (the CI platform).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
-- Command-palette matcher ranking (unit).
-- Shortcut registry conflicts and text-field safety (unit/widget).
-- Layout breakpoint selection and splitter clamping (unit/widget).
-- Saved-view persistence and filter restore (unit).
-- Data-grid sorting, selection and keyboard navigation (widget).
-- Auto-backup scheduling and retention (unit).
-- PIN hashing/backoff (unit).
-- Desktop reminder planning incl. quiet hours (unit).
 
-Goldens: 1024×700, 1280×800, 1440×900, 1920×1080. Load fonts and pin the
-device pixel ratio; never regenerate a golden blindly.
+Planned with their tasks (not implemented yet): saved-view persistence and
+filter restore, data-grid sorting/selection/keyboard navigation (D2); auto-backup
+scheduling and retention, PIN hashing/backoff, desktop reminder planning incl.
+quiet hours (D4).
+
+At the D1 close the suite was 270 tests (58 in `test/desktop`); later tasks add
+their own.
+
+Goldens: the shell at 1024×700, 1280×800 and 1440×900 (D1.9). Load fonts and pin
+the device pixel ratio; never regenerate a golden blindly.
 
 ## Commands
 
@@ -172,7 +172,7 @@ dart format --set-exit-if-changed .
 flutter analyze
 flutter test
 flutter test --coverage
-flutter test test/widget/bill_composer_test.dart
+flutter test test/core/money_test.dart
 flutter test --update-goldens   # intentional visual change only
 tool/docs_check.sh
 ```

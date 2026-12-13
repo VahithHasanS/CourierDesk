@@ -76,7 +76,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   2. Launch `build/linux/x64/debug/bundle/courierdesk`.
   3. Capture a screenshot (Wayland-safe method) and confirm no crash.
 - Acceptance: binary builds; window opens; no startup exception; screenshot stored.
-- Evidence: `docs/evidence/desktop/d0-baseline.png` + launch log.
+- Evidence: `docs/evidence/desktop/d0-baseline-xvfb-1440x900.png` + launch log.
 - Rollback: delete build output.
 
 ### D0.4 — Reproducibility and developer scripts
@@ -144,7 +144,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Goal: Isolate desktop-only platform calls behind interfaces.
 - Files: `lib/core/platform/` (`app_platform.dart`, `window_service.dart`,
   `share_service.dart`, `notifications_port.dart`, `secure_storage_port.dart`,
-  `file_save_service.dart`, `lock_service.dart`), conditional imports.
+  `file_save_service.dart`, `lock_service.dart`, `platform_providers.dart`).
 - Steps:
   1. Define capability flags (`isDesktop`, `isLinux`, `isWindows`, `canScheduleNotifications`, `hasBiometrics`, `canShareFiles`).
   2. Keep the mobile implementations as defaults; desktop implementations are additive.
@@ -198,7 +198,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Keep deep links working.
 - Acceptance: every desktop destination and detail route opens; mobile router unchanged.
 - Evidence: navigation smoke test.
-- Done note: `routerProvider` selects `buildDesktopRouter` on desktop and the unchanged `buildMobileRouter` otherwise. The `/more/...` pushed routes were kept verbatim so existing pushes and deep links still resolve. Detail pages still open full-screen over the shell until D1.5/D2 move them into panes.
+- Done note: `routerProvider` selects `buildDesktopRouter` on desktop and the unchanged `buildMobileRouter` otherwise. The `/more/...` pushed routes were kept verbatim so existing pushes and deep links still resolve. Detail pages opened full-screen over the shell at D1.4; D1.5 then moved Bills and Customers into panes (D2 finishes the rest).
 
 ### D1.5 — Master–detail scaffold
 - Status: DONE (2026-12-13) — [`evidence/desktop/d1.5-master-detail.md`](evidence/desktop/d1.5-master-detail.md)
@@ -221,7 +221,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Size: M
 - Depends: D1.3
 - Goal: `Ctrl+K` search and actions.
-- Files: `lib/core/command_palette/` (matcher, index, provider, overlay).
+- Files: `lib/core/command_palette/` (`command_item.dart`, `matcher.dart`, `index.dart` with `commandIndexProvider`, `command_palette.dart` overlay).
 - Steps:
   1. Pure fuzzy matcher (unit-tested).
   2. Index bills, customers, complaints, expenses, navigation, actions.
@@ -262,20 +262,20 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Status: DONE (2026-12-13) — [`evidence/desktop/d1.9-tests-regression.md`](evidence/desktop/d1.9-tests-regression.md)
 - Size: M
 - Depends: D1.3–D1.8
-- Goal: Prove the shell and that mobile is untouched.
+- Goal: Prove the shell and that mobile behaviour is unchanged.
 - Steps:
   1. Widget tests for shell, rail, palette, shortcuts, splitter.
   2. Golden tests at 1024/1280/1440.
   3. Run existing mobile overflow/golden suite.
-- Acceptance: all green; no mobile diff.
+- Acceptance: all green; no mobile regression (shell files unchanged, additive edits documented).
 - Evidence: test output + goldens.
 - Done note: shell goldens at 1024/1280/1440 with real fonts and a static fixture; 270/270 tests; Android debug APK builds locally. "No mobile diff" means the mobile shell files are unchanged and the remaining mobile edits are additive (documented in the evidence).
 
 ### D1.10 — D1 commit
-- Status: DONE (2026-12-13)
+- Status: DONE (2026-12-13) — closing gates recorded in the journal
 - Depends: D1.9
 - Acceptance: clean tree, all gates, screenshots linked.
-- Done note: `tool/verify.sh` and `tool/desktop_check.sh` both PASSED at the close; every D1 task has an evidence file in [`evidence/desktop/`](evidence/desktop/) and the rail/top bar/shell screenshots are linked from its README.
+- Done note: `tool/verify.sh` and `tool/desktop_check.sh` both PASSED at the close (recorded in the journal). D1.1–D1.9 each have an evidence file in [`evidence/desktop/`](evidence/desktop/) and the rail/top bar/shell screenshots are linked from its README; D1.10 is the close/commit task, so its evidence is that set plus the journal entry.
 
 ---
 

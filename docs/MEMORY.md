@@ -1,6 +1,6 @@
 # Project Memory
 
-Last updated: 2026-12-13 12:40 IST
+Last updated: 2026-12-13 IST (D1 docs audit)
 
 Durable facts about the business, the user and the environment. Keep this file short and true. Do not put transient task status here; that belongs in `STATE.md`.
 
@@ -10,7 +10,7 @@ Durable facts about the business, the user and the environment. Keep this file s
 - The user's father runs the branch largely alone. Peak-time pressure leaves no time for analysis or paperwork.
 - The main source data is the saved courier bill.
 - The branch **collects the full amount from the customer**, keeps a **percentage commission**, and **remits the courier company's share weekly**.
-- Commission is a **percentage of the actual amount**. The exact rate is **unknown** and must never be invented.
+- Commission is a **percentage of the actual amount**. The owner-confirmed rate is **25% (2500 bp, ADR-014)**, editable in Settings and snapshotted per bill; never invent a different rate.
 - No commission payouts to Route, CCC or other booking sources in v1.
 - No COD, service charge, GST or other charges in v1. Only actual amount, paid amount and the specified fields.
 - Shipment tracking is **manual** in v1 (status timeline and notes). Courier API integration is future.
@@ -31,7 +31,7 @@ Durable facts about the business, the user and the environment. Keep this file s
 - Customisable UI: light/dark/system theme, multiple colour palettes, AMOLED, text scale, density, dashboard cards.
 - Responsive for phone and tablet. No overflow, no clipped forms, no leaks.
 - Feature-rich but coherent.
-- Well-structured and future-proof. Windows and Linux are future targets.
+- Well-structured and future-proof. Windows and Linux desktop are active targets (v2.0.0); phone and tablet stay first-class.
 - Use every available skill and create new ones when needed.
 - Documentation and memory must be automatic; the user should never have to ask.
 - The user wants to be guided with strong recommendations, not passive questions only.
@@ -41,7 +41,7 @@ Durable facts about the business, the user and the environment. Keep this file s
 - Flutter 3.47.5 stable, Dart 3.13.4, at `/home/vahith-hasan/flutter`.
 - Android SDK 36.0.0 at `/home/vahith-hasan/Android/Sdk`; platforms 31–37; build-tools 28–36.
 - JDK 21 (OpenJDK 21.0.13.1). Android licenses accepted.
-- Linux desktop toolchain lacks GTK 3 dev libraries; web and Android are the current targets.
+- Linux desktop toolchain is installed and healthy (GTK 3 dev libraries included; see "Desktop toolchain" below); web, Android and Linux desktop all build.
 - No Android emulator or AVD installed. No physical device connected at seed time.
 - Chrome available at version 158.x.
 - 16 logical CPUs, 14 GB RAM, ~34 GB free disk at seed time.
@@ -61,10 +61,10 @@ Durable facts about the business, the user and the environment. Keep this file s
 
 ## Never forget
 
-- The commission rate is still unknown.
+- Never invent a commission rate: the confirmed rate is 25% (ADR-014), snapshotted per bill.
 - A real redacted sample bill is still needed.
 - Business name, logo and bill-number format are still needed.
-- The physical Android phone still needs connecting for real-device testing.
+- The physical Android phone (SM A146B, serial RZCW72092ND) is available for real-device testing; there is no emulator.
 
 ## Cloud pilot (instabox, 2026-12-13)
 

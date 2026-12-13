@@ -1,6 +1,6 @@
 # Product
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-13 IST (desktop D1)
 
 ## Vision
 
@@ -54,7 +54,7 @@ The app must feel like a calm, premium tool — not an accounting spreadsheet an
 - Complaints with follow-ups.
 - Dashboard, global search, notifications.
 - Theme studio, haptics, animations, responsive phone/tablet layouts.
-- Encrypted backup/restore and export.
+- Plain local backup/restore and export (ADR-016).
 - Optional PIN + biometric app lock.
 
 ## Desktop edition (v2.0.0, in progress)
@@ -75,7 +75,7 @@ separate decision.
 - Courier company API integration.
 - OCR of paper bills.
 - COD, service charges, GST and other charge types.
-- Windows/Linux builds (architecture must stay ready).
+- Windows/Linux builds in v1 (delivered later as the v2.0.0 desktop edition; see the desktop section).
 - Play Store release (sideload first).
 
 ## Success measures

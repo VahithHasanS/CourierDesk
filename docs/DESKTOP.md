@@ -1,7 +1,7 @@
 # CourierDesk Desktop Edition
 
-Last updated: 2026-12-13 IST
-Status: **D0 — foundation in progress**
+Last updated: 2026-12-13 IST (D1 complete)
+Status: **D1 complete** (platform ports, window, shell, router, master–detail, palette, shortcuts, theme); D2 next
 Target release: **v2.0.0** (Linux + Windows, same codebase as Android)
 
 This document is the product, UX and technical specification for the desktop
@@ -72,8 +72,8 @@ Wayland). Supported Windows baseline: Windows 10/11 x64.
 
 | Mode | Window width | Layout |
 |---|---|---|
-| Compact desktop | 900–1099 | Icon rail + one pane; list/detail replaces on selection |
-| Medium | 1100–1399 | Icon rail + list + detail push (or narrow split) |
+| Compact desktop | 900–999 | Icon rail + one pane; list/detail replaces on selection |
+| Medium | 1000–1399 | Icon rail + list + detail split |
 | Wide | 1400–1799 | Extended rail + list pane + detail pane |
 | Ultra | ≥ 1800 | Wide layout; detail uses a main column + optional 320 px aside |
 
@@ -142,7 +142,9 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 ### 5.3 Routing
 
 - Desktop uses its own router/shell initially, reusing the same screens and
-  providers. The mobile router is untouched in v2.0.0.
+  providers. The mobile router's routes are untouched in v2.0.0 (the provider
+  selects the desktop router by platform; the mobile router is
+  `buildMobileRouter`).
 - This isolation is deliberate: it protects Android while desktop routing
   matures. Unification is a post-v2.0.0 decision, not a D0–D5 requirement.
 - Documented in [`DECISIONS.md`](DECISIONS.md) (ADR-026).
@@ -230,7 +232,7 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 
 - Trigger: `Ctrl+K` / `Cmd+K` (macOS future), or click the top-bar search.
 - Width 640 px, centred, dismiss with `Esc`.
-- Groups: Bills, Customers, Complaints, Expenses, Navigation, Actions, Recent.
+- Groups: Bills, Customers, Complaints, Expenses, Go to, Actions, Recent.
 - Ranking: exact bill no/tracking/AWB/phone first, then prefix, then fuzzy.
 - Actions include: new bill, new bulk bill, new customer, sync now, print dues,
   open reports, toggle theme, open data folder, lock app.
@@ -254,7 +256,7 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 | `Ctrl+S` | Save composer |
 | `Ctrl+Shift+Enter` | Save & new |
 | `Ctrl+1..8` | Jump to destination |
-| `F5` | Sync now |
+| `Ctrl+R` | Sync now |
 | `Ctrl+,` | Settings |
 | `Ctrl+/` | Shortcut help |
 | `Esc` | Close sheet/palette/detail |
@@ -263,8 +265,13 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 | `Shift+↑/↓` | Extend selection |
 | `Delete` | Delete selected (confirm) |
 
+Implemented in D1.7 (the registry in `lib/app/shell/desktop/shortcuts.dart` is
+the source of truth): `Ctrl 1–8`, `Ctrl K`, `Ctrl /`, `Ctrl N`, `Ctrl Shift N`,
+`Ctrl P`, `Ctrl E`, `Delete` and `Ctrl R`. The remaining bindings belong to D2
+(composer and grid selection) and D4 (settings), and are not wired yet.
+
 Shortcuts must not fire while a text field owns the keystroke, except the
-documented save/close combinations.
+documented search/help/save/close combinations.
 
 ### 8.2 Pointer
 

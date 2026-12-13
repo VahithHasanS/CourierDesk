@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 21:10 IST
+Last updated: 2026-12-13 IST (D1 docs audit)
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -17,7 +17,7 @@ Exit criteria:
 
 - Desktop shell (custom rail, command bar, three-pane master–detail, remembered window) with command palette and full shortcut map.
 - Virtualised bills/customers/shipments/money grids with saved views, multi-select and batch print/export/WhatsApp.
-- Bill detail tabs and composer sheet on the same ledger; mobile screens unchanged.
+- Bill detail tabs and composer sheet on the same ledger; mobile behaviour unchanged (desktop changes additive).
 - Desktop dashboard, reports with drill-down, settings, sync panel, auto-backup, notification centre, app lock.
 - Linux and Windows builds + installers, CI green, full QA matrix, tag `v2.0.0`.
 - No schema, sync-protocol or business-rule change; Android regression suite green.

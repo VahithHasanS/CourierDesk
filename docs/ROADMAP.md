@@ -1,8 +1,10 @@
 # Roadmap
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-13 IST (desktop D1)
 
 Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task board is `STATE.md`; this file holds the phase-level plan.
+
+Note: the mobile phase statuses below are the original plan. v1.0.0, v1.1 and v1.2.0 have since shipped (see `STATE.md`); the desktop phase (2.0) is the active line.
 
 ## Phase 0 — Foundation
 
@@ -25,14 +27,14 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 - Customers CRUD, search, autocomplete, merge.
 - Bill composer wired to the database, bill numbering, validation, drafts.
 - Payments ledger, bill detail, status derivation, receipts.
-- Invoice PDF (A4 + thermal) and share/print.
+- A5 portrait invoice PDF and share/print.
 - Home wired to real data.
 
 **Exit:** a real customer and bill can be created, paid partially, found and printed; data survives restart.
 
 ## Phase 1.5 — Release hardening for v1.0 (owner-approved 2026-12-11)
 
-**Status: DONE (build)** — signed v1.0.0 produced 2026-12-11; owner device trial pending. See STATE.md P15-01..P15-05.
+**Status: DONE (build)** — signed v1.0.0 produced 2026-12-11 and the owner device trial passed 2026-12-11. See STATE.md P15-01..P15-05.
 
 - Payments ledger table (schema v2) + commission 25% editable/snapshotted (ADR-014).
 - A5 portrait PDF bill/invoice + statements, amount in words (ADR-015).
@@ -59,7 +61,7 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 
 **Status: TODO**
 
-- Encrypted backup/restore, CSV import wizard.
+- Backup/restore hardening, CSV import wizard.
 - PIN + biometric app lock, screenshot protection.
 - Local notifications for dues, follow-ups, backup and daily summary.
 - Animations, haptics, empty/error states, reduced motion.
@@ -84,8 +86,8 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 Owner-approved 2026-12-13. Same codebase, same database, same sync protocol.
 Spec [`DESKTOP.md`](DESKTOP.md); tasks [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md).
 
-- D0 foundation: branch, Linux toolchain, baseline run, scripts, CI, handover docs.
-- D1 desktop shell, platform ports, router, command palette, shortcuts, theme.
+- D0 foundation: branch, Linux toolchain, baseline run, scripts, CI, handover docs. **DONE 2026-12-13**
+- D1 desktop shell, platform ports, router, command palette, shortcuts, theme. **DONE 2026-12-13**
 - D2 bills grids, saved views, batch actions, detail tabs, composer sheet, shipments.
 - D3 customers, complaints, money, reports, dashboard.
 - D4 settings, sync panel, auto-backup, notifications, app lock.
@@ -102,7 +104,6 @@ regression green, no schema/protocol change.
 - OCR of paper bills.
 - WhatsApp automation.
 - Tamil UI.
-- Windows and Linux desktop builds.
 - Play Store release.
 
 ## Sequencing rules

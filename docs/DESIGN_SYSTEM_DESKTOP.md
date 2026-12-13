@@ -25,7 +25,9 @@ discipline for tables, money and totals.
 | Compact (default) | 36 px | 13 px | 11 px | 32 px |
 | Comfortable | 44 px | 14 px | 12 px | 36 px |
 
-- Desktop defaults to **compact**; the user can switch in Appearance.
+- Desktop targets **compact** by default; the user can switch in Appearance.
+  Today it follows the shared density setting (see §14) until D4 makes compact
+  the desktop default.
 - Mobile densities are unchanged.
 - Text scale multiplies these values; layouts must reflow, not clip.
 
@@ -132,7 +134,7 @@ visible. Test contrast.
 - Filter buttons open anchored popovers, not full-screen sheets.
 
 ### 7.6 Master–detail
-- Splitter: 4 px hit area, 1 px visual line, hover/drag accent, keyboard arrows.
+- Splitter: 8 px hit area, 1 px visual line, hover/drag accent, keyboard arrows.
 - Detail placeholder: brand mark, "Select a bill/customer", shortcut hint.
 - Detail header: title, status, secondary line, actions; sticky.
 - Tabs: underline style, keyboard arrow navigation, counts where useful.

@@ -4,8 +4,8 @@ Last updated: 2026-12-13 IST
 Verified on: Ubuntu 26.04.1 LTS (GNOME Wayland), Flutter 3.47.5, Dart 3.13.4
 
 This guide covers Android (existing), Linux desktop (primary development) and
-Windows desktop (target; verified on a real Windows PC and in CI). Packaging is
-covered in [`RELEASE.md`](RELEASE.md).
+Windows desktop (target; CI compiles it, runtime QA still needs the owner's
+Windows PC). Packaging is covered in [`RELEASE.md`](RELEASE.md).
 
 ## 1. Pinned versions
 
