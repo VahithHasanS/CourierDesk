@@ -166,9 +166,13 @@ abstract interface class WindowService {
 
   /// Applies [saved] (clamped into [screen]) or [WindowBounds.initial], then
   /// shows the window. Returns the geometry actually applied.
+  ///
+  /// Pass [screen] when the caller already knows the monitor size. When it is
+  /// null the service asks the OS (desktop) and falls back to
+  /// [WindowBounds.defaultSize], so shared code never needs a display API.
   Future<WindowBounds> restore({
     WindowBounds? saved,
-    required Size screen,
+    Size? screen,
     String? title,
   });
 
@@ -179,13 +183,19 @@ abstract interface class WindowService {
   Future<void> apply(WindowBounds bounds);
 
   /// Forgets saved geometry and returns to the first-run layout.
-  Future<WindowBounds> reset({required Size screen});
+  Future<WindowBounds> reset({Size? screen});
 
   /// Updates the window title.
   Future<void> setTitle(String title);
 
   /// Shows and focuses the window.
   Future<void> show();
+
+  /// Registers a callback for geometry changes caused by the user (move,
+  /// resize, maximise). Implementations debounce; the no-op ignores it.
+  ///
+  /// Used to persist bounds without polling.
+  void observeGeometry(void Function(WindowBounds bounds) onChanged);
 }
 
 /// No-op implementation for web, mobile and tests.
@@ -200,9 +210,10 @@ class NoopWindowService implements WindowService {
   @override
   Future<WindowBounds> restore({
     WindowBounds? saved,
-    required Size screen,
+    Size? screen,
     String? title,
-  }) async => (saved ?? WindowBounds.initial).clampedToScreen(screen);
+  }) async =>
+      (saved ?? WindowBounds.initial).clampedToScreen(screen ?? screenSize);
 
   @override
   Future<WindowBounds?> capture() async => null;
@@ -211,12 +222,15 @@ class NoopWindowService implements WindowService {
   Future<void> apply(WindowBounds bounds) async {}
 
   @override
-  Future<WindowBounds> reset({required Size screen}) async =>
-      WindowBounds.initial.clampedToScreen(screen);
+  Future<WindowBounds> reset({Size? screen}) async =>
+      WindowBounds.initial.clampedToScreen(screen ?? screenSize);
 
   @override
   Future<void> setTitle(String title) async {}
 
   @override
   Future<void> show() async {}
+
+  @override
+  void observeGeometry(void Function(WindowBounds bounds) onChanged) {}
 }

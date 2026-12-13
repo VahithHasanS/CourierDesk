@@ -130,4 +130,10 @@ Durable facts about the business, the user and the environment. Keep this file s
   `flutter_local_notifications_linux` 9.0.0 has no scheduling API at all, so
   Linux reminders need an in-app scheduler; `file_picker` 13.x uses static
   calls (`FilePicker.pickFiles`, `FilePicker.saveFile`) and `saveFile` takes
-  bytes; `window_manager` is not a dependency yet (D1.2).
+  bytes; `window_manager` is pinned to 0.5.2 (0.6+ moved to the `nativeapi`
+  FFI layer, 0.7 needs Flutter >= 3.50).
+- Window geometry facts (verified 2026-12-13): `setMinimumSize` must run
+  after the window is shown on Linux (GDK drops pre-realise geometry hints);
+  restored bounds are clamped into the visible monitor, keeping at least
+  120 px reachable. Runtime evidence is Xvfb (no WM); min-size enforcement
+  needs a real window manager.

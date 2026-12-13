@@ -288,6 +288,12 @@ position and maximised state, clamped to a visible monitor on restore so a
 disconnected display cannot hide the window. A "reset window/layout"
 action exists in Settings. Custom frameless chrome is rejected for
 v2.0.0: it multiplies Linux WM edge cases for cosmetic gain.
+(2026-12-13 update) `window_manager` is pinned to 0.5.2: 0.6.0 moved to the
+`nativeapi` FFI layer and 0.7.x requires Flutter ≥ 3.50. Also, the 900×600
+floor must be applied after `show()` — GDK drops pre-realise geometry hints.
+Bounds are persisted as JSON under the `desktop.window_bounds` preference and
+clamped into the visible monitor on restore; measured on Xvfb in
+[`evidence/desktop/d1.2-window-management.md`](evidence/desktop/d1.2-window-management.md).
 
 ## ADR-030 — Platform capability ports instead of platform checks in shared code
 

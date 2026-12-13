@@ -175,10 +175,13 @@ board: `docs/DESKTOP_TASKS.md`; toolchains: `docs/BUILD.md`; ADR-026..035.
 ### What is desktop-only (additive)
 
 ```text
-lib/core/platform/          platform capability ports (no dart:io anywhere)
+lib/core/platform/          platform capability ports (no dart:io in shared code)
   app_platform.dart         AppPlatform: family + capability flags
   platform_providers.dart   Riverpod providers for every port
-  window_service.dart       window_manager wrapper (min size, bounds, clamp)
+  window_service.dart       WindowBounds/WindowService contract + no-op
+  window_service_io.dart    window_manager-backed service (conditional import via factory)
+  window_service_stub.dart  web / no-dart:io fallback
+  window_service_factory.dart conditional export of stub/io (never import window_service_io.dart)
   share_service.dart        native share where supported, Save/Reveal fallback
   file_save_service.dart    save dialogs + data-folder reveal
   notifications_port.dart   scheduled (Windows) vs in-app (Linux)

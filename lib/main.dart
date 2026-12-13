@@ -10,6 +10,10 @@ import 'core/demo/demo_providers.dart';
 import 'core/demo/models.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/notifications/reminder_planner.dart';
+import 'core/platform/app_platform.dart';
+import 'core/platform/platform_providers.dart';
+import 'core/platform/window_service.dart';
+import 'core/platform/window_service_factory.dart';
 import 'core/preferences/app_preferences.dart';
 import 'core/providers/app_providers.dart';
 
@@ -40,6 +44,26 @@ Future<void> main() async {
 
   final appPrefs = AppPreferences(preferences);
 
+  // Desktop: restore remembered geometry before the first frame so the window
+  // never flashes at the wrong size. Mobile and web get the no-op service, and
+  // a failing window plugin must never block startup.
+  final windowService = AppPlatform.current.supportsWindowManagement
+      ? createPlatformWindowService()
+      : const NoopWindowService();
+  if (windowService.isSupported) {
+    try {
+      await windowService.restore(
+        saved: appPrefs.loadWindowBounds(),
+        title: 'CourierDesk',
+      );
+      windowService.observeGeometry(
+        (bounds) => unawaited(appPrefs.saveWindowBounds(bounds)),
+      );
+    } on Object {
+      // The window keeps its default geometry; the app still starts.
+    }
+  }
+
   // Re-plan local reminders from persisted records + saved toggles.
   // Fire-and-forget: reminders must never delay or break startup.
   unawaited(_scheduleReminders(appPrefs, initialBills, initialComplaints));
@@ -49,6 +73,7 @@ Future<void> main() async {
       overrides: [
         appPreferencesProvider.overrideWithValue(appPrefs),
         appDatabaseProvider.overrideWithValue(database),
+        windowServiceProvider.overrideWithValue(windowService),
         initialBillsProvider.overrideWithValue(initialBills),
         initialCustomersProvider.overrideWithValue(initialCustomers),
         initialExpensesProvider.overrideWithValue(initialExpenses),

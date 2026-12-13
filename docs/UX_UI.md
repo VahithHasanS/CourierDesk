@@ -31,6 +31,7 @@ Rules:
 - Test text scale 1.0, 1.3 and 2.0.
 - Tablet lists use a master–detail pane; the detail pane shows a designed placeholder when nothing is selected.
 - Desktop widths are tested separately: 900×600, 1024×700, 1280×800, 1440×900, 1920×1080, 2560×1440 at text scale 1.0/1.3/2.0. Desktop must not use the bottom navigation bar.
+- Window chrome (D1.2) is outside the in-window UI; the desktop-only reset hook on the More screen must not appear on phones (widget-tested).
 
 ## Navigation
 

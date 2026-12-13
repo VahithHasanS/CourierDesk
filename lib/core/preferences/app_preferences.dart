@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../platform/window_service.dart';
 import '../settings/theme_settings.dart';
 
 /// Thin, synchronous-read wrapper around SharedPreferences.
@@ -22,6 +25,10 @@ class AppPreferences {
   static const _kBillsGridView = 'bills_grid_view';
   static const _kCustomersGridView = 'customers_grid_view';
 
+  /// SharedPreferences key for remembered desktop window geometry. Public so
+  /// tests and future desktop settings can read/write it deliberately.
+  static const windowBoundsKey = 'desktop.window_bounds';
+
   bool get billsGridView => _prefs.getBool(_kBillsGridView) ?? false;
 
   Future<void> setBillsGridView(bool value) =>
@@ -31,6 +38,23 @@ class AppPreferences {
 
   Future<void> setCustomersGridView(bool value) =>
       _prefs.setBool(_kCustomersGridView, value);
+
+  /// Last desktop window geometry, or null on a first launch/corrupt value.
+  WindowBounds? loadWindowBounds() {
+    final raw = _prefs.getString(windowBoundsKey);
+    if (raw == null) return null;
+    try {
+      return WindowBounds.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> saveWindowBounds(WindowBounds bounds) =>
+      _prefs.setString(windowBoundsKey, jsonEncode(bounds.toJson()));
+
+  /// Forgets remembered geometry so the next launch centres the window again.
+  Future<void> clearWindowBounds() => _prefs.remove(windowBoundsKey);
 
   bool get onboardingCompleted => _prefs.getBool(_kOnboarding) ?? false;
 

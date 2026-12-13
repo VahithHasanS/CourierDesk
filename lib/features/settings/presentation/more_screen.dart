@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/shell/brand_mark.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
+import '../../../core/platform/platform_providers.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
@@ -27,9 +29,42 @@ String _cloudSubtitle(WidgetRef ref) {
   };
 }
 
+/// Desktop: forget the remembered geometry and centre the window again.
+Future<void> _resetWindowLayout(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Reset window layout?'),
+      content: const Text(
+        'The window returns to its default size, centred on this screen. '
+        'The remembered size and position are forgotten.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Keep'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Reset'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  final service = ref.read(windowServiceProvider);
+  final prefs = ref.read(appPreferencesProvider);
+  await prefs.clearWindowBounds();
+  await service.reset();
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Window layout reset to the default.')),
+  );
+}
+
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -192,6 +227,18 @@ class MoreScreen extends ConsumerWidget {
                                   'Theme, palette, AMOLED, text size, motion',
                               onTap: () => context.push('/more/appearance'),
                             ),
+                            // Desktop only: the window is remembered, so the
+                            // user needs a way back to the default layout.
+                            if (ref.watch(appPlatformProvider).isDesktop) ...[
+                              const Divider(height: 1),
+                              _MoreTile(
+                                icon: Icons.desktop_windows_outlined,
+                                title: 'Window and layout',
+                                subtitle:
+                                    'Reset size and position to the default',
+                                onTap: () => _resetWindowLayout(context, ref),
+                              ),
+                            ],
                             const Divider(height: 1),
                             _MoreTile(
                               icon: Icons.storefront_outlined,

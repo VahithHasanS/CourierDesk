@@ -319,7 +319,7 @@ file associations, Tamil UI.
 
 | Capability | Linux | Windows | Rule |
 |---|---|---|---|
-| Window management | `window_manager` | `window_manager` | Native frame, remembered bounds |
+| Window management | `window_manager` 0.5.2 (pinned; 0.6+ moved to the `nativeapi` FFI layer) | `window_manager` 0.5.2 | Native frame, remembered bounds |
 | Print / PDF | `printing` + CUPS | `printing` | A5 default; system dialog |
 | Share files | Save / reveal fallback | Native share where supported | Never fail silently |
 | File dialogs | `file_picker` | `file_picker` | Save/restore, CSV |
@@ -339,6 +339,12 @@ falls back to a `mailto:` compose for text; `flutter_local_notifications_linux`
 must be fired by the app while it runs; `file_picker` 13.6.1 `saveFile` writes
 the bytes and returns a `Uri?`; `flutter_secure_storage` has Linux and Windows
 implementations but still needs a running keyring, hence the runtime probe.
+Window management (D1.2): `window_manager` is pinned to 0.5.2 — 0.6.0
+replaced the MethodChannel API with the `nativeapi` FFI layer and 0.7.x needs
+Flutter ≥ 3.50, so 0.5.2 is the only version that builds on Flutter 3.47.
+Geometry hints (minimum 900×600) must be applied **after** the window is
+shown: GDK drops `setMinimumSize` calls made before the GtkWindow is
+realised (proved with `xprop`).
 
 ## 13. Responsive and QA matrix
 

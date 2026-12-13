@@ -21,6 +21,15 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Platform limits verified against the resolved packages instead of assumed: Linux cannot attach files to a share sheet (`share_plus` throws) and cannot schedule notifications (`flutter_local_notifications_linux` has no scheduling API), so those two are explicit capabilities with in-app fallbacks.
 - 41 new unit tests (175 total) covering the capability matrix, window clamping, and every port's behaviour when a plugin or keyring is missing.
 
+### Added — Desktop D1.2: window management
+
+- `window_manager` pinned to 0.5.2 plus `screen_retriever`; `window_service_io.dart` (real service), `window_service_stub.dart` (web) and `window_service_factory.dart` (conditional export) so the `dart:io` import chain never reaches a browser build. `WindowService.restore` gained an optional `screen` and a new `observeGeometry`, so geometry is saved when the user moves/resizes (400 ms debounce) instead of being polled.
+- `main.dart` restores remembered geometry before the first frame (default 1280×800 centred, floor 900×600), persists geometry changes and overrides `windowServiceProvider`; bounds are stored as JSON under the `desktop.window_bounds` preference and clamped into the visible monitor on restore.
+- Min-size hint is applied after `show()` (GDK drops pre-realise geometry hints) — proved with `xprop`.
+- Desktop-only "Window and layout" reset hook on the More screen (hidden on phones); unit and widget tests added.
+- Measured on Xvfb (real Linux build): first run `1280x800+160+100`; user move to `1100x700+120+90` saved and restored on relaunch; oversized saved bounds clamped to `1600x1000+1480+880`; reset to centred `1280x800`. Windows runtime still not verified (compile only).
+- 11 new tests (186 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

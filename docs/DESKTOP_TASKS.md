@@ -157,11 +157,11 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   are pinned by tests. 175/175 tests, web release build green.
 
 ### D1.2 — Window management
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.2-window-management.md`](evidence/desktop/d1.2-window-management.md)
 - Size: M
 - Depends: D1.1
 - Goal: Native, remembered window with safe bounds.
-- Files: `lib/core/platform/window_service.dart`, desktop entrypoint wiring.
+- Files: `lib/core/platform/window_service_io.dart`, `window_service_stub.dart`, `window_service_factory.dart`, `lib/main.dart`, `lib/core/preferences/app_preferences.dart`.
 - Steps:
   1. Add `window_manager` (ADR-029).
   2. Set min 900×600, initial 1280×800, title, centre on first run.
@@ -169,6 +169,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   4. Add "Reset window/layout" hook in Settings.
 - Acceptance: window remembers size/position across launches; cannot shrink below min; reset works.
 - Evidence: screenshots before/after restart.
+- Done note: window_manager pinned to 0.5.2 (0.6+ moved to the nativeapi FFI layer, 0.7 needs Flutter ≥ 3.50); min-size hint applied after `show()` (GDK drops pre-realise geometry hints); on Xvfb the app restored 1100×700 at (120, 90) after a user move, clamped oversized saved bounds to 1600×1000 at (1480, 880), and reset to the centred default 1280×800.
 
 ### D1.3 — Desktop shell
 - Status: TODO

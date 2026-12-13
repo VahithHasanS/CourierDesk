@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 13:20 IST
+Last updated: 2026-12-13 14:05 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -95,7 +95,7 @@ Exit criteria:
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
-| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.1 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
+| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.2 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
@@ -189,11 +189,20 @@ Exit criteria:
 - Capabilities were checked against resolved package sources: `share_plus` 13.3.1 cannot attach files on Linux; `flutter_local_notifications_linux` 9.0.0 has no scheduling API (so Linux needs the in-app scheduler); `file_picker` 13.6.1 `saveFile` takes bytes and returns a `Uri?`; `flutter_secure_storage` 11.2.0 has Linux/Windows implementations but still needs a running keyring.
 - Tests 134 → **175** (41 new platform tests). Web release build still compiles. Evidence: [`evidence/desktop/d1.1-platform-ports.md`](evidence/desktop/d1.1-platform-ports.md).
 
+### D1.2 window management
+
+- `window_manager` 0.5.2 + `screen_retriever` added (pinned: 0.6+ moved to the `nativeapi` FFI layer and 0.7 needs Flutter ≥ 3.50).
+- `lib/core/platform/window_service_io.dart` (real service), `window_service_stub.dart` (web) and `window_service_factory.dart` (conditional export) so the `dart:io` import chain never reaches a browser build. `WindowService.restore` gained an optional `screen` and a new `observeGeometry`, so geometry is saved when the user moves/resizes instead of being polled.
+- `main.dart` restores saved geometry before the first frame (default 1280×800 centred, floor 900×600), persists geometry changes and overrides `windowServiceProvider`. A desktop-only "Window and layout" reset hook was added to the More screen (absent on phones).
+- Min-size hint is applied after `show()` because GDK drops pre-realise geometry hints (proved with `xprop`).
+- Measured on Xvfb (no WM): first run `1280x800+160+100`; user move to `1100x700+120+90` saved and restored on relaunch; oversized saved bounds (3000×2000 at 5000,5000) clamped to `1600x1000+1480+880`; reset returns to centred `1280x800`. Evidence: [`evidence/desktop/d1.2-window-management.md`](evidence/desktop/d1.2-window-management.md).
+- Tests 175 → **186**. Windows runtime still not verified (compile only).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D1.2** window management (`window_manager`, remembered bounds, reset), then D1.3 desktop shell. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D1.3** desktop shell (custom rail, top command bar, three-pane master–detail, command palette). Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -214,9 +223,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 175 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports).
+- `flutter test`: all 186 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 175 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 186 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
