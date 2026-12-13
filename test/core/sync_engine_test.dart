@@ -376,6 +376,48 @@ void main() {
     expect(bills.single.billNo, 'CD-2612-0001');
   });
 
+  test('sync outcomes are recorded in the activity history', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    await coordinator.syncNow();
+
+    final events = await coordinator.loadEvents();
+    expect(events, isNotEmpty);
+    final success = events.firstWhere((e) => e.kind == 'sync_success');
+    expect(success.ok, isTrue);
+    expect(success.pushed, greaterThanOrEqualTo(1));
+    // History is newest-first.
+    expect(
+      events.first.at.isAfter(events.last.at) ||
+          events.first.id > events.last.id,
+      isTrue,
+    );
+  });
+
+  test('complaints persist through the outbox and sync', () async {
+    final complaint = Complaint(
+      id: 'cmp-1',
+      customerName: 'Zarira',
+      category: 'Delivery delay',
+      description: 'Sync test complaint',
+      priority: ComplaintPriority.medium,
+      status: ComplaintStatus.open,
+      createdAt: DateTime(2026, 12, 13, 12),
+    );
+    await persistWithOutbox(db, (d) => d.upsertComplaint(complaint), [
+      complaintDraft(complaint, baseSeq: 0),
+    ]);
+
+    await coordinator.syncNow();
+
+    expect(await db.countOutbox(), 0);
+    expect(api.entities['complaints:cmp-1']?['customerName'], 'Zarira');
+    final saved = (await db.loadComplaints()).single;
+    expect(saved.syncVersion, greaterThan(0));
+  });
+
   test('keep-mine resolution re-queues against the server version', () async {
     final bill = testBill();
     await persistWithOutbox(db, (d) => d.upsertBill(bill), [

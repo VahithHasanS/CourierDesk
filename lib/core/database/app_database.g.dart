@@ -6289,6 +6289,481 @@ class SyncConflictsTableCompanion extends UpdateCompanion<SyncConflictRow> {
   }
 }
 
+class $SyncEventsTableTable extends SyncEventsTable
+    with TableInfo<$SyncEventsTableTable, SyncEventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncEventsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pushedMeta = const VerificationMeta('pushed');
+  @override
+  late final GeneratedColumn<int> pushed = GeneratedColumn<int>(
+    'pushed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _pulledMeta = const VerificationMeta('pulled');
+  @override
+  late final GeneratedColumn<int> pulled = GeneratedColumn<int>(
+    'pulled',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _okMeta = const VerificationMeta('ok');
+  @override
+  late final GeneratedColumn<bool> ok = GeneratedColumn<bool>(
+    'ok',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ok" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    at,
+    kind,
+    summary,
+    pushed,
+    pulled,
+    durationMs,
+    ok,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_events_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncEventRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryMeta);
+    }
+    if (data.containsKey('pushed')) {
+      context.handle(
+        _pushedMeta,
+        pushed.isAcceptableOrUnknown(data['pushed']!, _pushedMeta),
+      );
+    }
+    if (data.containsKey('pulled')) {
+      context.handle(
+        _pulledMeta,
+        pulled.isAcceptableOrUnknown(data['pulled']!, _pulledMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('ok')) {
+      context.handle(_okMeta, ok.isAcceptableOrUnknown(data['ok']!, _okMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncEventRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      )!,
+      pushed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pushed'],
+      )!,
+      pulled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pulled'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      ok: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ok'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncEventsTableTable createAlias(String alias) {
+    return $SyncEventsTableTable(attachedDatabase, alias);
+  }
+}
+
+class SyncEventRow extends DataClass implements Insertable<SyncEventRow> {
+  final int id;
+  final DateTime at;
+  final String kind;
+  final String summary;
+  final int pushed;
+  final int pulled;
+  final int durationMs;
+  final bool ok;
+  const SyncEventRow({
+    required this.id,
+    required this.at,
+    required this.kind,
+    required this.summary,
+    required this.pushed,
+    required this.pulled,
+    required this.durationMs,
+    required this.ok,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['at'] = Variable<DateTime>(at);
+    map['kind'] = Variable<String>(kind);
+    map['summary'] = Variable<String>(summary);
+    map['pushed'] = Variable<int>(pushed);
+    map['pulled'] = Variable<int>(pulled);
+    map['duration_ms'] = Variable<int>(durationMs);
+    map['ok'] = Variable<bool>(ok);
+    return map;
+  }
+
+  SyncEventsTableCompanion toCompanion(bool nullToAbsent) {
+    return SyncEventsTableCompanion(
+      id: Value(id),
+      at: Value(at),
+      kind: Value(kind),
+      summary: Value(summary),
+      pushed: Value(pushed),
+      pulled: Value(pulled),
+      durationMs: Value(durationMs),
+      ok: Value(ok),
+    );
+  }
+
+  factory SyncEventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncEventRow(
+      id: serializer.fromJson<int>(json['id']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      kind: serializer.fromJson<String>(json['kind']),
+      summary: serializer.fromJson<String>(json['summary']),
+      pushed: serializer.fromJson<int>(json['pushed']),
+      pulled: serializer.fromJson<int>(json['pulled']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      ok: serializer.fromJson<bool>(json['ok']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'at': serializer.toJson<DateTime>(at),
+      'kind': serializer.toJson<String>(kind),
+      'summary': serializer.toJson<String>(summary),
+      'pushed': serializer.toJson<int>(pushed),
+      'pulled': serializer.toJson<int>(pulled),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'ok': serializer.toJson<bool>(ok),
+    };
+  }
+
+  SyncEventRow copyWith({
+    int? id,
+    DateTime? at,
+    String? kind,
+    String? summary,
+    int? pushed,
+    int? pulled,
+    int? durationMs,
+    bool? ok,
+  }) => SyncEventRow(
+    id: id ?? this.id,
+    at: at ?? this.at,
+    kind: kind ?? this.kind,
+    summary: summary ?? this.summary,
+    pushed: pushed ?? this.pushed,
+    pulled: pulled ?? this.pulled,
+    durationMs: durationMs ?? this.durationMs,
+    ok: ok ?? this.ok,
+  );
+  SyncEventRow copyWithCompanion(SyncEventsTableCompanion data) {
+    return SyncEventRow(
+      id: data.id.present ? data.id.value : this.id,
+      at: data.at.present ? data.at.value : this.at,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      pushed: data.pushed.present ? data.pushed.value : this.pushed,
+      pulled: data.pulled.present ? data.pulled.value : this.pulled,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      ok: data.ok.present ? data.ok.value : this.ok,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncEventRow(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('kind: $kind, ')
+          ..write('summary: $summary, ')
+          ..write('pushed: $pushed, ')
+          ..write('pulled: $pulled, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('ok: $ok')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, at, kind, summary, pushed, pulled, durationMs, ok);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncEventRow &&
+          other.id == this.id &&
+          other.at == this.at &&
+          other.kind == this.kind &&
+          other.summary == this.summary &&
+          other.pushed == this.pushed &&
+          other.pulled == this.pulled &&
+          other.durationMs == this.durationMs &&
+          other.ok == this.ok);
+}
+
+class SyncEventsTableCompanion extends UpdateCompanion<SyncEventRow> {
+  final Value<int> id;
+  final Value<DateTime> at;
+  final Value<String> kind;
+  final Value<String> summary;
+  final Value<int> pushed;
+  final Value<int> pulled;
+  final Value<int> durationMs;
+  final Value<bool> ok;
+  const SyncEventsTableCompanion({
+    this.id = const Value.absent(),
+    this.at = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.pushed = const Value.absent(),
+    this.pulled = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.ok = const Value.absent(),
+  });
+  SyncEventsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime at,
+    required String kind,
+    required String summary,
+    this.pushed = const Value.absent(),
+    this.pulled = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.ok = const Value.absent(),
+  }) : at = Value(at),
+       kind = Value(kind),
+       summary = Value(summary);
+  static Insertable<SyncEventRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? at,
+    Expression<String>? kind,
+    Expression<String>? summary,
+    Expression<int>? pushed,
+    Expression<int>? pulled,
+    Expression<int>? durationMs,
+    Expression<bool>? ok,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (at != null) 'at': at,
+      if (kind != null) 'kind': kind,
+      if (summary != null) 'summary': summary,
+      if (pushed != null) 'pushed': pushed,
+      if (pulled != null) 'pulled': pulled,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (ok != null) 'ok': ok,
+    });
+  }
+
+  SyncEventsTableCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? at,
+    Value<String>? kind,
+    Value<String>? summary,
+    Value<int>? pushed,
+    Value<int>? pulled,
+    Value<int>? durationMs,
+    Value<bool>? ok,
+  }) {
+    return SyncEventsTableCompanion(
+      id: id ?? this.id,
+      at: at ?? this.at,
+      kind: kind ?? this.kind,
+      summary: summary ?? this.summary,
+      pushed: pushed ?? this.pushed,
+      pulled: pulled ?? this.pulled,
+      durationMs: durationMs ?? this.durationMs,
+      ok: ok ?? this.ok,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (pushed.present) {
+      map['pushed'] = Variable<int>(pushed.value);
+    }
+    if (pulled.present) {
+      map['pulled'] = Variable<int>(pulled.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (ok.present) {
+      map['ok'] = Variable<bool>(ok.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncEventsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('kind: $kind, ')
+          ..write('summary: $summary, ')
+          ..write('pushed: $pushed, ')
+          ..write('pulled: $pulled, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('ok: $ok')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6308,6 +6783,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncMetaTableTable syncMetaTable = $SyncMetaTableTable(this);
   late final $SyncConflictsTableTable syncConflictsTable =
       $SyncConflictsTableTable(this);
+  late final $SyncEventsTableTable syncEventsTable = $SyncEventsTableTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6322,6 +6800,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncOutboxTable,
     syncMetaTable,
     syncConflictsTable,
+    syncEventsTable,
   ];
 }
 
@@ -9440,6 +9919,270 @@ typedef $$SyncConflictsTableTableProcessedTableManager =
       SyncConflictRow,
       PrefetchHooks Function()
     >;
+typedef $$SyncEventsTableTableCreateCompanionBuilder =
+    SyncEventsTableCompanion Function({
+      Value<int> id,
+      required DateTime at,
+      required String kind,
+      required String summary,
+      Value<int> pushed,
+      Value<int> pulled,
+      Value<int> durationMs,
+      Value<bool> ok,
+    });
+typedef $$SyncEventsTableTableUpdateCompanionBuilder =
+    SyncEventsTableCompanion Function({
+      Value<int> id,
+      Value<DateTime> at,
+      Value<String> kind,
+      Value<String> summary,
+      Value<int> pushed,
+      Value<int> pulled,
+      Value<int> durationMs,
+      Value<bool> ok,
+    });
+
+class $$SyncEventsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncEventsTableTable> {
+  $$SyncEventsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pushed => $composableBuilder(
+    column: $table.pushed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pulled => $composableBuilder(
+    column: $table.pulled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ok => $composableBuilder(
+    column: $table.ok,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncEventsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncEventsTableTable> {
+  $$SyncEventsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pushed => $composableBuilder(
+    column: $table.pushed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pulled => $composableBuilder(
+    column: $table.pulled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ok => $composableBuilder(
+    column: $table.ok,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncEventsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncEventsTableTable> {
+  $$SyncEventsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<int> get pushed =>
+      $composableBuilder(column: $table.pushed, builder: (column) => column);
+
+  GeneratedColumn<int> get pulled =>
+      $composableBuilder(column: $table.pulled, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get ok =>
+      $composableBuilder(column: $table.ok, builder: (column) => column);
+}
+
+class $$SyncEventsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncEventsTableTable,
+          SyncEventRow,
+          $$SyncEventsTableTableFilterComposer,
+          $$SyncEventsTableTableOrderingComposer,
+          $$SyncEventsTableTableAnnotationComposer,
+          $$SyncEventsTableTableCreateCompanionBuilder,
+          $$SyncEventsTableTableUpdateCompanionBuilder,
+          (
+            SyncEventRow,
+            BaseReferences<_$AppDatabase, $SyncEventsTableTable, SyncEventRow>,
+          ),
+          SyncEventRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncEventsTableTableTableManager(
+    _$AppDatabase db,
+    $SyncEventsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncEventsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncEventsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncEventsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<int> pushed = const Value.absent(),
+                Value<int> pulled = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<bool> ok = const Value.absent(),
+              }) => SyncEventsTableCompanion(
+                id: id,
+                at: at,
+                kind: kind,
+                summary: summary,
+                pushed: pushed,
+                pulled: pulled,
+                durationMs: durationMs,
+                ok: ok,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime at,
+                required String kind,
+                required String summary,
+                Value<int> pushed = const Value.absent(),
+                Value<int> pulled = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<bool> ok = const Value.absent(),
+              }) => SyncEventsTableCompanion.insert(
+                id: id,
+                at: at,
+                kind: kind,
+                summary: summary,
+                pushed: pushed,
+                pulled: pulled,
+                durationMs: durationMs,
+                ok: ok,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncEventsTableTable, SyncEventRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncEventsTableTable,
+                    SyncEventRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncEventsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncEventsTableTable,
+      SyncEventRow,
+      $$SyncEventsTableTableFilterComposer,
+      $$SyncEventsTableTableOrderingComposer,
+      $$SyncEventsTableTableAnnotationComposer,
+      $$SyncEventsTableTableCreateCompanionBuilder,
+      $$SyncEventsTableTableUpdateCompanionBuilder,
+      (
+        SyncEventRow,
+        BaseReferences<_$AppDatabase, $SyncEventsTableTable, SyncEventRow>,
+      ),
+      SyncEventRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9462,4 +10205,6 @@ class $AppDatabaseManager {
       $$SyncMetaTableTableTableManager(_db, _db.syncMetaTable);
   $$SyncConflictsTableTableTableManager get syncConflictsTable =>
       $$SyncConflictsTableTableTableManager(_db, _db.syncConflictsTable);
+  $$SyncEventsTableTableTableManager get syncEventsTable =>
+      $$SyncEventsTableTableTableManager(_db, _db.syncEventsTable);
 }

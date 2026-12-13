@@ -138,11 +138,16 @@ class _GreetingHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncEngineProvider);
-    final (syncIcon, syncBadge) = switch (sync.phase) {
-      SyncPhase.signedOut => (Icons.cloud_off_outlined, false),
-      SyncPhase.syncing => (Icons.cloud_sync_rounded, false),
-      SyncPhase.failed => (Icons.cloud_off_rounded, true),
-      SyncPhase.idle => (Icons.cloud_done_rounded, sync.conflicts > 0),
+    final colors = context.palette;
+    final (syncIcon, syncBadge, syncBadgeColor) = switch (sync.phase) {
+      SyncPhase.signedOut => (Icons.cloud_off_outlined, false, colors.danger),
+      SyncPhase.syncing => (Icons.cloud_sync_rounded, false, colors.danger),
+      SyncPhase.failed => (Icons.cloud_off_rounded, true, colors.danger),
+      SyncPhase.idle => (
+        Icons.cloud_done_rounded,
+        sync.conflicts > 0 || sync.pendingOps > 0,
+        sync.conflicts > 0 ? colors.danger : colors.warning,
+      ),
     };
     final theme = Theme.of(context);
     final now = DateTime.now();
@@ -185,6 +190,7 @@ class _GreetingHeader extends ConsumerWidget {
           icon: syncIcon,
           tooltip: 'Cloud sync',
           badge: syncBadge,
+          badgeColor: syncBadgeColor,
           onTap: () => context.push('/more/cloud-sync'),
         ),
         const SizedBox(width: Space.xxs),
@@ -212,12 +218,14 @@ class _HeaderAction extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.badge = false,
+    this.badgeColor,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final bool badge;
+  final Color? badgeColor;
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +251,7 @@ class _HeaderAction extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: context.palette.danger,
+                  color: badgeColor ?? context.palette.danger,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: theme.colorScheme.surfaceContainerLow,

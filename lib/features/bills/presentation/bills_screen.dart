@@ -18,6 +18,7 @@ import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../core/widgets/sync_status_strip.dart';
 import '../../../core/widgets/view_mode_toggle.dart';
 import 'bill_detail_screen.dart';
 
@@ -473,6 +474,7 @@ class _ListPane extends StatelessWidget {
           ),
         ),
         _BillsStatsStrip(bills: statsBills, horizontal: horizontal),
+        SyncStatusStrip(horizontal: horizontal),
         const SizedBox(height: Space.sm),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontal),

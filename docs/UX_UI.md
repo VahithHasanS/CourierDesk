@@ -198,3 +198,13 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
   attention) and opens the sync screen. The More tile subtitle mirrors
   the same state.
 - Everything remains fully usable signed out; no screen requires cloud.
+- **Sync indicators**: Home header cloud icon reflects phase (off /
+  syncing / done) with an amber dot for pending uploads and a red dot
+  for conflicts/failures. Bills and Customers show a slim status strip
+  under their headers when signed in ("Synced · …", "N waiting to
+  upload — tap to sync now", "N conflicts — tap to review"); hidden
+  while signed out so offline screens stay clean.
+- **Sync analysis** (signed-in Cloud sync screen): last sync result
+  (uploaded/downloaded counts + duration), pending uploads grouped by
+  entity as chips, and the recent activity history with per-event
+  outcome icons.

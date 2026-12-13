@@ -65,9 +65,11 @@ class AdaptiveShell extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final useRail = width >= Sizes.compactBreakpoint;
     final extendedRail = width >= Sizes.expandedBreakpoint;
-    final showFab = navigationShell.currentIndex <= 1;
-    // On the Bills tab the FAB mirrors the visible tab; Home always books a
-    // small bill so the common action stays one tap.
+    // The extended New bill FAB lives on the Bills tab only — Home already
+    // has hero + quick-action entry points, and a floating button there
+    // reads as clutter (owner feedback).
+    final showFab = navigationShell.currentIndex == 1;
+    // On the Bills tab the FAB mirrors the visible tab (small/bulk).
     final fabKind =
         navigationShell.currentIndex == 1 &&
             ref.watch(billKindTabProvider) == BillKind.bulk

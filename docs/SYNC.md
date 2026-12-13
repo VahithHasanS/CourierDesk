@@ -104,7 +104,9 @@ after 90 days by a nightly job (clients behind the horizon resync).
 - `SyncCoordinator.syncNow()` is single-flight: push (≤200/page) then
   pull until `!hasMore`, then controllers reload from Drift.
 - Triggers: app start, foreground resume, connectivity restored,
-  600 ms-debounced after local writes, manual Sync now.
+  600 ms-debounced after local writes, a 2-minute periodic timer while
+  the app is open, and manual Sync now (Cloud sync screen button and
+  the status strip on Bills/Customers).
 - Failures: token refresh once on 401; network errors back off
   (2s…60s cap + upcoming attempts park on `rejected` with the server
   error shown in Settings → Cloud sync).
@@ -136,3 +138,18 @@ recommendation: a paid always-on plan or small VPS (see DECISIONS).
   `instabox pull` copies to the owner PC. Restore drill per release.
 - Device: existing plain-JSON backup v3 remains the disaster path and
   now also carries `bulkDocuments` (it always carried bills/payments).
+
+## Sync analysis & indicators
+
+- Every sync outcome is appended to the local `sync_events` history
+  (schema v5, newest 100 kept): successes with pushed/pulled counts and
+  duration, failures/rejections with the reason, sign-in/out, conflict
+  detection and resolution. Settings → Cloud sync → **Sync analysis**
+  shows the last result, pending uploads grouped by entity, and the
+  recent activity list.
+- Indicators (icon + text, never colour alone): Home header cloud icon
+  (off / syncing / done, amber dot = pending, red dot = conflicts or
+  failure), a slim status strip under the stats card on Bills and
+  Customers (hidden while signed out), and the status card on the
+  Cloud sync screen. Tapping the strip syncs now, or opens Cloud sync
+  when conflicts need a decision.

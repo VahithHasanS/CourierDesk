@@ -78,6 +78,7 @@ Exit criteria:
 | C3 | Client engine (schema v4 outbox/meta/conflicts, SyncCoordinator, dio client, secure storage) | COMPLETE | Fake-server tests: drain+versions, pull apply, conflict record, keep-mine | build |
 | C4 | Cloud sync UI (login/status/conflicts screens, Home header state, More tile) | COMPLETE | Signed-out local behaviour unchanged; screens render in overflow matrix | build |
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
+| C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 
 ## Done this session
 
@@ -157,7 +158,7 @@ Signed v1.0.0 built and device-verified. Note: an exported test backup file from
 
 ## Verification
 
-- `flutter test`: all 121 tests pass (core, DAO, settings, widget, responsive, sync engine).
+- `flutter test`: all 122 tests pass (core, DAO, settings, widget, responsive, sync engine).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.

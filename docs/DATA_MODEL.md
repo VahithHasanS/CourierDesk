@@ -312,7 +312,7 @@ the current definition):
 - `sync_meta` — single row (id=1): device_id, account_id, email,
   last_seq, epoch, last_sync_at, last_error.
 - `sync_conflicts` — push conflicts awaiting Keep mine / Use server.
-- `sync_version`, `deleted_at`, `updated_at` added to bills,
+- `syncVersion`, `deletedAt`, `updatedAt` added to bills,
   bulk_documents (version+deleted only), customers, expenses, complaints.
 
 Server (PostgreSQL, `server/src/migrations/0001_init.sql`): tenant
@@ -320,3 +320,7 @@ tables mirror the client fields (text PKs, BIGINT paise) plus
 `accounts`, `users`, `devices`, `sync_changes` (BIGSERIAL feed),
 `processed_mutations` (idempotency), `audit_log` (append-only).
 See docs/SYNC.md for the protocol and docs/ARCHITECTURE.md for topology.
+
+Schema **v5** adds `sync_events` (id, at, kind, summary, pushed, pulled,
+duration_ms, ok) — the local sync activity history behind
+Settings → Cloud sync → Sync analysis. Newest 100 rows kept.

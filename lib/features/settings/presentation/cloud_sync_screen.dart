@@ -221,6 +221,8 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                         },
                       ),
                       const SizedBox(height: Space.xl),
+                      _AnalysisSection(state: state),
+                      const SizedBox(height: Space.xl),
                       _ConflictsSection(onChanged: () => setState(() {})),
                       const SizedBox(height: Space.xl),
                       SectionHeader(title: 'Security'),
@@ -764,6 +766,239 @@ class _ConflictsSection extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Sync analysis: last result, pending uploads by type, and the recent
+/// activity history recorded by the engine.
+class _AnalysisSection extends ConsumerWidget {
+  const _AnalysisSection({required this.state});
+
+  final SyncUiState state;
+
+  static const _entityLabels = {
+    'bills': 'Bills',
+    'bill_payments': 'Payments',
+    'bulk_documents': 'Bulk documents',
+    'customers': 'Customers',
+    'expenses': 'Expenses',
+    'complaints': 'Complaints',
+  };
+
+  String _durationText(int ms) {
+    if (ms <= 0) return '—';
+    if (ms < 1000) return '$ms ms';
+    return '${(ms / 1000).toStringAsFixed(1)} s';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final pending = state.pendingByEntity.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          title: 'Sync analysis',
+          subtitle: 'What is waiting, and what happened recently',
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _AnalysisRow(
+                label: 'Last sync result',
+                value: state.lastSyncAt == null
+                    ? 'No completed sync yet'
+                    : '${state.lastPushed} uploaded · '
+                          '${state.lastPulled} downloaded · '
+                          '${_durationText(state.lastDurationMs)}',
+              ),
+              const SizedBox(height: Space.xs),
+              Text(
+                'WAITING TO UPLOAD',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                ),
+              ),
+              const SizedBox(height: Space.xxs),
+              if (pending.isEmpty)
+                Text(
+                  'Nothing waiting — this device is fully uploaded.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: Space.xxs,
+                  runSpacing: Space.xxs,
+                  children: [
+                    for (final entry in pending)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.xs,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.warningSurface,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                        ),
+                        child: Text(
+                          '${_entityLabels[entry.key] ?? entry.key}: ${entry.value}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.warning,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: Space.sm),
+              Text(
+                'RECENT ACTIVITY',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                ),
+              ),
+              const SizedBox(height: Space.xs),
+              FutureBuilder<List<SyncEventRow>>(
+                future: ref.read(syncEngineProvider.notifier).loadEvents(),
+                builder: (context, snapshot) {
+                  final events = snapshot.data ?? const <SyncEventRow>[];
+                  if (events.isEmpty) {
+                    return Text(
+                      'No sync activity recorded yet.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (var i = 0; i < events.length; i++) ...[
+                        _EventRow(event: events[i]),
+                        if (i != events.length - 1)
+                          Divider(height: 1, color: colors.outlineSoft),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnalysisRow extends StatelessWidget {
+  const _AnalysisRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EventRow extends StatelessWidget {
+  const _EventRow({required this.event});
+
+  final SyncEventRow event;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final (icon, tint) = switch (event.kind) {
+      'sync_success' => (Icons.cloud_done_rounded, colors.success),
+      'sync_failed' => (Icons.cloud_off_rounded, colors.danger),
+      'sync_rejected' => (Icons.error_outline_rounded, colors.warning),
+      'conflict_detected' => (Icons.warning_amber_rounded, colors.warning),
+      'conflict_resolved' => (
+        Icons.check_circle_outline_rounded,
+        colors.success,
+      ),
+      'signed_in' => (Icons.person_rounded, colors.info),
+      'signed_out' => (
+        Icons.logout_rounded,
+        theme.colorScheme.onSurfaceVariant,
+      ),
+      _ => (Icons.cloud_outlined, theme.colorScheme.onSurfaceVariant),
+    };
+    final counts = [
+      if (event.pushed > 0) '${event.pushed} up',
+      if (event.pulled > 0) '${event.pulled} down',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: tint),
+          const SizedBox(width: Space.xs),
+          Expanded(
+            child: Text(
+              event.summary,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+          const SizedBox(width: Space.xs),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                Dates.relative(event.at),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (counts.isNotEmpty)
+                Text(
+                  counts,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

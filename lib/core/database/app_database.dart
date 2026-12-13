@@ -183,6 +183,20 @@ class SyncConflictsTable extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// Sync activity history (schema v5) powering the analysis view:
+/// one row per notable sync outcome, newest first when read.
+@DataClassName('SyncEventRow')
+class SyncEventsTable extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get kind => text()();
+  TextColumn get summary => text()();
+  IntColumn get pushed => integer().withDefault(const Constant(0))();
+  IntColumn get pulled => integer().withDefault(const Constant(0))();
+  IntColumn get durationMs => integer().withDefault(const Constant(0))();
+  BoolColumn get ok => boolean().withDefault(const Constant(true))();
+}
+
 // ---------------------------------------------------------------------------
 // Database
 // ---------------------------------------------------------------------------
@@ -198,13 +212,14 @@ class SyncConflictsTable extends Table {
     SyncOutboxTable,
     SyncMetaTable,
     SyncConflictsTable,
+    SyncEventsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -278,6 +293,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(syncOutboxTable);
         await m.createTable(syncMetaTable);
         await m.createTable(syncConflictsTable);
+      }
+      if (from < 5) {
+        // v5 (sync analysis): append-only sync activity history.
+        await m.createTable(syncEventsTable);
       }
     },
     // Future schema bumps: add onUpgrade steps here and increment
@@ -849,6 +868,39 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('UPDATE expenses_table SET sync_version = 0');
       await customStatement('UPDATE complaints_table SET sync_version = 0');
     });
+  }
+
+  Future<void> insertSyncEvent({
+    required String kind,
+    required String summary,
+    int pushed = 0,
+    int pulled = 0,
+    int durationMs = 0,
+    required bool ok,
+  }) async {
+    await into(syncEventsTable).insert(
+      SyncEventsTableCompanion.insert(
+        at: DateTime.now(),
+        kind: kind,
+        summary: summary,
+        pushed: Value(pushed),
+        pulled: Value(pulled),
+        durationMs: Value(durationMs),
+        ok: Value(ok),
+      ),
+    );
+    // Keep the newest 100 events.
+    await customStatement(
+      'DELETE FROM sync_events_table WHERE id NOT IN '
+      '(SELECT id FROM sync_events_table ORDER BY id DESC LIMIT 100)',
+    );
+  }
+
+  Future<List<SyncEventRow>> loadSyncEvents({int limit = 30}) {
+    return (select(syncEventsTable)
+          ..orderBy([(t) => OrderingTerm.desc(t.id)])
+          ..limit(limit))
+        .get();
   }
 
   /// Wipes every synced entity locally (sync epoch reset / account switch).

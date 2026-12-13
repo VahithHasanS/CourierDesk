@@ -31,6 +31,10 @@ class SyncUiState {
     this.serverUrl = kDefaultServerUrl,
     this.lastSyncAt,
     this.pendingOps = 0,
+    this.pendingByEntity = const {},
+    this.lastPushed = 0,
+    this.lastPulled = 0,
+    this.lastDurationMs = 0,
     this.conflicts = 0,
     this.message,
   });
@@ -42,6 +46,12 @@ class SyncUiState {
   final String serverUrl;
   final DateTime? lastSyncAt;
   final int pendingOps;
+
+  /// Pending uploads grouped by entity (bills, bill_payments, …).
+  final Map<String, int> pendingByEntity;
+  final int lastPushed;
+  final int lastPulled;
+  final int lastDurationMs;
   final int conflicts;
   final String? message;
 
@@ -57,6 +67,10 @@ class SyncUiState {
     String? serverUrl,
     DateTime? lastSyncAt,
     int? pendingOps,
+    Map<String, int>? pendingByEntity,
+    int? lastPushed,
+    int? lastPulled,
+    int? lastDurationMs,
     int? conflicts,
     String? message,
     bool clearMessage = false,
@@ -69,6 +83,10 @@ class SyncUiState {
       serverUrl: serverUrl ?? this.serverUrl,
       lastSyncAt: lastSyncAt ?? this.lastSyncAt,
       pendingOps: pendingOps ?? this.pendingOps,
+      pendingByEntity: pendingByEntity ?? this.pendingByEntity,
+      lastPushed: lastPushed ?? this.lastPushed,
+      lastPulled: lastPulled ?? this.lastPulled,
+      lastDurationMs: lastDurationMs ?? this.lastDurationMs,
       conflicts: conflicts ?? this.conflicts,
       message: clearMessage ? null : (message ?? this.message),
     );
@@ -112,6 +130,47 @@ class SyncCoordinator {
   Completer<SyncUiState>? _running;
   Timer? _debounce;
   Timer? _retry;
+  Timer? _periodic;
+  var _lastPushedCount = 0;
+  var _lastPulledCount = 0;
+
+  Future<void> _recordEvent(
+    String kind,
+    String summary, {
+    bool ok = true,
+    int? pushed,
+    int? pulled,
+    int? durationMs,
+  }) async {
+    final db = this.db;
+    if (db == null) return;
+    try {
+      await db.insertSyncEvent(
+        kind: kind,
+        summary: summary,
+        pushed: pushed ?? _lastPushedCount,
+        pulled: pulled ?? _lastPulledCount,
+        durationMs: durationMs ?? 0,
+        ok: ok,
+      );
+    } catch (_) {
+      // History is best-effort; never break sync for it.
+    }
+  }
+
+  Future<Map<String, int>> _pendingByEntity() async {
+    final db = this.db;
+    if (db == null) return const {};
+    final ops = await db.loadOutbox(limit: 10000);
+    final counts = <String, int>{};
+    for (final op in ops) {
+      counts[op.entity] = (counts[op.entity] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  Future<List<SyncEventRow>> loadEvents() async =>
+      db == null ? const [] : db!.loadSyncEvents();
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   var _retryAttempt = 0;
   var _started = false;
@@ -150,6 +209,7 @@ class SyncCoordinator {
           deviceId: meta.deviceId,
           serverUrl: serverUrl ?? kDefaultServerUrl,
           pendingOps: pending,
+          pendingByEntity: await _pendingByEntity(),
           conflicts: conflicts,
         ),
       );
@@ -169,6 +229,12 @@ class SyncCoordinator {
       if (email != null) {
         await _enqueueInitialUploadIfNeeded();
         unawaited(syncNow());
+        // Belt and braces: while the app is open, retry every 2 minutes
+        // so a missed trigger (parked op, dropped socket) still converges.
+        _periodic?.cancel();
+        _periodic = Timer.periodic(const Duration(minutes: 2), (_) {
+          if (!_disposed && current.email != null) unawaited(syncNow());
+        });
       }
     } catch (_) {
       // Database unavailable (e.g. closing during tests): stay signed out.
@@ -226,6 +292,7 @@ class SyncCoordinator {
     _disposed = true;
     _debounce?.cancel();
     _retry?.cancel();
+    _periodic?.cancel();
     unawaited(_connectivitySub?.cancel());
   }
 
@@ -289,6 +356,7 @@ class SyncCoordinator {
       );
     }
     _retryAttempt = 0;
+    await _recordEvent('signed_in', 'Signed in on this device');
     _emit(
       current.copyWith(
         phase: SyncPhase.idle,
@@ -328,6 +396,7 @@ class SyncCoordinator {
         ),
       );
     }
+    await _recordEvent('signed_out', 'Signed out of cloud sync');
     _emit(
       const SyncUiState(
         phase: SyncPhase.signedOut,
@@ -427,12 +496,21 @@ class SyncCoordinator {
         clearMessage: true,
       ),
     );
+    final stopwatch = Stopwatch()..start();
     try {
       final pushed = await _push(access);
       final pulled = await _pull(access);
       if (pushed || pulled) await reloadAll();
       _retryAttempt = 0;
       final syncedAt = DateTime.now();
+      final durationMs = stopwatch.elapsedMilliseconds;
+      await _recordEvent(
+        'sync_success',
+        'Synced',
+        pushed: _lastPushedCount,
+        pulled: _lastPulledCount,
+        durationMs: durationMs,
+      );
       await db!.saveSyncMeta(
         SyncMetaTableCompanion(
           lastSyncAt: Value(syncedAt),
@@ -444,6 +522,10 @@ class SyncCoordinator {
           phase: SyncPhase.idle,
           lastSyncAt: syncedAt,
           pendingOps: await db!.countOutbox(),
+          pendingByEntity: await _pendingByEntity(),
+          lastPushed: _lastPushedCount,
+          lastPulled: _lastPulledCount,
+          lastDurationMs: durationMs,
           conflicts: (await db!.loadConflicts()).length,
           clearMessage: true,
         ),
@@ -458,11 +540,13 @@ class SyncCoordinator {
         ),
       );
     } on _RejectedException catch (e) {
+      await _recordEvent('sync_rejected', e.message, ok: false);
       _emit(
         current.copyWith(
           phase: SyncPhase.failed,
           message: e.message,
           pendingOps: await db!.countOutbox(),
+          pendingByEntity: await _pendingByEntity(),
           conflicts: (await db!.loadConflicts()).length,
         ),
       );
@@ -475,11 +559,13 @@ class SyncCoordinator {
                 ? 'No connection — changes are saved on this device and will sync automatically.'
                 : 'Sync hit a problem (${e.response?.statusCode ?? 'network'}). Will retry.')
           : 'Sync hit a problem. Will retry.';
+      await _recordEvent('sync_failed', message, ok: false);
       _emit(
         current.copyWith(
           phase: SyncPhase.failed,
           message: message,
           pendingOps: await db!.countOutbox(),
+          pendingByEntity: await _pendingByEntity(),
         ),
       );
       _scheduleRetry();
@@ -499,6 +585,7 @@ class SyncCoordinator {
 
   Future<bool> _push(String initialAccess) async {
     final db = this.db!;
+    _lastPushedCount = 0;
     final ops = await db.loadOutbox(limit: 200);
     if (ops.isEmpty) return false;
     final baseUrl = await _serverUrl();
@@ -527,6 +614,7 @@ class SyncCoordinator {
       final op = byMutation[result.mutationId];
       if (op == null) continue;
       if (result.status == 'accepted') {
+        _lastPushedCount++;
         await db.deleteOutboxByMutationId(result.mutationId);
         if (op.entity == '_account') {
           final payload = op.payloadJson == null
@@ -546,6 +634,12 @@ class SyncCoordinator {
         }
         changed = true;
       } else if (result.status == 'conflict') {
+        _lastPushedCount++;
+        await _recordEvent(
+          'conflict_detected',
+          'Conflict on ${op.entity} ${op.entityId}',
+          ok: false,
+        );
         await db.insertConflict(
           mutationId: result.mutationId,
           entity: op.entity,
@@ -581,6 +675,7 @@ class SyncCoordinator {
 
   Future<bool> _pull(String initialAccess) async {
     final db = this.db!;
+    _lastPulledCount = 0;
     var meta = await db.loadSyncMeta();
     var changed = false;
     var wiped = false;
@@ -648,6 +743,7 @@ class SyncCoordinator {
           }
         });
         changed = true;
+        _lastPulledCount += page.changes.length;
       }
       meta = meta.copyWith(lastSeq: page.cursor, epoch: page.epoch);
       await db.saveSyncMeta(
@@ -764,6 +860,10 @@ class SyncCoordinator {
     final row = rows.firstWhereOrNull((r) => r.id == conflictId);
     if (row == null) return;
     await db.deleteConflict(conflictId);
+    await _recordEvent(
+      'conflict_resolved',
+      keepMine ? 'Kept this device version' : 'Accepted cloud version',
+    );
     if (keepMine) {
       await db.enqueueOutbox(
         mutationId: newMutationId(),
@@ -851,6 +951,8 @@ class SyncEngine extends Notifier<SyncUiState> with WidgetsBindingObserver {
   Future<SyncUiState> syncNow() => _coordinator.syncNow();
 
   Future<List<SyncConflictRow>> loadConflicts() => _coordinator.loadConflicts();
+
+  Future<List<SyncEventRow>> loadEvents() => _coordinator.loadEvents();
 
   Future<void> resolveConflict(int id, {required bool keepMine}) =>
       _coordinator.resolveConflict(id, keepMine: keepMine);
