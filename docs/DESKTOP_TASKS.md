@@ -138,7 +138,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 ## D1 — Shell and platform layer
 
 ### D1.1 — Platform capabilities and service interfaces
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.1-platform-ports.md`](evidence/desktop/d1.1-platform-ports.md)
 - Size: M
 - Depends: D0.7
 - Goal: Isolate desktop-only platform calls behind interfaces.
@@ -151,6 +151,10 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Ensure web/tests still build (stubs, try/catch).
 - Acceptance: `flutter test` green; no `dart:io` in shared domain code; web preview still runs.
 - Evidence: analyze/test output.
+- Done note: capabilities verified against resolved package sources, not READMEs
+  — `share_plus` 13.3.1 throws for files on Linux, and
+  `flutter_local_notifications_linux` 9.0.0 has no scheduling API. Both limits
+  are pinned by tests. 175/175 tests, web release build green.
 
 ### D1.2 — Window management
 - Status: TODO

@@ -110,6 +110,12 @@ Required desktop evidence per task (see `docs/evidence/TEMPLATE.md`):
 
 Desktop-specific automated tests (added in D1/D2):
 
+- Platform capability matrix for Android/iOS/Linux/Windows/macOS/web/unknown
+  (unit, D1.1) — a dependency bump that changes a plugin's platform support
+  fails the matrix instead of silently misleading the UI.
+- Window geometry clamping, off-screen recovery and JSON tolerance (unit, D1.1).
+- Port behaviour without plugins: file share on Linux, text share on web,
+  notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).
 - Shortcut registry conflicts and text-field safety (unit/widget).
 - Layout breakpoint selection and splitter clamping (unit/widget).

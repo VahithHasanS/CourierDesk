@@ -175,8 +175,9 @@ board: `docs/DESKTOP_TASKS.md`; toolchains: `docs/BUILD.md`; ADR-026..035.
 ### What is desktop-only (additive)
 
 ```text
-lib/core/platform/          platform capability ports + conditional imports
-  app_platform.dart         isDesktop/isLinux/isWindows + capability flags
+lib/core/platform/          platform capability ports (no dart:io anywhere)
+  app_platform.dart         AppPlatform: family + capability flags
+  platform_providers.dart   Riverpod providers for every port
   window_service.dart       window_manager wrapper (min size, bounds, clamp)
   share_service.dart        native share where supported, Save/Reveal fallback
   file_save_service.dart    save dialogs + data-folder reveal
@@ -193,6 +194,10 @@ lib/features/desktop/       desktop-specific compositions (dashboard, reports)
 Rules:
 
 - Shared domain code never imports `dart:io`, `window_manager` or `local_auth`.
+- Ask a capability (`AppPlatform.supportsFileShare`) instead of an OS name.
+  Two documented exceptions exist on purpose: `share_plus` cannot attach files
+  on Linux, and `flutter_local_notifications_linux` 9.x cannot schedule — the
+  ports absorb both so callers never branch on the OS.
 - Mobile `AdaptiveShell` and `app/router.dart` remain the Android path; a
   desktop regression must not be able to break mobile navigation.
 - Desktop reuses existing screens/controllers. A second implementation of

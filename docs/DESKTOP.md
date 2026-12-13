@@ -332,6 +332,14 @@ file associations, Tamil UI.
 
 Limitations are user-visible in Settings and release notes. Never hide them.
 
+Verified against the resolved package sources (D1.1, 2026-12-13):
+`share_plus` 13.3.1 throws `UnimplementedError` for file shares on Linux and
+falls back to a `mailto:` compose for text; `flutter_local_notifications_linux`
+9.0.0 implements only `initialize`/`show`/`cancel`/`cancelAll`, so reminders
+must be fired by the app while it runs; `file_picker` 13.6.1 `saveFile` writes
+the bytes and returns a `Uri?`; `flutter_secure_storage` has Linux and Windows
+implementations but still needs a running keyring, hence the runtime probe.
+
 ## 13. Responsive and QA matrix
 
 | Window | Scale | Must verify |

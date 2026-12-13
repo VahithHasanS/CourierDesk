@@ -22,3 +22,4 @@ screenshots and manual QA notes.
 | Task | Evidence | Date | Result |
 |---|---|---|---|
 | D0 foundation (toolchain, baseline run, scripts, CI, docs) | [`d0-foundation.md`](d0-foundation.md) | 2026-12-13 | PASS on Linux; Windows not in scope |
+| D1.1 platform capability ports | [`d1.1-platform-ports.md`](d1.1-platform-ports.md) | 2026-12-13 | PASS (175 tests, web build); no UI yet |

@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 12:30 IST
+Last updated: 2026-12-13 13:20 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -95,7 +95,7 @@ Exit criteria:
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
-| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | TODO | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
+| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.1 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
@@ -168,7 +168,9 @@ Exit criteria:
 
 - **Cloud sync C0–C4 (2026-12-13):** backend deployed on instabox box-663e0b (Caddy+Fastify+Postgres via Compose, published URL, systemd boot/keepalive/backup timers, PC-cron watchdog every 25 min). Owner seeded (login file on box only). Client: schema v4 outbox, SyncCoordinator (push/pull/conflicts/refresh), secure token storage, Settings → Cloud sync UI with conflict resolution, Home header sync state. Server smoke + client fake-server tests green; live device sync QA in C5.
 
-## Desktop done this session (D0)
+## Desktop done this session
+
+### D0 foundation
 
 - Branch `feat/desktop` created from `main` at `f5882f3`; `v1.2.0` tag kept as the known-good fallback.
 - Baseline gate recorded: format 0 changed · analyze clean · 134/134 tests · docs 0 warnings.
@@ -179,12 +181,19 @@ Exit criteria:
 - `tool/docs_check.sh` extended: desktop docs required, `node_modules`/`dist` excluded from link scanning (fixes the long-standing pino-README false failure).
 - CI added (`.github/workflows/ci.yml`): gate, Linux release build + tarball, Windows release compile, Android debug build.
 - Handover docs written: `DESKTOP.md`, `DESKTOP_TASKS.md`, `AGENT_PLAYBOOK.md`, `BUILD.md`, `DESIGN_SYSTEM_DESKTOP.md`, evidence template + index, `desktop-builder` agent, `/desktop` command.
+- **CI is live and green.** First run failed on two runner issues, fixed in `bdd13d6`: `PUB_CACHE` was inside the workspace (the docs link scan then walked pub packages) and the Windows runner had no `unzip` for `subosito/flutter-action`. Second run: gate, Linux release build, **Windows desktop compile** and Android debug all pass.
+
+### D1.1 platform ports
+
+- `lib/core/platform/` added: `AppPlatform` capability flags (Android/iOS/Linux/Windows/macOS/web/unknown), `WindowBounds` + `WindowService` contract, `ShareService`, `FileSaveService`, `NotificationsPort`, `SecureStoragePort`, `LockService`, and Riverpod providers. No screen, controller, DAO or router changed; no `dart:io` in shared domain code.
+- Capabilities were checked against resolved package sources: `share_plus` 13.3.1 cannot attach files on Linux; `flutter_local_notifications_linux` 9.0.0 has no scheduling API (so Linux needs the in-app scheduler); `file_picker` 13.6.1 `saveFile` takes bytes and returns a `Uri?`; `flutter_secure_storage` 11.2.0 has Linux/Windows implementations but still needs a running keyring.
+- Tests 134 → **175** (41 new platform tests). Web release build still compiles. Evidence: [`evidence/desktop/d1.1-platform-ports.md`](evidence/desktop/d1.1-platform-ports.md).
 
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D1.1** platform capability ports, then D1.2 window management and D1.3 desktop shell. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D1.2** window management (`window_manager`, remembered bounds, reset), then D1.3 desktop shell. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -198,17 +207,17 @@ Then Phase 2: attachments (MinIO), shipment-event history, customer merge, globa
 
 ## Blocked / needs input
 
-- **GitHub push:** `origin` is configured (`git@github.com:VahithHasanS/CourierDesk.git`) but SSH auth is not set up on this machine, so nothing is pushed yet. CI cannot run until the push happens. See "Next up".
+- **GitHub:** pushed and CI is green on `feat/desktop` (`bdd13d6`). `main` is behind; merging is a later decision.
 - **Windows runtime QA:** requires the owner's Windows PC; CI only compiles.
 
 Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox free-plan pauses/cooldowns can delay sync (offline-first absorbs it); owner password rotation still pending (see Next up). Still useful to collect: business logo for PDFs (Q-04 remainder), partner names/tracking URLs (Q-08), a printer test for A5 output. Physical device (SM A146B) available for iteration via USB.
 
 ## Verification
 
-- `flutter test`: all 134 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp).
+- `flutter test`: all 175 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 134 tests + docs gate all pass.
-- Windows desktop: **not verified** — needs a Windows PC or the CI job; CI compiles on every push once GitHub auth is done.
+- `tool/verify.sh`: format + analyze + 175 tests + docs gate all pass.
+- Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.

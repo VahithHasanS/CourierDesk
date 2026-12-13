@@ -15,6 +15,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Verified on Linux: the unchanged Android app builds and launches as a desktop window (Impeller on Mesa); `flutter analyze` clean; 134/134 tests pass; docs check 0 warnings. Windows is not verified yet (no Windows host; CI compiles only).
 - CI fixes after the first run: `PUB_CACHE` is no longer placed inside the workspace (it made the docs link scan read package sources), `tool/docs_check.sh` skips `.pub-cache` and reports link failures through its own summary, and the Windows job installs `unzip` before `subosito/flutter-action`.
 
+### Added — Desktop D1.1: platform capability ports
+
+- `lib/core/platform/`: `AppPlatform` capability flags for Android, iOS, Linux, Windows, macOS, web and unknown (no `dart:io`), a pure `WindowBounds` model with safe clamping and tolerant persistence, and ports for window control, sharing, save dialogs/folder reveal, notifications, secure storage and app lock, wired through Riverpod providers.
+- Platform limits verified against the resolved packages instead of assumed: Linux cannot attach files to a share sheet (`share_plus` throws) and cannot schedule notifications (`flutter_local_notifications_linux` has no scheduling API), so those two are explicit capabilities with in-app fallbacks.
+- 41 new unit tests (175 total) covering the capability matrix, window clamping, and every port's behaviour when a plugin or keyring is missing.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

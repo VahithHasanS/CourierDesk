@@ -119,5 +119,15 @@ Durable facts about the business, the user and the environment. Keep this file s
   `docs/AGENT_PLAYBOOK.md`, `docs/BUILD.md`,
   `docs/DESIGN_SYSTEM_DESKTOP.md`, `docs/evidence/`.
 - CI (`.github/workflows/ci.yml`) runs gate, Linux release build, Windows
-  release compile and Android debug build. It is inert until the repo is
-  pushed to GitHub (SSH auth still missing on this machine).
+  release compile and Android debug build. Repo pushed 2026-12-13; CI green on
+  `feat/desktop` including the Windows compile.
+- CI runner rules learned the hard way: never point `PUB_CACHE` inside the
+  workspace (the docs link scan then reads pub package sources), and
+  `windows-latest` has no `unzip`, which `subosito/flutter-action` needs.
+- Desktop plugin facts (verified in the cache, 2026-12-13):
+  `share_plus` 13.3.1 cannot share **files** on Linux (throws
+  `UnimplementedError`, text falls back to `mailto:`);
+  `flutter_local_notifications_linux` 9.0.0 has no scheduling API at all, so
+  Linux reminders need an in-app scheduler; `file_picker` 13.x uses static
+  calls (`FilePicker.pickFiles`, `FilePicker.saveFile`) and `saveFile` takes
+  bytes; `window_manager` is not a dependency yet (D1.2).
