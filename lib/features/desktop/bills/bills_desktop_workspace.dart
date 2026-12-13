@@ -5,6 +5,7 @@ import 'package:printing/printing.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
@@ -17,19 +18,7 @@ import '../../bills/presentation/bill_composer_screen.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../../bills/presentation/bills_screen.dart'
     show BookingFilter, BulkFilter;
-
-/// Date window of the bills list (D2.3 will make these savable as views).
-enum _DatePreset {
-  all('All dates'),
-  today('Today'),
-  week('Last 7 days'),
-  month('This month'),
-  custom('Custom…');
-
-  const _DatePreset(this.label);
-
-  final String label;
-}
+import 'bills_saved_views.dart';
 
 /// Desktop Bills workspace: a virtualised grid with the bill detail beside
 /// it. Mobile keeps its own Bills screen; this composition only runs on
@@ -45,11 +34,15 @@ class BillsDesktopWorkspace extends ConsumerStatefulWidget {
 class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
   final _searchController = TextEditingController();
   String _query = '';
-  _DatePreset _datePreset = _DatePreset.all;
+  BillsDatePreset _datePreset = BillsDatePreset.all;
   DateTimeRange? _customRange;
   String? _source;
   BookingFilter _paymentFilter = BookingFilter.all;
   BulkFilter _bulkFilter = BulkFilter.all;
+
+  /// Bumped when a saved view replaces the grid layout (the grid reads its
+  /// preferences on mount).
+  int _gridEpoch = 0;
 
   @override
   void dispose() {
@@ -62,13 +55,13 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return switch (_datePreset) {
-      _DatePreset.all => true,
-      _DatePreset.today => !date.isBefore(today),
-      _DatePreset.week => !date.isBefore(
+      BillsDatePreset.all => true,
+      BillsDatePreset.today => !date.isBefore(today),
+      BillsDatePreset.week => !date.isBefore(
         today.subtract(const Duration(days: 7)),
       ),
-      _DatePreset.month => date.year == now.year && date.month == now.month,
-      _DatePreset.custom =>
+      BillsDatePreset.month => date.year == now.year && date.month == now.month,
+      BillsDatePreset.custom =>
         _customRange == null ||
             (!date.isBefore(_customRange!.start) &&
                 !date.isAfter(_customRange!.end.add(const Duration(days: 1)))),
@@ -153,7 +146,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
     if (range == null) return;
     setState(() {
       _customRange = range;
-      _datePreset = _DatePreset.custom;
+      _datePreset = BillsDatePreset.custom;
     });
   }
 
@@ -225,6 +218,13 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                     ),
                   ),
                   const SizedBox(width: Space.sm),
+                  _ViewsButton(
+                    views: ref.watch(billsSavedViewsProvider),
+                    onApply: _applyView,
+                    onSave: _saveCurrentView,
+                    onManage: _manageViews,
+                  ),
+                  const SizedBox(width: Space.xs),
                   FilledButton.icon(
                     onPressed: () => _newBill(context, kind),
                     icon: const Icon(Icons.add_rounded, size: 18),
@@ -260,31 +260,32 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                   _FilterButton(
                     icon: Icons.calendar_today_outlined,
                     label:
-                        _datePreset == _DatePreset.custom &&
+                        _datePreset == BillsDatePreset.custom &&
                             _customRange != null
                         ? '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}'
                         : _datePreset.label,
-                    active: _datePreset != _DatePreset.all,
+                    active: _datePreset != BillsDatePreset.all,
                     onSelected: (value) {
-                      if (value == _DatePreset.custom.name) {
+                      if (value == BillsDatePreset.custom.name) {
                         _pickCustomRange();
                         return;
                       }
                       setState(() {
-                        _datePreset = _DatePreset.values.firstWhere(
+                        _datePreset = BillsDatePreset.values.firstWhere(
                           (preset) => preset.name == value,
                         );
                       });
                     },
                     items: [
-                      for (final preset in _DatePreset.values)
-                        if (preset != _DatePreset.custom)
+                      for (final preset in BillsDatePreset.values)
+                        if (preset != BillsDatePreset.custom)
                           (preset.name, preset.label, null),
-                      (_DatePreset.custom.name, 'Custom…', null),
+                      (BillsDatePreset.custom.name, 'Custom…', null),
                     ],
-                    onClear: _datePreset == _DatePreset.all
+                    onClear: _datePreset == BillsDatePreset.all
                         ? null
-                        : () => setState(() => _datePreset = _DatePreset.all),
+                        : () =>
+                              setState(() => _datePreset = BillsDatePreset.all),
                   ),
                   _FilterButton(
                     icon: Icons.storefront_outlined,
@@ -355,6 +356,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
             masterInitial: 520,
             detailMin: 380,
             master: DesktopDataGrid<Bill>(
+              key: ValueKey('bills-grid-$_gridEpoch'),
               storageKey: 'bills',
               rows: filtered,
               rowKey: (bill) => bill.id,
@@ -410,7 +412,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                       onPressed: () => setState(() {
                         _searchController.clear();
                         _query = '';
-                        _datePreset = _DatePreset.all;
+                        _datePreset = BillsDatePreset.all;
                         _source = null;
                         _paymentFilter = BookingFilter.all;
                         _bulkFilter = BulkFilter.all;
@@ -430,8 +432,178 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
     );
   }
 
+  /// Current filters as a (not yet named) saved view.
+  BillsSavedView _currentView(String id, String name) => BillsSavedView(
+    id: id,
+    name: name,
+    query: _query,
+    datePreset: _datePreset,
+    rangeStart: _customRange?.start,
+    rangeEnd: _customRange?.end,
+    source: _source,
+    paymentFilter: _paymentFilter,
+    bulkFilter: _bulkFilter,
+    kind: ref.read(billKindTabProvider),
+    gridLayout: ref.read(uiPreferencesProvider).gridLayout('bills'),
+  );
+
+  void _applyView(BillsSavedView view) {
+    setState(() {
+      _query = view.query;
+      _searchController.text = view.query;
+      _datePreset = view.datePreset;
+      _customRange = view.range;
+      _source = view.source;
+      _paymentFilter = view.paymentFilter;
+      _bulkFilter = view.bulkFilter;
+      _gridEpoch++;
+    });
+    ref.read(billKindTabProvider.notifier).select(view.kind);
+    final layout = view.gridLayout;
+    if (layout != null) {
+      ref.read(uiPreferencesProvider).setGridLayout('bills', layout);
+    }
+  }
+
+  Future<void> _saveCurrentView() async {
+    var name = 'View ${ref.read(billsSavedViewsProvider).length + 1}';
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save current view'),
+        content: TextFormField(
+          initialValue: name,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Name',
+            hintText: 'e.g. Unpaid this month',
+          ),
+          onChanged: (value) => name = value,
+          onFieldSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(name.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (saved == null || saved.isEmpty) return;
+    await ref
+        .read(billsSavedViewsProvider.notifier)
+        .save(_currentView(BillsSavedViewsController.newId(), saved));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Saved “$saved”.')));
+  }
+
+  Future<void> _manageViews() async {
+    final notifier = ref.read(billsSavedViewsProvider.notifier);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final views = ref.watch(billsSavedViewsProvider);
+          return AlertDialog(
+            title: const Text('Saved views'),
+            content: SizedBox(
+              width: 420,
+              child: views.isEmpty
+                  ? const Text(
+                      'No saved views yet. Set your filters and save the view '
+                      'from the Bills toolbar.',
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final view in views)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(view.name),
+                            subtitle: Text(
+                              [
+                                view.kind == BillKind.bulk
+                                    ? 'Bulk bills'
+                                    : 'Small bills',
+                                view.datePreset.label,
+                                if (view.source != null) view.source!,
+                              ].join(' · '),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Rename',
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => _renameView(view),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete',
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => notifier.delete(view.id),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _renameView(BillsSavedView view) async {
+    var name = view.name;
+    final renamed = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename view'),
+        content: TextFormField(
+          initialValue: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Name'),
+          onChanged: (value) => name = value,
+          onFieldSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(name.trim()),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    if (renamed == null || renamed.isEmpty) return;
+    await ref.read(billsSavedViewsProvider.notifier).rename(view.id, renamed);
+  }
+
   bool get _hasNoFilters =>
-      _datePreset == _DatePreset.all &&
+      _datePreset == BillsDatePreset.all &&
       _source == null &&
       _paymentFilter == BookingFilter.all &&
       _bulkFilter == BulkFilter.all;
@@ -579,6 +751,79 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
       text('awb', 'AWB', (bill) => bill.awb, width: 120),
       text('source', 'Source', (bill) => bill.source, width: 100),
     ];
+  }
+}
+
+/// Saved-view menu: apply, save the current filters, manage.
+class _ViewsButton extends StatelessWidget {
+  const _ViewsButton({
+    required this.views,
+    required this.onApply,
+    required this.onSave,
+    required this.onManage,
+  });
+
+  final List<BillsSavedView> views;
+  final ValueChanged<BillsSavedView> onApply;
+  final VoidCallback onSave;
+  final VoidCallback onManage;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PopupMenuButton<String>(
+      tooltip: 'Saved views',
+      onSelected: (value) {
+        if (value == '__save__') {
+          onSave();
+          return;
+        }
+        if (value == '__manage__') {
+          onManage();
+          return;
+        }
+        for (final view in views) {
+          if (view.id == value) onApply(view);
+        }
+      },
+      itemBuilder: (context) => [
+        for (final view in views)
+          PopupMenuItem(value: view.id, child: Text(view.name)),
+        if (views.isNotEmpty) const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: '__save__',
+          child: Text('Save current view…'),
+        ),
+        PopupMenuItem(
+          value: '__manage__',
+          enabled: views.isNotEmpty,
+          child: const Text('Manage views…'),
+        ),
+      ],
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+        decoration: BoxDecoration(
+          color: context.palette.sunkenSurface,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.bookmark_border_rounded,
+              size: 15,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Text('Views', style: theme.textTheme.labelSmall),
+            const Icon(Icons.arrow_drop_down_rounded, size: 16),
+          ],
+        ),
+      ),
+    );
   }
 }
 

@@ -310,7 +310,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the workspace lives in `lib/features/desktop/bills/` and the Bills branch of the desktop router hosts it, so the mobile Bills screen stays as shipped. Saved views (D2.3) and the batch bar (D2.4) come next; the desktop detail tabs and composer sheet are D2.5/D2.6.
 
 ### D2.3 — Filters and saved views
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d2.3-saved-views.md`](evidence/desktop/d2.3-saved-views.md)
 - Size: M
 - Depends: D2.2
 - Goal: Repeatable views.
@@ -320,6 +320,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Persist locally; document not synced.
 - Acceptance: saved view restores filters/sort/columns; survives restart.
 - Evidence: unit tests + screenshot.
+- Done note: the view stores the grid layout snapshot and replays it on apply, so sort and columns come back too. Views are local to the device and explicitly not synced.
 
 ### D2.4 — Batch action bar
 - Status: TODO

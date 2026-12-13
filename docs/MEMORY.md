@@ -162,6 +162,8 @@ Durable facts about the business, the user and the environment. Keep this file s
   in `UiPreferences` under `desktop.grid.<key>`. Selection is caller-owned.
   Never register `onDoubleTap` next to `onTap` on a row: it delays every click
   by the double-tap timeout (detect double clicks by timing instead).
+- Saved views (D2.3) are local-only (`UiPreferences`, `desktop.views.*`): the
+  sync protocol carries business records, never layout or filter state.
 - Shortcuts (D1.7): `lib/app/shell/desktop/shortcuts.dart` is the single registry
   feeding both the `Shortcuts` bindings and the `Ctrl+/` help sheet; never add a
   binding outside it (the conflict test only sees the registry). Delete yields to

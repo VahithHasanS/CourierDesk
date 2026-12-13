@@ -151,6 +151,7 @@ Desktop-specific automated tests (D1 implemented; each later task adds its own):
 - Shell goldens at 1024/1280/1440 with the real fonts and a static fixture
   (golden, D1.9). Regenerate only with `--update-goldens` after inspecting the
   images, and only on Linux (the CI platform).
+- Saved views: full round-trip, defaults for missing values, invalid entries rejected, save/rename/delete persisted, replace-by-name, corrupt stored data, and a view restoring its filters across a remount (unit + widget, D2.3).
 - Data grid: rendering, 10 000-row virtualisation bounds, 900 px at text scale
   2.0, sort cycling and numeric sort, hide/reorder/resize persisted, stored and
   corrupt layouts, single/Ctrl selection, double-click activation, arrow+Enter

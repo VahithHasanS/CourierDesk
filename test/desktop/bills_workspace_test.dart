@@ -206,6 +206,76 @@ void main() {
     expect(find.byType(DesktopDataGrid<Bill>), findsOneWidget);
   });
 
+  group('saved views', () {
+    Future<void> openViews(WidgetTester tester) async {
+      await tester.tap(find.text('Views'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a view restores the filters it was saved with', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField).first, 'Meena');
+      await tester.pump();
+      expect(find.text('CD-2612-0002'), findsOneWidget);
+      expect(find.text('CD-2612-0001'), findsNothing);
+
+      await openViews(tester);
+      await tester.tap(find.text('Save current view…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Meena only',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      // Change the filters, then re-apply the view.
+      await tester.enterText(find.byType(TextField).first, '');
+      await tester.pump();
+      expect(find.text('CD-2612-0001'), findsOneWidget);
+
+      await openViews(tester);
+      await tester.tap(find.text('Meena only'));
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField).first);
+      expect(field.controller?.text, 'Meena');
+      expect(find.text('CD-2612-0002'), findsOneWidget);
+      expect(find.text('CD-2612-0001'), findsNothing);
+    });
+
+    testWidgets('a saved view survives a remount and can be deleted', (
+      tester,
+    ) async {
+      await pump(tester);
+      await openViews(tester);
+      await tester.tap(find.text('Save current view…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      // Remount with the same preference store.
+      await pump(tester);
+      await openViews(tester);
+      expect(find.text('View 1'), findsOneWidget);
+
+      await tester.tap(find.text('Manage views…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await openViews(tester);
+      expect(find.text('View 1'), findsNothing);
+    });
+  });
+
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {
     await pump(tester, size: const Size(900, 700), textScale: 2.0);
     expect(find.byType(BillsDesktopWorkspace), findsOneWidget);

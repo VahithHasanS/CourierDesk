@@ -98,6 +98,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - The desktop Bills branch hosts the workspace; the mobile Bills screen is unchanged.
 - 8 new tests (298 total).
 
+### Added — Desktop D2.3: saved views
+
+- Saved views for the desktop Bills workspace: a view stores the search text, date preset (with custom range), source, payment/bulk filter, the Small/Bulk tab and a snapshot of the grid layout (column order, widths, hidden columns and sort), and applying it restores all of them.
+- Views are managed from the Bills toolbar (apply, save current, rename, delete) and persisted locally in `UiPreferences`; they are explicitly **not** synced to the cloud.
+- 8 new tests (306 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

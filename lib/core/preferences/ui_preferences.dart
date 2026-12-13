@@ -14,6 +14,7 @@ class UiPreferences {
 
   static const _splitPrefix = 'desktop.split.';
   static const _gridPrefix = 'desktop.grid.';
+  static const _viewsPrefix = 'desktop.views.';
   static const _kRecentCommands = 'desktop.palette.recent';
   static const _maxRecent = 8;
 
@@ -57,6 +58,25 @@ class UiPreferences {
   /// Forgets one grid's layout (the "reset columns" action).
   Future<void> clearGridLayout(String key) => _prefs.remove('$_gridPrefix$key');
 
+  /// Saved workspaces views for a screen (filters, sort, columns).
+  List<Map<String, Object?>> savedViews(String key) {
+    final raw = _prefs.getString('$_viewsPrefix$key');
+    if (raw == null) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [
+        for (final entry in decoded)
+          if (entry is Map) entry.cast<String, Object?>(),
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  Future<void> setSavedViews(String key, List<Map<String, Object?>> views) =>
+      _prefs.setString('$_viewsPrefix$key', jsonEncode(views));
+
   /// Most recently run palette commands, newest first.
   List<String> get recentCommandIds =>
       _prefs.getStringList(_kRecentCommands) ?? const [];
@@ -76,6 +96,7 @@ class UiPreferences {
     for (final key in _prefs.getKeys().toList()) {
       if (key.startsWith(_splitPrefix) ||
           key.startsWith(_gridPrefix) ||
+          key.startsWith(_viewsPrefix) ||
           key == _kRecentCommands) {
         await _prefs.remove(key);
       }
