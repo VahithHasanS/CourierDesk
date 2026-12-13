@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// UI-only preferences for the desktop layout: pane widths, and later grid
@@ -11,6 +13,7 @@ class UiPreferences {
   final SharedPreferences _prefs;
 
   static const _splitPrefix = 'desktop.split.';
+  static const _gridPrefix = 'desktop.grid.';
   static const _kRecentCommands = 'desktop.palette.recent';
   static const _maxRecent = 8;
 
@@ -33,6 +36,27 @@ class UiPreferences {
   Future<void> clearSplitterWidth(String key) =>
       _prefs.remove('$_splitPrefix$key');
 
+  /// Persisted layout (column order, widths, hidden columns, sort) of a
+  /// desktop grid, or null when it was never customised.
+  Map<String, Object?>? gridLayout(String key) {
+    final raw = _prefs.getString('$_gridPrefix$key');
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? decoded.cast<String, Object?>() : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Saves a grid layout. Corrupt or partial values are tolerated on read, so
+  /// a failed write can never break the grid.
+  Future<void> setGridLayout(String key, Map<String, Object?> layout) =>
+      _prefs.setString('$_gridPrefix$key', jsonEncode(layout));
+
+  /// Forgets one grid's layout (the "reset columns" action).
+  Future<void> clearGridLayout(String key) => _prefs.remove('$_gridPrefix$key');
+
   /// Most recently run palette commands, newest first.
   List<String> get recentCommandIds =>
       _prefs.getStringList(_kRecentCommands) ?? const [];
@@ -50,7 +74,9 @@ class UiPreferences {
   /// Forgets every remembered layout value.
   Future<void> clearAll() async {
     for (final key in _prefs.getKeys().toList()) {
-      if (key.startsWith(_splitPrefix) || key == _kRecentCommands) {
+      if (key.startsWith(_splitPrefix) ||
+          key.startsWith(_gridPrefix) ||
+          key == _kRecentCommands) {
         await _prefs.remove(key);
       }
     }

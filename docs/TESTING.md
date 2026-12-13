@@ -151,6 +151,10 @@ Desktop-specific automated tests (D1 implemented; each later task adds its own):
 - Shell goldens at 1024/1280/1440 with the real fonts and a static fixture
   (golden, D1.9). Regenerate only with `--update-goldens` after inspecting the
   images, and only on Linux (the CI platform).
+- Data grid: rendering, 10 000-row virtualisation bounds, 900 px at text scale
+  2.0, sort cycling and numeric sort, hide/reorder/resize persisted, stored and
+  corrupt layouts, single/Ctrl selection, double-click activation, arrow+Enter
+  navigation, hover actions, empty/error/loading states (widget + unit, D2.1).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 

@@ -83,6 +83,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - D1 (desktop shell foundation) closed: platform ports, remembered window, eight-destination shell, desktop router, master–detail scaffold, command palette, shortcut registry + help, desktop theme and shell goldens. `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux debug build + headless smoke) both pass. Evidence: `docs/evidence/desktop/`.
 
+### Added — Desktop D2.1: desktop data grid
+
+- `DesktopDataGrid` (`lib/core/widgets/desktop/data_grid/`) on top of `two_dimensional_scrollables` (ADR-028): virtualised rows and columns, sticky header, pinned first column, sortable/resizable/reorderable/hideable columns, caller-owned selection, keyboard navigation (↑/↓/Home/End/Enter/Space), hover row actions, a right-click context menu and skeleton/empty/error states.
+- Column widths, order, hidden columns and sort persist per grid in `UiPreferences` (`desktop.grid.<key>`), with corrupt values falling back to defaults.
+- Immediate single-click selection: double click is detected by click timing instead of `onDoubleTap`, which would delay every click by the double-tap timeout.
+- 20 new tests (290 total), including a virtualisation measurement: 186 cells built on the first frame of 10 000 rows × 6 columns.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

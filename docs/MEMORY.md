@@ -157,6 +157,11 @@ Durable facts about the business, the user and the environment. Keep this file s
   (bills, customers, complaints, expenses, destinations, actions) and ranks via
   `matcher.dart`; hidden `keywords` carry phone/tracking/AWB so an identifier
   finds its record. Recents live in `UiPreferences` (`desktop.palette.recent`).
+- Data grid (D2.1): `DesktopDataGrid` (`lib/core/widgets/desktop/data_grid/`)
+  is the one desktop table on `two_dimensional_scrollables`; layout/sort persist
+  in `UiPreferences` under `desktop.grid.<key>`. Selection is caller-owned.
+  Never register `onDoubleTap` next to `onTap` on a row: it delays every click
+  by the double-tap timeout (detect double clicks by timing instead).
 - Shortcuts (D1.7): `lib/app/shell/desktop/shortcuts.dart` is the single registry
   feeding both the `Shortcuts` bindings and the `Ctrl+/` help sheet; never add a
   binding outside it (the conflict test only sees the registry). Delete yields to

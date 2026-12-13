@@ -282,7 +282,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 ## D2 — Bills desktop
 
 ### D2.1 — DesktopDataGrid component
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d2.1-data-grid.md`](evidence/desktop/d2.1-data-grid.md)
 - Size: L
 - Depends: D1.9
 - Goal: One virtualised, keyboard-friendly grid used by every desktop table.
@@ -294,6 +294,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   4. Empty, loading skeleton, error states.
 - Acceptance: 10k rows smooth; columns persist; no overflow at 900 px / 200 % text.
 - Evidence: performance notes + tests.
+- Done note: 186 cells built on the first frame of 10 000 rows × 6 columns (0.3 %), 420 after an 8 000 px scroll, asserted in tests. Reorder is menu-based (keyboard reachable, no drag conflict with the table); Shift+click range selection waits for the batch bar (D2.4).
 
 ### D2.2 — Bills grid
 - Status: TODO

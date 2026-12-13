@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 IST (D1 docs audit)
+Last updated: 2026-12-13 22:35 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -96,7 +96,7 @@ Exit criteria:
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
 | D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
-| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
+| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | IN PROGRESS (D2.1 done) | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
@@ -257,11 +257,20 @@ Exit criteria:
 - Final gates: `tool/verify.sh` PASSED (270/270 tests, docs 0 warnings) and `tool/desktop_check.sh` PASSED (Linux debug build + headless smoke, clean startup log).
 - D1 delivered: platform capability ports, remembered window, the eight-destination desktop shell, the desktop router, master–detail with a persisted splitter, the command palette, the shortcut registry + help, the desktop theme layer, and shell goldens.
 
+## Desktop done this session
+
+### D2.1 desktop data grid
+
+- `DesktopDataGrid` (`lib/core/widgets/desktop/data_grid/`) on `two_dimensional_scrollables` (ADR-028): virtualised rows and columns, sticky header, pinned first column, sort, resize, menu-based reorder/hide, caller-owned selection, keyboard navigation, hover actions + context menu, skeleton/empty/error states.
+- Column layout and sort persist per grid in `UiPreferences` (`desktop.grid.<key>`); corrupt values fall back to defaults.
+- Single-click selection is immediate (double click is detected by click timing, not `onDoubleTap`, which would delay every click).
+- Tests 270 → **290**. Measured virtualisation: 186 cells built on the first frame of 10 000 rows × 6 columns (0.3 %), 420 after an 8 000 px scroll. Evidence: [`evidence/desktop/d2.1-data-grid.md`](evidence/desktop/d2.1-data-grid.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D2.1** desktop data grid (virtualised, sortable, resizable columns), then D2.2 saved views and the Bills workspace. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D2.2** Bills grid (columns, tabs, filters, hover actions) on top of the D2.1 grid, then D2.3 saved views. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -282,9 +291,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 270 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 290 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 270 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 290 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

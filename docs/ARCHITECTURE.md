@@ -182,7 +182,7 @@ lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs, sh
 lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile routes untouched)
 lib/app/theme/desktop_theme.dart  desktop interaction states, component chrome, dense type + tabular figures
-lib/core/widgets/desktop/   master–detail scaffold + splitter (data grid follows in D2)
+lib/core/widgets/desktop/   master–detail scaffold + splitter, data_grid/ (DesktopDataGrid)
 lib/features/desktop/       desktop-specific compositions (dashboard, reports) [D3+]
 ```
 
