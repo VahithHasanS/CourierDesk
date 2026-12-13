@@ -399,12 +399,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the detail is the mobile `CustomerDetailView` (same analytics, date range and stage counts), so the numbers cannot diverge. Compact widths open the detail page because there is no pane below 1000 px.
 
 ### D3.2 — Complaints desktop
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d3.2-complaints-desktop.md`](evidence/desktop/d3.2-complaints-desktop.md)
 - Size: M
 - Depends: D2.1
 - Goal: Grid + detail + create/edit/resolve.
 - Acceptance: reminders participate; activity/customer links correct.
 - Evidence: tests.
+- Done note: complaint writes call `rescheduleReminders`, the detail shows the linked bill and customer, and the status transitions are the same as mobile. Editing fields is not offered (it is not on mobile either).
 
 ### D3.3 — Money desktop
 - Status: TODO

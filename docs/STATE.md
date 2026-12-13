@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 07:35 IST
+Last updated: 2026-12-14 09:05 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -97,7 +97,7 @@ Exit criteria:
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
 | D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | COMPLETE (D2.1–D2.9) | Ditto | build |
-| D3 | Customers, complaints, money, reports, dashboard | IN PROGRESS (D3.1 done) | Ditto | build |
+| D3 | Customers, complaints, money, reports, dashboard | IN PROGRESS (D3.2 done) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
 
@@ -324,11 +324,18 @@ Exit criteria:
 - Compact widths (< 1000 px) now open the detail page on selection in the Bills, Customers and Shipments workspaces (previously nothing happened).
 - Tests 327 → **333**. Evidence: [`evidence/desktop/d3.1-customers-desktop.md`](evidence/desktop/d3.1-customers-desktop.md).
 
+### D3.2 complaints desktop
+
+- `ComplaintsDesktopWorkspace` (`lib/features/desktop/complaints/`): summary, search, status chips with counts, the complaint grid (date, customer, category, priority, status, follow-up, bill), and the detail with the mobile transitions (start follow-up, reopen, resolve). Below 1000 px the detail opens in a dialog.
+- `rescheduleReminders` extracted from `main.dart` and called after every complaint change, so follow-up dates feed the reminder plan.
+- Fixed a real lifecycle bug in the mobile complaint sheet: its controllers were disposed while the exit animation was still rebuilding (they now dispose with the sheet's widget).
+- Tests 333 → **339**. Evidence: [`evidence/desktop/d3.2-complaints-desktop.md`](evidence/desktop/d3.2-complaints-desktop.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D3.2** complaints workspace, then D3.3 money, D3.4 reports, D3.5 dashboard. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D3.3** money workspace (dues, payments, settlements, cash book, expenses), then D3.4 reports, D3.5 dashboard. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -349,9 +356,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 333 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 339 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 333 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 339 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

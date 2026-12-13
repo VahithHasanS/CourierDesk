@@ -423,152 +423,176 @@ Future<void> showComplaintSheet(BuildContext context, WidgetRef ref) async {
     context: context,
     isScrollControlled: true,
     builder: (sheetContext) {
-      return StatefulBuilder(
-        builder: (context, setState) {
-          final theme = Theme.of(context);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              Space.md,
-              Space.xs,
-              Space.md,
-              MediaQuery.viewInsetsOf(context).bottom + Space.md,
-            ),
-            child: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Log complaint', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: Space.md),
-                    TextFormField(
-                      controller: name,
-                      autofocus: true,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Customer name *',
+      return _DisposesControllers(
+        controllers: [name, billNo, description],
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            final theme = Theme.of(context);
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.md,
+                Space.xs,
+                Space.md,
+                MediaQuery.viewInsetsOf(context).bottom + Space.md,
+              ),
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Log complaint', style: theme.textTheme.titleLarge),
+                      const SizedBox(height: Space.md),
+                      TextFormField(
+                        controller: name,
+                        autofocus: true,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Customer name *',
+                        ),
+                        validator: (value) => (value ?? '').trim().isEmpty
+                            ? 'Customer name is required'
+                            : null,
                       ),
-                      validator: (value) => (value ?? '').trim().isEmpty
-                          ? 'Customer name is required'
-                          : null,
-                    ),
-                    const SizedBox(height: Space.sm),
-                    TextFormField(
-                      controller: billNo,
-                      decoration: const InputDecoration(
-                        labelText: 'Bill number',
-                        hintText: 'Optional',
+                      const SizedBox(height: Space.sm),
+                      TextFormField(
+                        controller: billNo,
+                        decoration: const InputDecoration(
+                          labelText: 'Bill number',
+                          hintText: 'Optional',
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: Space.md),
-                    Text(
-                      'Category',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: Space.md),
+                      Text(
+                        'Category',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Wrap(
-                      spacing: Space.xs,
-                      runSpacing: Space.xs,
-                      children: [
-                        for (final option in _categories)
-                          ChoiceChip(
-                            label: Text(option),
-                            selected: category == option,
-                            onSelected: (_) {
-                              Haptics.tap();
-                              setState(() => category = option);
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: Space.md),
-                    Text(
-                      'Priority',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Wrap(
-                      spacing: Space.xs,
-                      runSpacing: Space.xs,
-                      children: [
-                        for (final option in ComplaintPriority.values)
-                          ChoiceChip(
-                            label: Text(option.label),
-                            selected: priority == option,
-                            onSelected: (_) {
-                              Haptics.tap();
-                              setState(() => priority = option);
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: Space.md),
-                    TextFormField(
-                      controller: description,
-                      maxLines: 3,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'What happened? *',
-                        alignLabelWithHint: true,
-                      ),
-                      validator: (value) => (value ?? '').trim().isEmpty
-                          ? 'Describe the issue'
-                          : null,
-                    ),
-                    const SizedBox(height: Space.md),
-                    FilledButton(
-                      onPressed: () {
-                        if (!(formKey.currentState?.validate() ?? false)) {
-                          Haptics.warning();
-                          return;
-                        }
-                        ref
-                            .read(complaintsProvider.notifier)
-                            .add(
-                              Complaint(
-                                id: 'cm-${DateTime.now().microsecondsSinceEpoch}',
-                                customerName: name.text.trim(),
-                                billNo: billNo.text.trim().isEmpty
-                                    ? null
-                                    : billNo.text.trim(),
-                                category: category,
-                                description: description.text.trim(),
-                                priority: priority,
-                                status: ComplaintStatus.open,
-                                createdAt: DateTime.now(),
-                              ),
-                            );
-                        Haptics.success();
-                        Navigator.of(sheetContext).pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Complaint logged for ${name.text.trim()}.',
+                      const SizedBox(height: Space.xs),
+                      Wrap(
+                        spacing: Space.xs,
+                        runSpacing: Space.xs,
+                        children: [
+                          for (final option in _categories)
+                            ChoiceChip(
+                              label: Text(option),
+                              selected: category == option,
+                              onSelected: (_) {
+                                Haptics.tap();
+                                setState(() => category = option);
+                              },
                             ),
-                          ),
-                        );
-                      },
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 52),
+                        ],
                       ),
-                      child: const Text('Save complaint'),
-                    ),
-                  ],
+                      const SizedBox(height: Space.md),
+                      Text(
+                        'Priority',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Wrap(
+                        spacing: Space.xs,
+                        runSpacing: Space.xs,
+                        children: [
+                          for (final option in ComplaintPriority.values)
+                            ChoiceChip(
+                              label: Text(option.label),
+                              selected: priority == option,
+                              onSelected: (_) {
+                                Haptics.tap();
+                                setState(() => priority = option);
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: Space.md),
+                      TextFormField(
+                        controller: description,
+                        maxLines: 3,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'What happened? *',
+                          alignLabelWithHint: true,
+                        ),
+                        validator: (value) => (value ?? '').trim().isEmpty
+                            ? 'Describe the issue'
+                            : null,
+                      ),
+                      const SizedBox(height: Space.md),
+                      FilledButton(
+                        onPressed: () {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            Haptics.warning();
+                            return;
+                          }
+                          ref
+                              .read(complaintsProvider.notifier)
+                              .add(
+                                Complaint(
+                                  id: 'cm-${DateTime.now().microsecondsSinceEpoch}',
+                                  customerName: name.text.trim(),
+                                  billNo: billNo.text.trim().isEmpty
+                                      ? null
+                                      : billNo.text.trim(),
+                                  category: category,
+                                  description: description.text.trim(),
+                                  priority: priority,
+                                  status: ComplaintStatus.open,
+                                  createdAt: DateTime.now(),
+                                ),
+                              );
+                          Haptics.success();
+                          Navigator.of(sheetContext).pop();
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Complaint logged for ${name.text.trim()}.',
+                              ),
+                            ),
+                          );
+                        },
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                        ),
+                        child: const Text('Save complaint'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       );
     },
   );
+}
 
-  name.dispose();
-  billNo.dispose();
-  description.dispose();
+/// Disposes controllers only when the sheet is really gone from the tree
+/// (after its exit animation), never while it is still rebuilding.
+class _DisposesControllers extends StatefulWidget {
+  const _DisposesControllers({required this.controllers, required this.child});
+
+  final List<TextEditingController> controllers;
+  final Widget child;
+
+  @override
+  State<_DisposesControllers> createState() => _DisposesControllersState();
+}
+
+class _DisposesControllersState extends State<_DisposesControllers> {
+  @override
+  void dispose() {
+    for (final controller in widget.controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

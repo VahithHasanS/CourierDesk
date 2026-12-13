@@ -8,8 +8,7 @@ import 'app/app.dart';
 import 'core/database/open_app_database.dart';
 import 'core/demo/demo_providers.dart';
 import 'core/demo/models.dart';
-import 'core/notifications/notification_service.dart';
-import 'core/notifications/reminder_planner.dart';
+import 'core/notifications/reminder_scheduler.dart';
 import 'core/platform/app_platform.dart';
 import 'core/platform/platform_providers.dart';
 import 'core/platform/window_service.dart';
@@ -66,7 +65,7 @@ Future<void> main() async {
 
   // Re-plan local reminders from persisted records + saved toggles.
   // Fire-and-forget: reminders must never delay or break startup.
-  unawaited(_scheduleReminders(appPrefs, initialBills, initialComplaints));
+  unawaited(rescheduleReminders(appPrefs, initialBills, initialComplaints));
 
   runApp(
     ProviderScope(
@@ -84,22 +83,4 @@ Future<void> main() async {
       child: const CourierDeskApp(),
     ),
   );
-}
-
-Future<void> _scheduleReminders(
-  AppPreferences prefs,
-  List<Bill> bills,
-  List<Complaint> complaints,
-) async {
-  try {
-    final planned = ReminderPlanner.plan(
-      bills: bills,
-      complaints: complaints,
-      prefs: prefs.loadReminderPreferences(),
-      now: DateTime.now(),
-    );
-    await NotificationService.reschedule(planned);
-  } catch (_) {
-    // Best-effort (web has no notification engine).
-  }
 }

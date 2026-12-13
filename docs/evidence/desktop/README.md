@@ -41,4 +41,5 @@ screenshots and manual QA notes.
 | D2.7 shipments grid | [`d2.7-shipments-grid.md`](d2.7-shipments-grid.md) | 2026-12-14 | PASS: 323 tests on a real in-memory DB |
 | D2.8 tests, goldens, performance | [`d2.8-tests-goldens-performance.md`](d2.8-tests-goldens-performance.md) | 2026-12-14 | PASS: 327 tests, 10k filter 8.09 ms (budget 100 ms) |
 | D3.1 customers workspace | [`d3.1-customers-desktop.md`](d3.1-customers-desktop.md) | 2026-12-14 | PASS: 333 tests, compact width opens the detail |
+| D3.2 complaints workspace | [`d3.2-complaints-desktop.md`](d3.2-complaints-desktop.md) | 2026-12-14 | PASS: 339 tests, reminders re-planned on change |
 | D2.9 D2 milestone close | D2.1–D2.8 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-14 | PASS: `tool/verify.sh` (327 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |

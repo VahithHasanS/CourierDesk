@@ -156,6 +156,7 @@ Desktop-specific automated tests (D1/D2 implemented; each later task adds its ow
 - Detail pane: selecting a bill opens the tabbed pane with its sticky actions, and the tabs switch to the payments and activity sections (widget, D2.5).
 - Performance: the pure Bills filter over 10 000 bills stays under the 100 ms budget, the filter is exact, and the workspace mounts and scrolls 10 000 bills without materialising rows (unit + widget, D2.8).
 - Composer sheet: opens at 45 % of the window, `Ctrl+Enter` validates an empty form and saves a filled one, the dirty-close confirmation keeps editing or discards, and a draft autosaves and restores (widget, D2.6).
+- Complaints workspace: newest-first list and summary, status chips + search, detail content, resolving updates the provider and re-plans reminders, the create sheet opens, and 900 px at text scale 2.0 (widget, D3.2).
 - Customers workspace: the list and dues summary, search across name/phone/city, combined account + dues filters, selection opening the detail, the compact-width detail push through a real router, and 900 px at text scale 2.0 (widget, D3.1).
 - Shipments workspace: small bills only, stage filtering, search by AWB/tracking/customer, row selection, and a status update landing on the bill and in its activity trail (widget on an in-memory Drift database, D2.7).
 - Data grid: rendering, 10 000-row virtualisation bounds, 900 px at text scale

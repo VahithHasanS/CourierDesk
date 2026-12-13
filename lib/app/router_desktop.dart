@@ -10,6 +10,7 @@ import '../features/complaints/presentation/complaints_screen.dart';
 import '../features/customers/presentation/customer_detail_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/desktop/bills/bills_desktop_workspace.dart';
+import '../features/desktop/complaints/complaints_desktop_workspace.dart';
 import '../features/desktop/customers/customers_desktop_workspace.dart';
 import '../features/desktop/shipments/shipments_desktop_workspace.dart';
 import '../features/money/presentation/money_screen.dart';
@@ -129,7 +130,7 @@ GoRouter buildDesktopRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/complaints',
-                builder: (context, state) => const ComplaintsScreen(),
+                builder: (context, state) => const ComplaintsDesktopWorkspace(),
               ),
             ],
           ),

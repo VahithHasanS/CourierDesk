@@ -56,6 +56,35 @@ class StatusPill extends StatelessWidget {
   final IconData? icon;
   final bool dense;
 
+  StatusPill.priority(
+    ComplaintPriority priority, {
+    super.key,
+    this.dense = false,
+  }) : label = priority.label,
+       tone = switch (priority) {
+         ComplaintPriority.low => PillTone.info,
+         ComplaintPriority.medium => PillTone.warning,
+         ComplaintPriority.high => PillTone.danger,
+       },
+       icon = switch (priority) {
+         ComplaintPriority.low => Icons.low_priority_rounded,
+         ComplaintPriority.medium => Icons.flag_outlined,
+         ComplaintPriority.high => Icons.priority_high_rounded,
+       };
+
+  StatusPill.complaint(ComplaintStatus status, {super.key, this.dense = false})
+    : label = status.label,
+      tone = switch (status) {
+        ComplaintStatus.open => PillTone.warning,
+        ComplaintStatus.inProgress => PillTone.info,
+        ComplaintStatus.resolved => PillTone.success,
+      },
+      icon = switch (status) {
+        ComplaintStatus.open => Icons.report_outlined,
+        ComplaintStatus.inProgress => Icons.autorenew_rounded,
+        ComplaintStatus.resolved => Icons.check_circle_outline_rounded,
+      };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

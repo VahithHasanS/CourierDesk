@@ -145,6 +145,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Compact widths (< 1000 px) in the Bills, Customers and Shipments workspaces now open the detail page when a row is selected, matching mobile instead of doing nothing.
 - 6 new tests (333 total).
 
+### Added — Desktop D3.2: complaints workspace
+
+- Desktop Complaints workspace (`lib/features/desktop/complaints/`): summary, search, status chips with counts, a sortable complaint grid (date, customer, category, priority, status, follow-up, bill) and a detail with the mobile follow-up transitions (start, reopen, resolve); below 1000 px the detail opens in a dialog.
+- Complaint changes re-plan local reminders through a scheduler extracted from `main.dart` (`rescheduleReminders`), so follow-up dates participate in the reminder plan.
+- Shared `StatusPill.priority`/`StatusPill.complaint` constructors and a fix for the complaint sheet's controller lifecycle (disposed during its exit animation).
+- 6 new tests (339 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.
