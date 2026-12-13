@@ -242,3 +242,12 @@ derivation, so they never conflict. Money fields are re-derived
 server-side from the ledger; client-sent derived values are ignored.
 Deletes are tombstones (90-day purge); account RESET bumps a sync epoch
 so stale devices wipe and re-pull rather than resurrecting rows.
+
+## ADR-025 — Bill editing, deletion and synced activity history
+
+Accepted 2026-12-13. Editing reuses the composer (edit mode) rather than
+a separate form; paid-now is read-only in edit mode because the ledger
+is the money authority. Deletion cascades locally and syncs as a
+tombstone; activity rows are retained for audit. `bill_activity` is an
+append-only synced entity (schema v6 / server migration 0002), recorded
+by controllers at mutation time with human-readable diffs for edits.

@@ -177,3 +177,16 @@ Definitions used everywhere:
 - One owner login per account in v1 (staff role exists in schema);
   each device holds its own rotating refresh token and can be revoked
   independently. Sync is off until the owner signs in on a device.
+
+## Editing and deleting bills
+
+- Edit (small and bulk) goes through the composer in edit mode: all
+  fields prefilled; Paid-now is not editable there (payments stay
+  ledger-only — use Record payment). Bulk quantity may not drop below
+  the completed-document count.
+- Delete requires confirmation, removes the bill with its payments and
+  documents locally, and syncs a tombstone to every device. The
+  commission snapshot and bill number of surviving records never change.
+- Every create/edit/amount/payment/tracking/document/delete appends a
+  `bill_activity` row (synced, append-only) shown as the bill's
+  Activity timeline. Deleting a bill keeps its activity as audit trail.

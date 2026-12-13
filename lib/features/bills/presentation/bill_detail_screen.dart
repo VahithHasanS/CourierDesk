@@ -20,6 +20,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
+import 'bill_composer_screen.dart';
 
 /// Opens WhatsApp (wa.me deep link) to [rawNumber] with [message]
 /// pre-filled. No usable number (or no handler) → calm snackbar.
@@ -40,6 +41,66 @@ Future<void> openWhatsAppFor(
   if (!context.mounted || ok) return;
   ScaffoldMessenger.of(context)
       .showSnackBar(const SnackBar(content: Text('Could not open WhatsApp.')));
+}
+
+/// Confirm-then-delete shared by small and bulk detail. Deleting removes
+/// the bill (and its payments/documents) on every synced device; the
+/// activity history is kept as the audit trail.
+Future<void> confirmDeleteBill(
+  BuildContext context,
+  WidgetRef ref,
+  Bill bill, {
+  int completedDocuments = 0,
+}) async {
+  Haptics.tap();
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Delete ${bill.billNo}?'),
+      content: Text(
+        bill.isBulk
+            ? 'This bulk bill (${bill.quantity} documents'
+                  '${completedDocuments > 0 ? ', $completedDocuments completed' : ''}) '
+                  'will be removed from this device and every synced '
+                  'device, along with its payments.'
+            : 'This bill will be removed from this device and every '
+                  'synced device, along with its payments.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(ctx).colorScheme.error,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Delete bill'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  ref.read(billsProvider.notifier).deleteBill(bill.id);
+  Haptics.success();
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text('${bill.billNo} deleted.')));
+  context.pop();
+}
+
+void openBillEditor(BuildContext context, Bill bill, {int minQuantity = 1}) {
+  Haptics.tap();
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => BillComposerScreen(
+        kind: bill.kind,
+        bill: bill,
+        minQuantity: minQuantity,
+      ),
+    ),
+  );
 }
 
 class BillDetailScreen extends ConsumerWidget {
@@ -305,6 +366,37 @@ class BillDetailView extends ConsumerWidget {
                         ),
                       ),
                     ],
+                    const SizedBox(height: Space.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => openBillEditor(context, bill),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('Edit bill'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                confirmDeleteBill(context, ref, bill),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Delete bill'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                              foregroundColor: theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: Space.xl),
                     SectionHeader(
                       title: 'Tracking',
@@ -315,6 +407,8 @@ class BillDetailView extends ConsumerWidget {
                     _TrackingTimeline(bill: bill),
                     const SizedBox(height: Space.xl),
                     _PaymentsCard(bill: bill, payments: payments),
+                    const SizedBox(height: Space.xl),
+                    _ActivityCard(bill: bill),
                     const SizedBox(height: Space.xl),
                     _MetaCard(bill: bill),
                   ],
@@ -1157,8 +1251,49 @@ class BulkBillDetailView extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: Space.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => openBillEditor(
+                              context,
+                              bill,
+                              minQuantity: done,
+                            ),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('Edit bill'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => confirmDeleteBill(
+                              context,
+                              ref,
+                              bill,
+                              completedDocuments: done,
+                            ),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Delete bill'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                              foregroundColor: theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: Space.xl),
                     _PaymentsCard(bill: bill, payments: payments),
+                    const SizedBox(height: Space.xl),
+                    _ActivityCard(bill: bill),
                     const SizedBox(height: Space.xl),
                     AppCard(
                       child: Column(
@@ -2220,6 +2355,113 @@ class BillDetailPlaceholder extends StatelessWidget {
       message:
           'Choose a bill from the list to see its money, route and tracking.',
       icon: Icons.receipt_long_outlined,
+    );
+  }
+}
+
+/// Bill activity timeline: created, edited, payments, tracking changes
+/// and bulk-document events, newest first. Falls back to a synthetic
+/// "Bill created" row for bills that predate activity recording.
+class _ActivityCard extends ConsumerWidget {
+  const _ActivityCard({required this.bill});
+
+  final Bill bill;
+
+  (IconData, Color) _iconFor(BuildContext context, String kind) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    return switch (kind) {
+      'created' => (
+        Icons.add_circle_outline_rounded,
+        theme.colorScheme.primary,
+      ),
+      'edited' => (Icons.edit_outlined, colors.info),
+      'amount_set' => (Icons.sell_outlined, colors.info),
+      'payment_recorded' => (Icons.payments_outlined, colors.success),
+      'tracking_updated' => (Icons.local_shipping_outlined, colors.info),
+      'tracking_id_changed' => (Icons.qr_code_2_rounded, colors.info),
+      'quantity_changed' => (Icons.layers_outlined, colors.info),
+      'document_completed' => (Icons.checklist_rounded, colors.success),
+      'document_updated' => (Icons.edit_note_rounded, colors.info),
+      'document_deleted' => (Icons.delete_outline_rounded, colors.warning),
+      'deleted' => (Icons.delete_forever_outlined, colors.danger),
+      _ => (Icons.history_rounded, theme.colorScheme.onSurfaceVariant),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = context.palette;
+    final events = ref.watch(billActivityProvider(bill.id)).asData?.value;
+    final items = <(String, String, DateTime)>[
+      if (events != null)
+        for (final e in events) (e.kind, e.summary, e.createdAt),
+    ];
+    if (items.isEmpty) {
+      items.add(('created', 'Bill created', bill.submittedAt));
+    }
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Activity',
+            subtitle: 'Everything that happened to this bill',
+          ),
+          for (var i = 0; i < items.length; i++) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: _iconFor(
+                        context,
+                        items[i].$1,
+                      ).$2.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _iconFor(context, items[i].$1).$1,
+                      size: 16,
+                      color: _iconFor(context, items[i].$1).$2,
+                    ),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Expanded(
+                    child: Text(
+                      items[i].$2,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Text(
+                    Dates.relative(items[i].$3),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    items[i].$3.year.toString(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (i != items.length - 1)
+              Divider(height: 1, color: colors.outlineSoft),
+          ],
+        ],
+      ),
     );
   }
 }

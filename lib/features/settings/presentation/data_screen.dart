@@ -12,6 +12,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/documents/backup_codec.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
@@ -281,22 +282,27 @@ class DataScreen extends ConsumerWidget {
     return candidates.first;
   }
 
-  Map<String, dynamic> _backupPayload(WidgetRef ref) {
+  Future<Map<String, dynamic>> _backupPayload(WidgetRef ref) async {
     final bills = ref.read(billsProvider);
     final customers = ref.read(customersProvider);
     final expenses = ref.read(expensesProvider);
     final complaints = ref.read(complaintsProvider);
     final payments = ref.read(paymentsProvider);
     final bulkDocuments = ref.read(bulkDocumentsProvider);
+    final database = ref.read(appDatabaseProvider);
+    final activities = database == null
+        ? const <BillActivity>[]
+        : await database.loadAllBillActivity();
     return {
       'app': 'courierdesk',
-      'version': 3,
+      'version': 4,
       'exportedAt': DateTime.now().toIso8601String(),
       'bills': bills.map(BackupCodec.billToJson).toList(),
       'payments': payments.map(BackupCodec.paymentToJson).toList(),
       'bulkDocuments': bulkDocuments
           .map(BackupCodec.bulkDocumentToJson)
           .toList(),
+      'billActivity': activities.map(BackupCodec.billActivityToJson).toList(),
       'customers': customers.map(BackupCodec.customerToJson).toList(),
       'expenses': expenses.map(BackupCodec.expenseToJson).toList(),
       'complaints': complaints.map(BackupCodec.complaintToJson).toList(),
@@ -313,7 +319,7 @@ class DataScreen extends ConsumerWidget {
       final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
       final file = File('${cache.path}/courierdesk_backup_$stamp.json');
       await file.writeAsString(
-        const JsonEncoder.withIndent('  ').convert(_backupPayload(ref)),
+        const JsonEncoder.withIndent('  ').convert(await _backupPayload(ref)),
       );
       await SharePlus.instance.share(
         ShareParams(
@@ -338,7 +344,7 @@ class DataScreen extends ConsumerWidget {
     final expenses = ref.read(expensesProvider);
     final complaints = ref.read(complaintsProvider);
     final payments = ref.read(paymentsProvider);
-    final payload = _backupPayload(ref);
+    final payload = await _backupPayload(ref);
     final file = await _backupFile();
     await file.writeAsString(
       const JsonEncoder.withIndent('  ').convert(payload),
@@ -419,6 +425,7 @@ class DataScreen extends ConsumerWidget {
     final List<Complaint> complaints;
     final List<BillPayment>? payments;
     final List<BulkDocument> bulkDocuments;
+    final List<BillActivity> billActivities;
     try {
       data = jsonDecode(raw) as Map<String, dynamic>;
       if (!data.containsKey('bills')) {
@@ -446,6 +453,11 @@ class DataScreen extends ConsumerWidget {
       bulkDocuments = ((data['bulkDocuments'] as List?) ?? [])
           .map(
             (e) => BackupCodec.bulkDocumentFromJson(e as Map<String, dynamic>),
+          )
+          .toList();
+      billActivities = ((data['billActivity'] as List?) ?? [])
+          .map(
+            (e) => BackupCodec.billActivityFromJson(e as Map<String, dynamic>),
           )
           .toList();
     } catch (_) {
@@ -480,6 +492,7 @@ class DataScreen extends ConsumerWidget {
           '${bills.length} bills, '
           '${payments?.length ?? bills.where((b) => b.paidPaise > 0).length} payments, '
           '${bulkDocuments.length} bulk documents, '
+          '${billActivities.length} activity entries, '
           '${customers.length} customers, '
           '${expenses.length} expenses, ${complaints.length} complaints.',
         ),
@@ -504,6 +517,10 @@ class DataScreen extends ConsumerWidget {
     ref.read(expensesProvider.notifier).replaceAll(expenses);
     ref.read(complaintsProvider.notifier).replaceAll(complaints);
     ref.read(bulkDocumentsProvider.notifier).replaceAll(bulkDocuments);
+    final database = ref.read(appDatabaseProvider);
+    if (database != null) {
+      await database.replaceAllBillActivity(billActivities);
+    }
     ref.read(selectedBillIdProvider.notifier).select(null);
     ref.read(selectedCustomerIdProvider.notifier).select(null);
     Haptics.success();

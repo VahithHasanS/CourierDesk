@@ -6764,6 +6764,458 @@ class SyncEventsTableCompanion extends UpdateCompanion<SyncEventRow> {
   }
 }
 
+class $BillActivityTableTable extends BillActivityTable
+    with TableInfo<$BillActivityTableTable, BillActivityRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BillActivityTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<String> billId = GeneratedColumn<String>(
+    'bill_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailJsonMeta = const VerificationMeta(
+    'detailJson',
+  );
+  @override
+  late final GeneratedColumn<String> detailJson = GeneratedColumn<String>(
+    'detail_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorMeta = const VerificationMeta('actor');
+  @override
+  late final GeneratedColumn<String> actor = GeneratedColumn<String>(
+    'actor',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('This device'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    billId,
+    kind,
+    summary,
+    detailJson,
+    createdAt,
+    actor,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bill_activity_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BillActivityRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryMeta);
+    }
+    if (data.containsKey('detail_json')) {
+      context.handle(
+        _detailJsonMeta,
+        detailJson.isAcceptableOrUnknown(data['detail_json']!, _detailJsonMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('actor')) {
+      context.handle(
+        _actorMeta,
+        actor.isAcceptableOrUnknown(data['actor']!, _actorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BillActivityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BillActivityRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      )!,
+      detailJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail_json'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      actor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor'],
+      )!,
+    );
+  }
+
+  @override
+  $BillActivityTableTable createAlias(String alias) {
+    return $BillActivityTableTable(attachedDatabase, alias);
+  }
+}
+
+class BillActivityRow extends DataClass implements Insertable<BillActivityRow> {
+  final String id;
+  final String billId;
+  final String kind;
+  final String summary;
+  final String? detailJson;
+  final DateTime createdAt;
+  final String actor;
+  const BillActivityRow({
+    required this.id,
+    required this.billId,
+    required this.kind,
+    required this.summary,
+    this.detailJson,
+    required this.createdAt,
+    required this.actor,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bill_id'] = Variable<String>(billId);
+    map['kind'] = Variable<String>(kind);
+    map['summary'] = Variable<String>(summary);
+    if (!nullToAbsent || detailJson != null) {
+      map['detail_json'] = Variable<String>(detailJson);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['actor'] = Variable<String>(actor);
+    return map;
+  }
+
+  BillActivityTableCompanion toCompanion(bool nullToAbsent) {
+    return BillActivityTableCompanion(
+      id: Value(id),
+      billId: Value(billId),
+      kind: Value(kind),
+      summary: Value(summary),
+      detailJson: detailJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detailJson),
+      createdAt: Value(createdAt),
+      actor: Value(actor),
+    );
+  }
+
+  factory BillActivityRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BillActivityRow(
+      id: serializer.fromJson<String>(json['id']),
+      billId: serializer.fromJson<String>(json['billId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      summary: serializer.fromJson<String>(json['summary']),
+      detailJson: serializer.fromJson<String?>(json['detailJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      actor: serializer.fromJson<String>(json['actor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'billId': serializer.toJson<String>(billId),
+      'kind': serializer.toJson<String>(kind),
+      'summary': serializer.toJson<String>(summary),
+      'detailJson': serializer.toJson<String?>(detailJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'actor': serializer.toJson<String>(actor),
+    };
+  }
+
+  BillActivityRow copyWith({
+    String? id,
+    String? billId,
+    String? kind,
+    String? summary,
+    Value<String?> detailJson = const Value.absent(),
+    DateTime? createdAt,
+    String? actor,
+  }) => BillActivityRow(
+    id: id ?? this.id,
+    billId: billId ?? this.billId,
+    kind: kind ?? this.kind,
+    summary: summary ?? this.summary,
+    detailJson: detailJson.present ? detailJson.value : this.detailJson,
+    createdAt: createdAt ?? this.createdAt,
+    actor: actor ?? this.actor,
+  );
+  BillActivityRow copyWithCompanion(BillActivityTableCompanion data) {
+    return BillActivityRow(
+      id: data.id.present ? data.id.value : this.id,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      detailJson: data.detailJson.present
+          ? data.detailJson.value
+          : this.detailJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      actor: data.actor.present ? data.actor.value : this.actor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillActivityRow(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('kind: $kind, ')
+          ..write('summary: $summary, ')
+          ..write('detailJson: $detailJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('actor: $actor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, billId, kind, summary, detailJson, createdAt, actor);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BillActivityRow &&
+          other.id == this.id &&
+          other.billId == this.billId &&
+          other.kind == this.kind &&
+          other.summary == this.summary &&
+          other.detailJson == this.detailJson &&
+          other.createdAt == this.createdAt &&
+          other.actor == this.actor);
+}
+
+class BillActivityTableCompanion extends UpdateCompanion<BillActivityRow> {
+  final Value<String> id;
+  final Value<String> billId;
+  final Value<String> kind;
+  final Value<String> summary;
+  final Value<String?> detailJson;
+  final Value<DateTime> createdAt;
+  final Value<String> actor;
+  final Value<int> rowid;
+  const BillActivityTableCompanion({
+    this.id = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.detailJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.actor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BillActivityTableCompanion.insert({
+    required String id,
+    required String billId,
+    required String kind,
+    required String summary,
+    this.detailJson = const Value.absent(),
+    required DateTime createdAt,
+    this.actor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       billId = Value(billId),
+       kind = Value(kind),
+       summary = Value(summary),
+       createdAt = Value(createdAt);
+  static Insertable<BillActivityRow> custom({
+    Expression<String>? id,
+    Expression<String>? billId,
+    Expression<String>? kind,
+    Expression<String>? summary,
+    Expression<String>? detailJson,
+    Expression<DateTime>? createdAt,
+    Expression<String>? actor,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (billId != null) 'bill_id': billId,
+      if (kind != null) 'kind': kind,
+      if (summary != null) 'summary': summary,
+      if (detailJson != null) 'detail_json': detailJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (actor != null) 'actor': actor,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BillActivityTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? billId,
+    Value<String>? kind,
+    Value<String>? summary,
+    Value<String?>? detailJson,
+    Value<DateTime>? createdAt,
+    Value<String>? actor,
+    Value<int>? rowid,
+  }) {
+    return BillActivityTableCompanion(
+      id: id ?? this.id,
+      billId: billId ?? this.billId,
+      kind: kind ?? this.kind,
+      summary: summary ?? this.summary,
+      detailJson: detailJson ?? this.detailJson,
+      createdAt: createdAt ?? this.createdAt,
+      actor: actor ?? this.actor,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<String>(billId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (detailJson.present) {
+      map['detail_json'] = Variable<String>(detailJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (actor.present) {
+      map['actor'] = Variable<String>(actor.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillActivityTableCompanion(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('kind: $kind, ')
+          ..write('summary: $summary, ')
+          ..write('detailJson: $detailJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('actor: $actor, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6786,6 +7238,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncEventsTableTable syncEventsTable = $SyncEventsTableTable(
     this,
   );
+  late final $BillActivityTableTable billActivityTable =
+      $BillActivityTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6801,6 +7255,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncMetaTable,
     syncConflictsTable,
     syncEventsTable,
+    billActivityTable,
   ];
 }
 
@@ -10183,6 +10638,264 @@ typedef $$SyncEventsTableTableProcessedTableManager =
       SyncEventRow,
       PrefetchHooks Function()
     >;
+typedef $$BillActivityTableTableCreateCompanionBuilder =
+    BillActivityTableCompanion Function({
+      required String id,
+      required String billId,
+      required String kind,
+      required String summary,
+      Value<String?> detailJson,
+      required DateTime createdAt,
+      Value<String> actor,
+      Value<int> rowid,
+    });
+typedef $$BillActivityTableTableUpdateCompanionBuilder =
+    BillActivityTableCompanion Function({
+      Value<String> id,
+      Value<String> billId,
+      Value<String> kind,
+      Value<String> summary,
+      Value<String?> detailJson,
+      Value<DateTime> createdAt,
+      Value<String> actor,
+      Value<int> rowid,
+    });
+
+class $$BillActivityTableTableFilterComposer
+    extends Composer<_$AppDatabase, $BillActivityTableTable> {
+  $$BillActivityTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get detailJson => $composableBuilder(
+    column: $table.detailJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actor => $composableBuilder(
+    column: $table.actor,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BillActivityTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $BillActivityTableTable> {
+  $$BillActivityTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get detailJson => $composableBuilder(
+    column: $table.detailJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actor => $composableBuilder(
+    column: $table.actor,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BillActivityTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BillActivityTableTable> {
+  $$BillActivityTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get billId =>
+      $composableBuilder(column: $table.billId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get detailJson => $composableBuilder(
+    column: $table.detailJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get actor =>
+      $composableBuilder(column: $table.actor, builder: (column) => column);
+}
+
+class $$BillActivityTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BillActivityTableTable,
+          BillActivityRow,
+          $$BillActivityTableTableFilterComposer,
+          $$BillActivityTableTableOrderingComposer,
+          $$BillActivityTableTableAnnotationComposer,
+          $$BillActivityTableTableCreateCompanionBuilder,
+          $$BillActivityTableTableUpdateCompanionBuilder,
+          (
+            BillActivityRow,
+            BaseReferences<
+              _$AppDatabase,
+              $BillActivityTableTable,
+              BillActivityRow
+            >,
+          ),
+          BillActivityRow,
+          PrefetchHooks Function()
+        > {
+  $$BillActivityTableTableTableManager(
+    _$AppDatabase db,
+    $BillActivityTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BillActivityTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BillActivityTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BillActivityTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> billId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<String?> detailJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> actor = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BillActivityTableCompanion(
+                id: id,
+                billId: billId,
+                kind: kind,
+                summary: summary,
+                detailJson: detailJson,
+                createdAt: createdAt,
+                actor: actor,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String billId,
+                required String kind,
+                required String summary,
+                Value<String?> detailJson = const Value.absent(),
+                required DateTime createdAt,
+                Value<String> actor = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BillActivityTableCompanion.insert(
+                id: id,
+                billId: billId,
+                kind: kind,
+                summary: summary,
+                detailJson: detailJson,
+                createdAt: createdAt,
+                actor: actor,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BillActivityTableTable, BillActivityRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BillActivityTableTable,
+                    BillActivityRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BillActivityTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BillActivityTableTable,
+      BillActivityRow,
+      $$BillActivityTableTableFilterComposer,
+      $$BillActivityTableTableOrderingComposer,
+      $$BillActivityTableTableAnnotationComposer,
+      $$BillActivityTableTableCreateCompanionBuilder,
+      $$BillActivityTableTableUpdateCompanionBuilder,
+      (
+        BillActivityRow,
+        BaseReferences<_$AppDatabase, $BillActivityTableTable, BillActivityRow>,
+      ),
+      BillActivityRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10207,4 +10920,6 @@ class $AppDatabaseManager {
       $$SyncConflictsTableTableTableManager(_db, _db.syncConflictsTable);
   $$SyncEventsTableTableTableManager get syncEventsTable =>
       $$SyncEventsTableTableTableManager(_db, _db.syncEventsTable);
+  $$BillActivityTableTableTableManager get billActivityTable =>
+      $$BillActivityTableTableTableManager(_db, _db.billActivityTable);
 }

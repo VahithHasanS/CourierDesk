@@ -22,6 +22,7 @@ export const ENTITIES = [
   'customers',
   'expenses',
   'complaints',
+  'bill_activity',
 ] as const;
 export type EntityName = (typeof ENTITIES)[number];
 
@@ -51,6 +52,7 @@ const SNAKE: Record<string, string> = {
   followUpAt: 'follow_up_at',
   billNoRef: 'bill_no',
   customerName: 'customer_name',
+  detailJson: 'detail_json',
   outstandingPaise: 'outstanding_paise',
   billCount: 'bill_count',
   lastBooking: 'last_booking',
@@ -98,6 +100,11 @@ export const ENTITY_CONFIG: Record<EntityName, EntityConfig> = {
   expenses: {
     table: 'expenses',
     fields: ['category', 'amountPaise', 'spentAt', 'method', 'note'],
+  },
+  bill_activity: {
+    table: 'bill_activity',
+    fields: ['billId', 'kind', 'summary', 'detailJson', 'createdAt', 'actor'],
+    immutable: true,
   },
   complaints: {
     table: 'complaints',
@@ -203,6 +210,18 @@ const expenseSchema = z
   })
   .passthrough();
 
+const billActivitySchema = z
+  .object({
+    id: idStr,
+    billId: idStr,
+    kind: reqStr.max(50),
+    summary: z.string().max(500),
+    detailJson: z.string().max(5000).nullish(),
+    createdAt: isoDate,
+    actor: z.string().max(100).optional(),
+  })
+  .passthrough();
+
 const complaintSchema = z
   .object({
     id: idStr,
@@ -224,6 +243,7 @@ export const ENTITY_SCHEMAS: Record<EntityName, z.ZodTypeAny> = {
   customers: customerSchema,
   expenses: expenseSchema,
   complaints: complaintSchema,
+  bill_activity: billActivitySchema,
 };
 
 export interface SyncOp {
@@ -382,6 +402,10 @@ async function applyReset(
   await client.query('DELETE FROM customers WHERE account_id = $1', [accountId]);
   await client.query('DELETE FROM expenses WHERE account_id = $1', [accountId]);
   await client.query('DELETE FROM complaints WHERE account_id = $1', [accountId]);
+  await client.query(
+    'DELETE FROM bill_activity WHERE account_id = $1',
+    [accountId],
+  );
   await client.query('DELETE FROM sync_changes WHERE account_id = $1', [accountId]);
   await client.query('UPDATE accounts SET sync_epoch = $2 WHERE id = $1', [
     accountId,
@@ -508,40 +532,44 @@ async function applyOp(
       }
     }
 
-    if (entity === 'bill_payments') {
-      const bill = await client.query(
-        `SELECT 1 FROM bills WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL`,
-        [String(data.billId), accountId],
-      );
-      if (bill.rows.length === 0) {
-        const rejected: OpResult = {
-          mutationId: op.mutationId,
-          status: 'rejected',
-          error: 'bill not found',
-        };
-        await recordMutation(client, accountId, op, rejected);
-        return rejected;
+    if (cfg.immutable) {
+      if (entity === 'bill_payments') {
+        const bill = await client.query(
+          `SELECT 1 FROM bills WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL`,
+          [String(data.billId), accountId],
+        );
+        if (bill.rows.length === 0) {
+          const rejected: OpResult = {
+            mutationId: op.mutationId,
+            status: 'rejected',
+            error: 'bill not found',
+          };
+          await recordMutation(client, accountId, op, rejected);
+          return rejected;
+        }
       }
       // Insert-only: duplicate ids dedupe to accepted.
+      const columns = cfg.fields.map(
+        (f) =>
+          entity === 'complaints' && f === 'billNo'
+            ? 'bill_no'
+            : (SNAKE[f] ?? f),
+      );
+      const values = cfg.fields.map((f) => data[f] ?? null);
+      const placeholders = columns.map((_, i) => `$${i + 3}`).join(', ');
       await client.query(
-        `INSERT INTO bill_payments(id, account_id, bill_id, amount_paise, method, paid_at, note)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)
+        `INSERT INTO ${cfg.table} (id, account_id, ${columns.join(', ')})
+         VALUES ($1, $2, ${placeholders})
          ON CONFLICT (id) DO NOTHING`,
-        [
-          op.entityId,
-          accountId,
-          String(data.billId),
-          Number(data.amountPaise),
-          String(data.method ?? 'Wallet'),
-          String(data.paidAt),
-          String(data.note ?? ''),
-        ],
+        [op.entityId, accountId, ...values],
       );
       const seq = await emitChange(client, accountId, entity, op.entityId, 'upsert');
-      await audit(client, accountId, userId, deviceId, 'payment_recorded', entity, op.entityId, {
-        billId: String(data.billId),
-        amountPaise: Number(data.amountPaise),
-      });
+      if (entity === 'bill_payments') {
+        await audit(client, accountId, userId, deviceId, 'payment_recorded', entity, op.entityId, {
+          billId: String(data.billId),
+          amountPaise: Number(data.amountPaise),
+        });
+      }
       const result: OpResult = { mutationId: op.mutationId, status: 'accepted', serverSeq: seq };
       await recordMutation(client, accountId, op, result);
       return result;

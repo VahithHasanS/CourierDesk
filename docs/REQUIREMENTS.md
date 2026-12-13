@@ -56,6 +56,8 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 | FR-BILL-15 | Bulk bill no of documents. | "No of documents" field 1–5000; each = one booking; no tracking on creation; complete each document later. |
 | FR-BILL-16 | Bulk document completion. | Per-document: To name/city/phone/address, tracking ID, shipment status; progress tile shows completed vs total. |
 | FR-BILL-17 | CREDIT amount pending. | When actualKnown is false, status is "Amount pending"; excluded from gross/commission until priced; "Set amount" action later. |
+| FR-BILL-19 | Edit and delete bills. | Edit reuses the composer prefilled (bulk quantity floor = completed documents; paid totals stay ledger-derived); delete confirms, cascades locally and tombstones on sync. Both small and bulk. |
+| FR-BILL-20 | Bill activity history. | Created/edited/amount/payment/tracking/document/delete events are stored per bill, synced append-only, and shown as a timeline on small and bulk detail. |
 | FR-BILL-18 | WhatsApp acknowledgement. | Every bill can message its consignee on WhatsApp via a wa.me deep link when a mobile number exists: small bills use the To number; bulk bills message per completed document. Message carries booking acknowledgement, tracking status and references; delivered bills get the delivery acknowledgment wording. Disabled with guidance when no usable number exists. |
 
 ### Payments and money

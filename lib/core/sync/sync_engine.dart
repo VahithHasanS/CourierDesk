@@ -807,6 +807,8 @@ class SyncCoordinator {
             updatedAt: DateTime.now(),
           ),
         );
+      case 'bill_activity':
+        await db.upsertBillActivity(BackupCodec.billActivityFromJson(payload));
       case 'complaints':
         await db.upsertComplaint(
           BackupCodec.complaintFromJson(payload).copyWith(
@@ -822,6 +824,13 @@ class SyncCoordinator {
     final db = this.db!;
     switch (entity) {
       case 'bills':
+        // Cascade documents/payments; activity rows stay as audit trail.
+        await (db.delete(
+          db.billPaymentsTable,
+        )..where((t) => t.billId.equals(entityId))).go();
+        await (db.delete(
+          db.bulkDocumentsTable,
+        )..where((t) => t.billId.equals(entityId))).go();
         await (db.delete(
           db.billsTable,
         )..where((t) => t.id.equals(entityId))).go();

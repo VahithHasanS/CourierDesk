@@ -1,14 +1,19 @@
 import 'dart:convert';
 
 import 'package:courierdesk/core/database/app_database.dart';
+import 'package:courierdesk/core/demo/demo_providers.dart';
 import 'package:courierdesk/core/demo/models.dart';
+import 'package:courierdesk/core/preferences/app_preferences.dart';
+import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/documents/backup_codec.dart';
 import 'package:courierdesk/core/sync/outbox.dart';
 import 'package:courierdesk/core/sync/sync_api.dart';
 import 'package:courierdesk/core/sync/sync_engine.dart';
 import 'package:courierdesk/core/sync/token_store.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// In-memory stand-in for the cloud backend: accepts pushes, assigns
 /// sequence numbers, serves pulls. Enough to exercise the coordinator's
@@ -416,6 +421,73 @@ void main() {
     expect(api.entities['complaints:cmp-1']?['customerName'], 'Zarira');
     final saved = (await db.loadComplaints()).single;
     expect(saved.syncVersion, greaterThan(0));
+  });
+
+  test('bill activity syncs like payments', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    final activity = BillActivity(
+      id: 'a-1',
+      billId: bill.id,
+      kind: 'created',
+      summary: 'Bill created',
+      createdAt: DateTime(2026, 12, 13, 10),
+    );
+    await persistWithOutbox(db, (d) => d.upsertBillActivity(activity), [
+      billActivityDraft(activity),
+    ]);
+
+    await coordinator.syncNow();
+
+    expect(api.entities['bill_activity:a-1']?['summary'], 'Bill created');
+    final loaded = await db.loadBillActivity(bill.id);
+    expect(loaded, hasLength(1));
+  });
+
+  test('deleteBill removes locally and queues a tombstone op', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        appPreferencesProvider.overrideWithValue(AppPreferences(prefs)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final bill = container
+        .read(billsProvider.notifier)
+        .register(
+          fromName: 'Zarira',
+          fromCity: 'Namakkal',
+          fromPhone: '9842011223',
+          toName: 'Shajahan',
+          toCity: 'Salem',
+          toPhone: '9000011111',
+          actualPaise: 5000,
+          paidPaise: 0,
+          source: 'Branch',
+          account: 'CASH',
+          paymentMethod: 'Wallet',
+        );
+    // register persists asynchronously; let the writes land.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(container.read(billsProvider), hasLength(1));
+    final created = container.read(billsProvider).single;
+    expect(created.id, bill.id);
+
+    container.read(billsProvider.notifier).deleteBill(bill.id);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(container.read(billsProvider), isEmpty);
+    expect(await db.loadBills(), isEmpty);
+    final ops = await db.loadOutbox();
+    expect(ops.any((o) => o.entity == 'bills' && o.op == 'delete'), isTrue);
+    // Activity history survives deletion for audit.
+    final history = await db.loadBillActivity(bill.id);
+    expect(history.map((a) => a.kind), contains('deleted'));
   });
 
   test('keep-mine resolution re-queues against the server version', () async {

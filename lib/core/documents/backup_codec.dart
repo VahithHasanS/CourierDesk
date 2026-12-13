@@ -175,6 +175,27 @@ abstract final class BackupCodec {
         ? null
         : DateTime.parse(j['followUpAt'] as String),
   );
+  static Map<String, dynamic> billActivityToJson(BillActivity a) => {
+    'id': a.id,
+    'billId': a.billId,
+    'kind': a.kind,
+    'summary': a.summary,
+    'detailJson': a.detailJson,
+    'createdAt': a.createdAt.toIso8601String(),
+    'actor': a.actor,
+  };
+
+  static BillActivity billActivityFromJson(Map<String, dynamic> j) =>
+      BillActivity(
+        id: j['id'] as String,
+        billId: j['billId'] as String,
+        kind: j['kind'] as String,
+        summary: j['summary'] as String,
+        detailJson: j['detailJson'] as String?,
+        createdAt: DateTime.parse(j['createdAt'] as String),
+        actor: (j['actor'] as String?) ?? 'This device',
+      );
+
   static Map<String, dynamic> paymentToJson(BillPayment p) => {
     'id': p.id,
     'billId': p.billId,

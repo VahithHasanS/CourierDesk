@@ -10,6 +10,7 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Sync engine: local writes queue in a Drift outbox (schema v4) and sync when online — batched idempotent push, cursor delta pull, server-derived money from the payments ledger, explicit conflict resolution (Keep mine / Use cloud), tombstone deletes and an epoch-based reset.
 - Settings → Cloud sync: owner sign-in (closed signup, per-device rotating refresh tokens in secure storage), live status, manual Sync now, conflict inbox, change password, sign out. The app remains fully usable offline without an account.
 - WhatsApp acknowledgement: every small bill can message its consignee on WhatsApp (booking + tracking status, delivery ack when delivered) when a mobile number exists; bulk bills message per completed document.
+- Bill edit & delete (small and bulk, synced tombstones) and a synced per-bill activity history — created, edited (with diffs), payments, tracking and document events shown as a timeline on every bill.
 - Sync analysis & indicators: pending-by-type breakdown, last-result counts/duration, recent sync activity history; status strips on Bills/Customers and colour-coded Home badge; periodic auto-sync while the app is open.
 
 ### Fixed (v1.1 hardening pass, 2026-12-13)

@@ -153,3 +153,13 @@ recommendation: a paid always-on plan or small VPS (see DECISIONS).
   Customers (hidden while signed out), and the status card on the
   Cloud sync screen. Tapping the strip syncs now, or opens Cloud sync
   when conflicts need a decision.
+
+## Bill activity entity
+
+`bill_activity` (schema v6 client / server migration 0002) is an
+append-only synced entity like payments: created, edited (with a
+field-diff summary), amount set, payment recorded, tracking/status
+changes, tracking-ID changes, quantity changes, bulk document
+completed/updated/deleted, and bill deleted. Activity rows survive bill
+deletion (audit retention) and are included in backup files
+(`billActivity`, backup version 4 — older files restore with none).

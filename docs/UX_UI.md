@@ -221,3 +221,17 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
 - Bulk bill documents show a chat icon button on the row (only when the
   document has a usable number) messaging that consignee about their
   own document, tracking ID and status.
+
+## Bill edit/delete + activity (2026-12-13)
+
+- Small and bulk detail Actions gain **Edit bill** and **Delete bill**
+  (danger) buttons. Delete asks for confirmation naming the bill (and
+  completed-document count for bulk) before removing it everywhere.
+- Edit opens the composer prefilled with a mode banner title; bulk
+  quantity shows the completed-documents floor in its validator, and
+  Paid-now becomes a read-only "Paid so far" box pointing at Record
+  payment.
+- **Activity** card (both details, after Payments): icon timeline —
+  created, edited (with diff summary), amount set, payments, tracking
+  and document events — newest first, with a synthetic created row for
+  bills predating activity recording.

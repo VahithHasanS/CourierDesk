@@ -197,6 +197,22 @@ class SyncEventsTable extends Table {
   BoolColumn get ok => boolean().withDefault(const Constant(true))();
 }
 
+/// Append-only bill activity history (schema v6). Rows are immutable and
+/// sync like payments; they survive bill deletion (audit retention).
+@DataClassName('BillActivityRow')
+class BillActivityTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get billId => text()();
+  TextColumn get kind => text()();
+  TextColumn get summary => text()();
+  TextColumn get detailJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get actor => text().withDefault(const Constant('This device'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 // ---------------------------------------------------------------------------
 // Database
 // ---------------------------------------------------------------------------
@@ -213,13 +229,14 @@ class SyncEventsTable extends Table {
     SyncMetaTable,
     SyncConflictsTable,
     SyncEventsTable,
+    BillActivityTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -297,6 +314,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         // v5 (sync analysis): append-only sync activity history.
         await m.createTable(syncEventsTable);
+      }
+      if (from < 6) {
+        // v6 (bill activity): per-bill audit timeline, synced like payments.
+        await m.createTable(billActivityTable);
       }
     },
     // Future schema bumps: add onUpgrade steps here and increment
@@ -903,6 +924,84 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
+  /// Deletes one bill with its payments and bulk documents (local row
+  /// removal for the sync delete op). Activity rows are kept for audit.
+  Future<void> deleteBillCascade(String billId) async {
+    await transaction(() async {
+      await (delete(
+        billPaymentsTable,
+      )..where((t) => t.billId.equals(billId))).go();
+      await (delete(
+        bulkDocumentsTable,
+      )..where((t) => t.billId.equals(billId))).go();
+      await (delete(billsTable)..where((t) => t.id.equals(billId))).go();
+    });
+  }
+
+  // -- Bill activity (schema v6) ---------------------------------------------
+
+  Future<void> upsertBillActivity(BillActivity activity) =>
+      into(billActivityTable).insertOnConflictUpdate(
+        BillActivityTableCompanion.insert(
+          id: activity.id,
+          billId: activity.billId,
+          kind: activity.kind,
+          summary: activity.summary,
+          detailJson: Value(activity.detailJson),
+          createdAt: activity.createdAt,
+          actor: Value(activity.actor),
+        ),
+      );
+
+  Future<List<BillActivity>> loadBillActivity(String billId) async {
+    final rows =
+        await (select(billActivityTable)
+              ..where((t) => t.billId.equals(billId))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+            .get();
+    return rows.map(_activityFromRow).toList();
+  }
+
+  Future<List<BillActivity>> loadAllBillActivity() async {
+    final rows = await select(billActivityTable).get();
+    return rows.map(_activityFromRow).toList();
+  }
+
+  Future<void> replaceAllBillActivity(List<BillActivity> activities) async {
+    await transaction(() async {
+      await delete(billActivityTable).go();
+      if (activities.isNotEmpty) {
+        await batch(
+          (b) => b.insertAll(
+            billActivityTable,
+            activities.map(_activityToCompanion).toList(),
+          ),
+        );
+      }
+    });
+  }
+
+  BillActivityTableCompanion _activityToCompanion(BillActivity a) =>
+      BillActivityTableCompanion.insert(
+        id: a.id,
+        billId: a.billId,
+        kind: a.kind,
+        summary: a.summary,
+        detailJson: Value(a.detailJson),
+        createdAt: a.createdAt,
+        actor: Value(a.actor),
+      );
+
+  BillActivity _activityFromRow(BillActivityRow r) => BillActivity(
+    id: r.id,
+    billId: r.billId,
+    kind: r.kind,
+    summary: r.summary,
+    detailJson: r.detailJson,
+    createdAt: r.createdAt,
+    actor: r.actor,
+  );
+
   /// Wipes every synced entity locally (sync epoch reset / account switch).
   Future<void> deleteAllSyncedEntities() async {
     await transaction(() async {
@@ -914,6 +1013,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(complaintsTable).go();
       await delete(syncOutboxTable).go();
       await delete(syncConflictsTable).go();
+      await delete(billActivityTable).go();
     });
   }
 }

@@ -143,3 +143,11 @@ OutboxDraft resetDraft(int newEpoch) => OutboxDraft(
   baseSeq: 0,
   payload: {'epoch': newEpoch},
 );
+
+OutboxDraft billActivityDraft(BillActivity activity) => OutboxDraft(
+  entity: 'bill_activity',
+  entityId: activity.id,
+  op: 'upsert',
+  baseSeq: 0,
+  payload: _utcPayload(BackupCodec.billActivityToJson(activity)),
+);

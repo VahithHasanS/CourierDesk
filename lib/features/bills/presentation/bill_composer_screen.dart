@@ -17,9 +17,20 @@ import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 
 class BillComposerScreen extends ConsumerStatefulWidget {
-  const BillComposerScreen({super.key, this.kind = BillKind.small});
+  const BillComposerScreen({
+    super.key,
+    this.kind = BillKind.small,
+    this.bill,
+    this.minQuantity = 1,
+  });
 
   final BillKind kind;
+
+  /// When set, the composer edits this bill instead of creating one.
+  final Bill? bill;
+
+  /// Bulk edit guard: quantity may not drop below completed documents.
+  final int minQuantity;
 
   @override
   ConsumerState<BillComposerScreen> createState() => _BillComposerScreenState();
@@ -54,9 +65,41 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
   static const _sources = ['Branch', 'Route', 'CCC', 'PC-4', 'Other'];
   static const _methods = ['Wallet', 'UPI', 'Bank Transfer', 'Cash', 'Cheque'];
 
+  bool get _isEdit => widget.bill != null;
+
+  static String _inputAmount(int paise) {
+    final rupees = paise / 100;
+    return paise % 100 == 0
+        ? rupees.toStringAsFixed(0)
+        : rupees.toStringAsFixed(2);
+  }
+
   @override
   void initState() {
     super.initState();
+    final editing = widget.bill;
+    if (editing != null) {
+      _fromName.text = editing.fromName;
+      _fromPhone.text = editing.fromPhone;
+      _fromCity.text = editing.fromCity;
+      _toName.text = editing.toName;
+      _toPhone.text = editing.toPhone;
+      _toCity.text = editing.toCity;
+      _actual.text = editing.actualKnown
+          ? _inputAmount(editing.actualPaise)
+          : '';
+      _paid.text = _inputAmount(editing.paidPaise);
+      _weight.text = editing.weightGrams == null
+          ? ''
+          : (editing.weightGrams! / 1000).toString();
+      _quantity.text = '${editing.quantity}';
+      _trackingId.text = editing.trackingId ?? '';
+      _remarks.text = editing.remarks;
+      _bookingDate = editing.bookingDate;
+      _source = editing.source;
+      _account = editing.account;
+      _method = editing.paymentMethod;
+    }
     _actual.addListener(_recalculate);
     _paid.addListener(_recalculate);
     _quantity.addListener(_recalculate);
@@ -94,7 +137,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
 
   int get _paidPaise => Money.tryParseToPaise(_paid.text) ?? 0;
 
-  bool get _isBulk => widget.kind == BillKind.bulk;
+  bool get _isBulk => (widget.bill?.kind ?? widget.kind) == BillKind.bulk;
 
   /// CREDIT customers may book before the amount is agreed (ADR-018); CASH
   /// customers always need the amount up front.
@@ -169,6 +212,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                     bill.toCity.toLowerCase() ==
                         _toCity.text.trim().toLowerCase() &&
                     bill.actualPaise == actual &&
+                    bill.id != widget.bill?.id &&
                     DateTime.now().difference(bill.bookingDate).inHours < 24,
               )
               .firstOrNull;
@@ -181,6 +225,61 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     setState(() => _saving = true);
     final weightKg = double.tryParse(_weight.text.trim());
     final quantity = int.tryParse(_quantity.text.trim()) ?? 1;
+
+    if (_isEdit) {
+      final original = widget.bill!;
+      var customerId = original.customerId;
+      final existingCustomer = ref
+          .read(customersProvider)
+          .where(
+            (customer) =>
+                customer.name.toLowerCase() ==
+                _fromName.text.trim().toLowerCase(),
+          )
+          .firstOrNull;
+      if (existingCustomer != null) {
+        customerId = existingCustomer.id;
+      } else if (_fromName.text.trim().toLowerCase() !=
+          original.fromName.toLowerCase()) {
+        final created = ref
+            .read(customersProvider.notifier)
+            .add(
+              name: _fromName.text,
+              phone: _fromPhone.text,
+              city: fromCity,
+              account: _account,
+            );
+        customerId = created.id;
+      }
+      ref
+          .read(billsProvider.notifier)
+          .updateBill(
+            original.id,
+            fromName: _fromName.text,
+            fromCity: fromCity,
+            fromPhone: _fromPhone.text,
+            toName: _isBulk ? '' : _toName.text,
+            toCity: _isBulk ? '' : _toCity.text,
+            toPhone: _isBulk ? '' : _toPhone.text,
+            actualPaise: actual,
+            actualKnown: !_amountPending,
+            source: _source,
+            account: _account,
+            paymentMethod: _method,
+            weightGrams: weightKg == null ? null : (weightKg * 1000).round(),
+            remarks: _remarks.text,
+            bookingDate: _bookingDate,
+            quantity: quantity,
+            trackingId: _isBulk ? null : _trackingId.text,
+            customerId: customerId,
+            minQuantity: widget.minQuantity,
+          );
+      Haptics.success();
+      if (!mounted) return;
+      context.pop();
+      return;
+    }
+
     final bill = ref
         .read(billsProvider.notifier)
         .register(
@@ -428,7 +527,11 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isBulk ? 'New bulk bill' : 'New bill'),
+        title: Text(
+          _isEdit
+              ? (_isBulk ? 'Edit bulk bill' : 'Edit bill')
+              : (_isBulk ? 'New bulk bill' : 'New bill'),
+        ),
         actions: [
           TextButton(onPressed: _reset, child: const Text('Clear')),
           const SizedBox(width: Space.xxs),
@@ -574,8 +677,12 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                                 if (count == null) {
                                   return 'Enter how many documents';
                                 }
-                                if (count < 1 || count > 5000) {
-                                  return 'Enter a number between 1 and 5000';
+                                if (count < widget.minQuantity ||
+                                    count > 5000) {
+                                  return widget.minQuantity > 1
+                                      ? 'At least ${widget.minQuantity} '
+                                            'documents are already completed'
+                                      : 'Enter a number between 1 and 5000';
                                 }
                                 return null;
                               },
@@ -706,29 +813,37 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                                 return null;
                               },
                             ),
-                            second: _Field(
-                              controller: _paid,
-                              label: 'Paid now',
-                              prefix: '₹ ',
-                              hint: 'Optional',
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
+                            second: _isEdit
+                                ? _PaidInfoBox(
+                                    paidPaise: widget.bill!.paidPaise,
+                                  )
+                                : _Field(
+                                    controller: _paid,
+                                    label: 'Paid now',
+                                    prefix: '₹ ',
+                                    hint: 'Optional',
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'[0-9.,]'),
+                                      ),
+                                    ],
+                                    validator: (value) {
+                                      if ((value ?? '').trim().isEmpty) {
+                                        return null;
+                                      }
+                                      final paise = Money.tryParseToPaise(
+                                        value!,
+                                      );
+                                      if (paise == null) {
+                                        return 'Enter a valid amount';
+                                      }
+                                      return null;
+                                    },
                                   ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'[0-9.,]'),
-                                ),
-                              ],
-                              validator: (value) {
-                                if ((value ?? '').trim().isEmpty) return null;
-                                final paise = Money.tryParseToPaise(value!);
-                                if (paise == null) {
-                                  return 'Enter a valid amount';
-                                }
-                                return null;
-                              },
-                            ),
                           ),
                           if (_isBulk &&
                               _actualPaise > 0 &&
@@ -877,6 +992,55 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
         paidPaise: _paidPaise,
         saving: _saving,
         onSave: _save,
+      ),
+    );
+  }
+}
+
+/// Edit-mode stand-in for the Paid-now field: payments come only from
+/// the ledger (Record payment), never from editing the bill form.
+class _PaidInfoBox extends StatelessWidget {
+  const _PaidInfoBox({required this.paidPaise});
+
+  final int paidPaise;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(Space.sm),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: context.palette.outlineSoft),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'PAID SO FAR',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            Money.format(paidPaise),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            'Recorded payments stay as they are — use Record payment '
+            'on the bill to add more.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../database/app_database.dart';
 import '../providers/app_providers.dart';
 import '../settings/setup_controller.dart';
+import '../utils/money.dart';
 import 'insights.dart';
 import 'models.dart';
 import '../sync/outbox.dart';
@@ -43,6 +44,71 @@ void _notifySync(Ref ref) {
     ref.read(syncEngineProvider.notifier).notifyLocalChange();
   } catch (_) {}
 }
+
+/// Appends one entry to a bill's activity history (and queues it for sync
+/// like a payment). Best-effort: history must never break the mutation
+/// it describes.
+void _recordActivity(Ref ref, String billId, String kind, String summary) {
+  final db = ref.read(appDatabaseProvider);
+  if (db == null) return;
+  unawaited(() async {
+    try {
+      final activity = BillActivity(
+        id: 'a-${DateTime.now().microsecondsSinceEpoch}',
+        billId: billId,
+        kind: kind,
+        summary: summary,
+        createdAt: DateTime.now(),
+      );
+      await persistWithOutbox(db, (d) => d.upsertBillActivity(activity), [
+        billActivityDraft(activity),
+      ]);
+      ref.invalidate(billActivityProvider(billId));
+      _notifySync(ref);
+    } catch (_) {}
+  }());
+}
+
+/// Human-readable diff for an edit, e.g. "Amount ₹100 → ₹120 · To city".
+String _billChangeSummary(Bill before, Bill after) {
+  final parts = <String>[];
+  if (before.actualPaise != after.actualPaise ||
+      before.actualKnown != after.actualKnown) {
+    parts.add(
+      before.actualKnown
+          ? 'Amount ${Money.format(before.actualPaise)} \u2192 '
+                '${after.actualKnown ? Money.format(after.actualPaise) : 'pending'}'
+          : 'Amount set ${Money.format(after.actualPaise)}',
+    );
+  }
+  if (before.account != after.account) {
+    parts.add('Account ${before.account} \u2192 ${after.account}');
+  }
+  if (before.source != after.source) {
+    parts.add('Booked by ${before.source} \u2192 ${after.source}');
+  }
+  if (before.toCity != after.toCity) {
+    parts.add('To city ${before.toCity} \u2192 ${after.toCity}');
+  }
+  if (before.quantity != after.quantity) {
+    parts.add('Documents ${before.quantity} \u2192 ${after.quantity}');
+  }
+  if (before.fromName != after.fromName) {
+    parts.add('From ${before.fromName} \u2192 ${after.fromName}');
+  }
+  return parts.isEmpty ? 'Bill edited' : 'Edited: ${parts.join(' \u00b7 ')}';
+}
+
+/// Activity timeline for one bill (newest first). Falls back to a
+/// synthetic "created" row in the UI when no history exists yet.
+final billActivityProvider = FutureProvider.family<List<BillActivity>, String>((
+  ref,
+  billId,
+) async {
+  final db = ref.watch(appDatabaseProvider);
+  if (db == null) return const [];
+  return db.loadBillActivity(billId);
+});
 
 class BillsController extends Notifier<List<Bill>> {
   @override
@@ -184,7 +250,94 @@ class BillsController extends Notifier<List<Bill>> {
     state = [bill, ...state];
     _persist(ref, (db) => db.upsertBill(bill), [billDraft(bill, baseSeq: 0)]);
     _ensureOpeningPayment(bill);
+    _recordActivity(
+      ref,
+      bill.id,
+      'created',
+      known
+          ? (kind == BillKind.bulk
+                ? 'Bulk bill created · ${bill.quantity} documents · '
+                      '${Money.format(bill.actualPaise)}'
+                : 'Bill created · ${Money.format(bill.actualPaise)}')
+          : 'Bill created · amount pending',
+    );
     return bill;
+  }
+
+  /// Full-field edit (composer in edit mode). Paid totals stay ledger-
+  /// derived — the composer hides Paid-now in edit mode. Quantity may
+  /// not drop below [minQuantity] (completed bulk documents).
+  void updateBill(
+    String billId, {
+    required String fromName,
+    required String fromCity,
+    required String fromPhone,
+    required String toName,
+    required String toCity,
+    required String toPhone,
+    required int actualPaise,
+    required bool actualKnown,
+    required String source,
+    required String account,
+    required String paymentMethod,
+    int? weightGrams,
+    String remarks = '',
+    required DateTime bookingDate,
+    int quantity = 1,
+    String? trackingId,
+    String? customerId,
+    int? minQuantity,
+  }) {
+    final before = state.firstWhereOrNull((b) => b.id == billId);
+    if (before == null) return;
+    final nextQuantity = before.isBulk
+        ? (quantity < (minQuantity ?? 1) ? (minQuantity ?? 1) : quantity)
+        : 1;
+    final trimmedTracking = trackingId?.trim();
+    final updated = before.copyWith(
+      customerId: customerId,
+      fromName: fromName.trim(),
+      fromCity: fromCity.trim().isEmpty ? 'Namakkal' : fromCity.trim(),
+      fromPhone: fromPhone.trim(),
+      toName: before.isBulk ? '' : toName.trim(),
+      toCity: before.isBulk ? '' : toCity.trim(),
+      toPhone: before.isBulk ? '' : toPhone.trim(),
+      actualPaise: actualKnown ? actualPaise : 0,
+      actualKnown: actualKnown,
+      source: source,
+      account: account,
+      paymentMethod: paymentMethod,
+      weightGrams: weightGrams,
+      clearWeightGrams: weightGrams == null,
+      remarks: remarks.trim(),
+      bookingDate: bookingDate,
+      quantity: nextQuantity,
+      trackingId: trimmedTracking,
+      clearTrackingId: trimmedTracking == null || trimmedTracking.isEmpty,
+      updatedAt: DateTime.now(),
+    );
+    state = [
+      for (final bill in state)
+        if (bill.id == billId) updated else bill,
+    ];
+    _persist(ref, (db) => db.upsertBill(updated), [
+      billDraft(updated, baseSeq: before.syncVersion),
+    ]);
+    _recordActivity(ref, billId, 'edited', _billChangeSummary(before, updated));
+  }
+
+  /// Deletes a bill and cascades its payments/documents locally; the sync
+  /// delete tombstones it everywhere. Activity rows are kept for audit.
+  void deleteBill(String billId) {
+    final before = state.firstWhereOrNull((b) => b.id == billId);
+    if (before == null) return;
+    state = state.where((bill) => bill.id != billId).toList();
+    ref.read(paymentsProvider.notifier).removeForBill(billId);
+    ref.read(bulkDocumentsProvider.notifier).removeForBill(billId);
+    _persist(ref, (db) => db.deleteBillCascade(billId), [
+      deleteDraft('bills', billId, before.syncVersion),
+    ]);
+    _recordActivity(ref, billId, 'deleted', 'Bill deleted · ${before.billNo}');
   }
 
   /// Enters the actual amount for a bill saved while pending (CREDIT bills).
@@ -209,6 +362,12 @@ class BillsController extends Notifier<List<Bill>> {
       _persist(ref, (db) => db.upsertBill(updated), [
         billDraft(updated, baseSeq: before?.syncVersion ?? 0),
       ]);
+      _recordActivity(
+        ref,
+        billId,
+        'amount_set',
+        'Amount set ${Money.format(actualPaise)}',
+      );
     }
   }
 
@@ -224,6 +383,12 @@ class BillsController extends Notifier<List<Bill>> {
       _persist(ref, (db) => db.upsertBill(updated), [
         billDraft(updated, baseSeq: before?.syncVersion ?? 0),
       ]);
+      _recordActivity(
+        ref,
+        billId,
+        'quantity_changed',
+        'Documents ${before?.quantity ?? '?'} → $quantity',
+      );
     }
   }
 
@@ -258,6 +423,12 @@ class BillsController extends Notifier<List<Bill>> {
       _persist(ref, (db) => db.upsertBill(updated), [
         billDraft(updated, baseSeq: beforePayment?.syncVersion ?? 0),
       ]);
+      _recordActivity(
+        ref,
+        billId,
+        'payment_recorded',
+        'Payment ${Money.format(amountPaise)} via $method',
+      );
     }
   }
 
@@ -286,6 +457,27 @@ class BillsController extends Notifier<List<Bill>> {
       _persist(ref, (db) => db.upsertBill(updated), [
         billDraft(updated, baseSeq: beforeTracking?.syncVersion ?? 0),
       ]);
+      if (beforeTracking != null &&
+          beforeTracking.trackingStatus != updated.trackingStatus) {
+        _recordActivity(
+          ref,
+          billId,
+          'tracking_updated',
+          'Status ${beforeTracking.trackingStatus.label} → '
+              '${updated.trackingStatus.label}',
+        );
+      }
+      if (beforeTracking != null &&
+          beforeTracking.trackingId != updated.trackingId) {
+        _recordActivity(
+          ref,
+          billId,
+          'tracking_id_changed',
+          updated.trackingId == null
+              ? 'Tracking ID removed'
+              : 'Tracking ID set to ${updated.trackingId}',
+        );
+      }
     }
   }
 
@@ -579,6 +771,17 @@ class PaymentsController extends Notifier<List<BillPayment>> {
     state = await db.loadPayments();
   }
 
+  /// Local cascade for a deleted bill. Payments are immutable on the
+  /// server, so no delete ops are queued — the bill tombstone covers it.
+  void removeForBill(String billId) {
+    state = state.where((p) => p.billId != billId).toList();
+    _save((db) async {
+      await (db.delete(
+        db.billPaymentsTable,
+      )..where((t) => t.billId.equals(billId))).go();
+    });
+  }
+
   void clearAll() {
     state = const [];
     _save((db) => db.deleteAllPayments());
@@ -615,6 +818,13 @@ class BulkDocumentsController extends Notifier<List<BulkDocument>> {
     _persist(ref, (db) => db.upsertBulkDocument(document), [
       bulkDocumentDraft(document, baseSeq: 0),
     ]);
+    _recordActivity(
+      ref,
+      document.billId,
+      'document_completed',
+      'Document completed for ${document.toName}, ${document.toCity}'
+          '${document.trackingId == null ? '' : ' · ${document.trackingId}'}',
+    );
   }
 
   Future<void> reloadFromDb() async {
@@ -632,6 +842,12 @@ class BulkDocumentsController extends Notifier<List<BulkDocument>> {
     _persist(ref, (db) => db.upsertBulkDocument(document), [
       bulkDocumentDraft(document, baseSeq: before?.syncVersion ?? 0),
     ]);
+    _recordActivity(
+      ref,
+      document.billId,
+      'document_updated',
+      'Document updated for ${document.toName}, ${document.toCity}',
+    );
   }
 
   void remove(String id) {
@@ -640,6 +856,14 @@ class BulkDocumentsController extends Notifier<List<BulkDocument>> {
     _persist(ref, (db) => db.deleteBulkDocument(id), [
       deleteDraft('bulk_documents', id, before?.syncVersion ?? 0),
     ]);
+    if (before != null) {
+      _recordActivity(
+        ref,
+        before.billId,
+        'document_deleted',
+        'Document removed for ${before.toName}, ${before.toCity}',
+      );
+    }
   }
 
   void removeForBill(String billId) {

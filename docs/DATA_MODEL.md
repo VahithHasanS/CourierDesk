@@ -321,6 +321,10 @@ tables mirror the client fields (text PKs, BIGINT paise) plus
 `processed_mutations` (idempotency), `audit_log` (append-only).
 See docs/SYNC.md for the protocol and docs/ARCHITECTURE.md for topology.
 
+Schema **v6** adds `bill_activity` (id, bill_id, kind, summary,
+detail_json, created_at, actor) — append-only per-bill audit timeline,
+synced like payments and preserved across bill deletion.
+
 Schema **v5** adds `sync_events` (id, at, kind, summary, pushed, pulled,
 duration_ms, ok) — the local sync activity history behind
 Settings → Cloud sync → Sync analysis. Newest 100 rows kept.

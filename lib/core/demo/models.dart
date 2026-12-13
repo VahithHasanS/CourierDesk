@@ -179,6 +179,7 @@ class Bill {
   }
 
   Bill copyWith({
+    String? customerId,
     String? fromName,
     String? fromCity,
     String? fromPhone,
@@ -202,11 +203,14 @@ class Bill {
     DateTime? deletedAt,
     bool clearDeletedAt = false,
     DateTime? updatedAt,
+    int? weightGrams,
+    bool clearWeightGrams = false,
+    DateTime? bookingDate,
   }) {
     return Bill(
       id: id,
       billNo: billNo,
-      customerId: customerId,
+      customerId: customerId ?? this.customerId,
       fromName: fromName ?? this.fromName,
       fromCity: fromCity ?? this.fromCity,
       fromPhone: fromPhone ?? this.fromPhone,
@@ -215,7 +219,7 @@ class Bill {
       toPhone: toPhone ?? this.toPhone,
       actualPaise: actualPaise ?? this.actualPaise,
       paidPaise: paidPaise ?? this.paidPaise,
-      bookingDate: bookingDate,
+      bookingDate: bookingDate ?? this.bookingDate,
       submittedAt: submittedAt,
       source: source ?? this.source,
       account: account ?? this.account,
@@ -226,7 +230,7 @@ class Bill {
       trackingId: clearTrackingId ? null : (trackingId ?? this.trackingId),
       actualKnown: actualKnown ?? this.actualKnown,
       awb: awb ?? this.awb,
-      weightGrams: weightGrams,
+      weightGrams: clearWeightGrams ? null : (weightGrams ?? this.weightGrams),
       remarks: remarks ?? this.remarks,
       commissionRateBp: commissionRateBp ?? this.commissionRateBp,
       syncVersion: syncVersion ?? this.syncVersion,
@@ -553,6 +557,33 @@ class AgingBucket {
   final String label;
   final int amountPaise;
   final int count;
+}
+
+/// One entry in a bill's activity history: created, edited, payment
+/// recorded, tracking changed, document completed, and so on. Append-only
+/// (like payments) and synced; shown as a timeline on the bill detail.
+class BillActivity {
+  const BillActivity({
+    required this.id,
+    required this.billId,
+    required this.kind,
+    required this.summary,
+    required this.createdAt,
+    this.detailJson,
+    this.actor = 'This device',
+  });
+
+  final String id;
+  final String billId;
+
+  /// created | edited | amount_set | payment_recorded | tracking_updated
+  /// tracking_id_changed | quantity_changed | document_completed
+  /// document_updated | document_deleted | deleted
+  final String kind;
+  final String summary;
+  final String? detailJson;
+  final DateTime createdAt;
+  final String actor;
 }
 
 /// One auditable payment against a bill (schema v2 ledger).
