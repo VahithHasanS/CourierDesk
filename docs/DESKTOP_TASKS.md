@@ -387,7 +387,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 
 ---
 
-## D3 — Customers, Money, Reports, Dashboard
+## D3 — Customers, Complaints, Money, Reports, Dashboard
 
 ### D3.1 — Customers desktop
 - Status: DONE (2026-12-14) — [`evidence/desktop/d3.1-customers-desktop.md`](evidence/desktop/d3.1-customers-desktop.md)
@@ -435,10 +435,10 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: section visibility is a local preference (never synced); the chart scales with a max-height layout and the whole page scrolls, so 900 px at 200 % text does not overflow.
 
 ### D3.6 — D3 tests and commit
-- Status: DONE (2026-12-14)
-- Done note: customers workspace golden added; `tool/verify.sh` and `tool/desktop_check.sh` PASSED (354 tests).
+- Status: DONE (2026-12-14) — commits `b48b2f7..e2d39b6`; closing gates recorded in the journal
 - Depends: D3.1–D3.5
 - Acceptance: goldens; mobile regression; docs.
+- Done note: customers workspace golden added; `tool/verify.sh` and `tool/desktop_check.sh` PASSED (354 tests). D3.1–D3.5 each have an evidence file in [`evidence/desktop/`](evidence/desktop/) and its README indexes them; D3.6 is the close/commit task, so its evidence is that set plus the journal entry.
 
 ---
 

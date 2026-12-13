@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-14 IST (desktop D2 complete)
+Last updated: 2026-12-14 IST (desktop D3 complete)
 
 ## Stack
 
@@ -184,7 +184,7 @@ lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile routes untouched)
 lib/app/theme/desktop_theme.dart  desktop interaction states, component chrome, dense type + tabular figures
 lib/core/widgets/desktop/   master–detail scaffold + splitter, data_grid/ (DesktopDataGrid)
-lib/features/desktop/       desktop compositions: bills/, shipments/ (dashboard, reports follow) [D3+]
+lib/features/desktop/       desktop compositions: dashboard/, bills/, customers/, money/, reports/, shipments/, complaints/
 ```
 
 Rules:

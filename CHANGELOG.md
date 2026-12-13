@@ -170,6 +170,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Section visibility is customisable and persisted locally; it is never synced.
 - 4 new tests (353 total).
 
+### Desktop D3 complete
+
+- D3 (Customers, Complaints, Money, Reports, Dashboard desktop workspaces) closed: Customers with analytics detail, Complaints with follow-up transitions and reminder re-planning, Money (dues, payments, expenses, settlement), Reports with drill-down and CSV/PDF export, Dashboard with persisted section visibility, plus a Customers workspace golden. `tool/verify.sh` (354 tests, docs clean) and `tool/desktop_check.sh` (Linux debug build + headless smoke) both pass. Evidence: `docs/evidence/desktop/`.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

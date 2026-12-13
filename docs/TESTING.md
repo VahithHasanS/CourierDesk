@@ -172,11 +172,11 @@ Desktop-specific automated tests (D1/D2 implemented; each later task adds its ow
 Planned with their tasks (not implemented yet): auto-backup scheduling and
 retention, PIN hashing/backoff, desktop reminder planning incl. quiet hours (D4).
 
-At the D2 close the suite was 327 tests; later tasks add their own.
+At the D3 close the suite was 354 tests; later tasks add their own.
 
-Goldens: the shell at 1024×700, 1280×800 and 1440×900 (D1.9) and the Bills
-workspace at 1440×900 (D2.8). Load fonts and pin the device pixel ratio; never
-regenerate a golden blindly.
+Goldens: the shell at 1024×700, 1280×800 and 1440×900 (D1.9), the Bills
+workspace at 1440×900 (D2.8) and the Customers workspace at 1440×900 (D3.6).
+Load fonts and pin the device pixel ratio; never regenerate a golden blindly.
 
 ## Commands
 

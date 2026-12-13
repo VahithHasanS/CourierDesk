@@ -1,6 +1,6 @@
 # Project Memory
 
-Last updated: 2026-12-14 IST (D2 notes)
+Last updated: 2026-12-14 IST (D3 notes)
 
 Durable facts about the business, the user and the environment. Keep this file short and true. Do not put transient task status here; that belongs in `STATE.md`.
 

@@ -1,7 +1,7 @@
 # CourierDesk Desktop Edition
 
-Last updated: 2026-12-14 IST (D2 complete)
-Status: **D2 complete** (data grid, Bills workspace, saved views, batch actions, detail pane, composer sheet, shipments); D3 next
+Last updated: 2026-12-14 IST (D3 complete)
+Status: **D3 complete** (Customers, Complaints, Money, Reports and Dashboard workspaces); D4 next
 Target release: **v2.0.0** (Linux + Windows, same codebase as Android)
 
 This document is the product, UX and technical specification for the desktop
@@ -378,7 +378,7 @@ comfortable. Motion: on and reduced.
 - **D1**: desktop shell at every breakpoint; palette and shortcuts; mobile
   regression green.
 - **D2**: full bill lifecycle on desktop; ledger authority; 10k performance.
-- **D3**: customers/money/reports/dashboard desktop; analytics match Insights.
+- **D3**: customers/complaints/money/reports/dashboard desktop; analytics match Insights.
 - **D4**: sync round-trip desktop↔phone; backup/restore; lock; notifications.
 - **D5**: installers on Linux and Windows; full QA matrix; v2.0.0 tagged.
 

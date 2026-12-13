@@ -353,7 +353,7 @@ Exit criteria:
 
 - Customers workspace golden at 1440×900 added to the golden set.
 - Final gates: `tool/verify.sh` PASSED (354/354 tests, docs 0 warnings) and `tool/desktop_check.sh` PASSED (Linux debug build + headless smoke, clean startup log).
-- D3 delivered: Customers, Complaints, Money, Reports and Dashboard desktop workspaces, each hosted by the desktop router while mobile keeps its own screens.
+- D3 delivered: Customers, Complaints, Money, Reports and Dashboard desktop workspaces, each hosted by the desktop router while mobile keeps its own screens. The only mobile-side changes were the complaint sheet's controller lifecycle fix and the shared `StatusPill` constructors (D3.2); mobile screens keep their existing presentation.
 
 ## Next up (ordered)
 
