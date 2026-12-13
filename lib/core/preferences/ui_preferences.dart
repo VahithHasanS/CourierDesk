@@ -15,6 +15,7 @@ class UiPreferences {
   static const _splitPrefix = 'desktop.split.';
   static const _gridPrefix = 'desktop.grid.';
   static const _viewsPrefix = 'desktop.views.';
+  static const _kDashboardHidden = 'desktop.dashboard.hidden';
   static const _draftPrefix = 'desktop.draft.';
   static const _kRecentCommands = 'desktop.palette.recent';
   static const _maxRecent = 8;
@@ -58,6 +59,13 @@ class UiPreferences {
 
   /// Forgets one grid's layout (the "reset columns" action).
   Future<void> clearGridLayout(String key) => _prefs.remove('$_gridPrefix$key');
+
+  /// Dashboard sections the user hid (by name).
+  Set<String> hiddenDashboardSections() =>
+      (_prefs.getStringList(_kDashboardHidden) ?? const []).toSet();
+
+  Future<void> setHiddenDashboardSections(Set<String> sections) =>
+      _prefs.setStringList(_kDashboardHidden, sections.toList()..sort());
 
   /// Saved workspaces views for a screen (filters, sort, columns).
   List<Map<String, Object?>> savedViews(String key) {
@@ -117,6 +125,7 @@ class UiPreferences {
           key.startsWith(_gridPrefix) ||
           key.startsWith(_viewsPrefix) ||
           key.startsWith(_draftPrefix) ||
+          key == _kDashboardHidden ||
           key == _kRecentCommands) {
         await _prefs.remove(key);
       }

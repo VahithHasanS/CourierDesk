@@ -426,12 +426,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the numbers are literally Insights' output; the drill-down also narrows the CSV. The trend/aging charts from mobile are still missing here.
 
 ### D3.5 — Dashboard desktop
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d3.5-dashboard-desktop.md`](evidence/desktop/d3.5-dashboard-desktop.md)
 - Size: L
 - Depends: D3.3
 - Goal: KPIs, trends, comparison, attention, health.
 - Acceptance: widget visibility persists; no overflow; charts responsive.
 - Evidence: screenshots.
+- Done note: section visibility is a local preference (never synced); the chart scales with a max-height layout and the whole page scrolls, so 900 px at 200 % text does not overflow.
 
 ### D3.6 — D3 tests and commit
 - Status: TODO

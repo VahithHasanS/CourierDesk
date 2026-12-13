@@ -164,6 +164,8 @@ Durable facts about the business, the user and the environment. Keep this file s
   by the double-tap timeout (detect double clicks by timing instead).
 - The composer has an `embedded` mode for the desktop sheet; never change the
   mobile full-screen presentation to match it (the sheet is opt-in).
+- Dashboard section visibility is a local preference (`desktop.dashboard.hidden`),
+  never synced.
 - Desktop workspaces below 1000 px have no detail pane: selection must push
   the detail route there (Bills, Customers, Shipments do).
 - Batch actions (D2.4) never edit money: no bulk payment exists by design.

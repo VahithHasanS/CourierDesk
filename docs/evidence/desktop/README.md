@@ -44,4 +44,5 @@ screenshots and manual QA notes.
 | D3.2 complaints workspace | [`d3.2-complaints-desktop.md`](d3.2-complaints-desktop.md) | 2026-12-14 | PASS: 339 tests, reminders re-planned on change |
 | D3.3 money workspace | [`d3.3-money-desktop.md`](d3.3-money-desktop.md) | 2026-12-14 | PASS: 344 tests, settlement excludes amount-pending |
 | D3.4 reports workspace | [`d3.4-reports-desktop.md`](d3.4-reports-desktop.md) | 2026-12-14 | PASS: 349 tests, drill-down narrows the CSV |
+| D3.5 dashboard | [`d3.5-dashboard-desktop.md`](d3.5-dashboard-desktop.md) | 2026-12-14 | PASS: 353 tests, section visibility persists |
 | D2.9 D2 milestone close | D2.1–D2.8 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-14 | PASS: `tool/verify.sh` (327 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |

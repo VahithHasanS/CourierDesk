@@ -8,9 +8,9 @@ import '../features/bills/presentation/bill_composer_screen.dart';
 import '../features/bills/presentation/bill_detail_screen.dart';
 import '../features/complaints/presentation/complaints_screen.dart';
 import '../features/customers/presentation/customer_detail_screen.dart';
-import '../features/dashboard/presentation/home_screen.dart';
 import '../features/desktop/bills/bills_desktop_workspace.dart';
 import '../features/desktop/complaints/complaints_desktop_workspace.dart';
+import '../features/desktop/dashboard/dashboard_desktop_workspace.dart';
 import '../features/desktop/customers/customers_desktop_workspace.dart';
 import '../features/desktop/money/money_desktop_workspace.dart';
 import '../features/desktop/reports/reports_desktop_workspace.dart';
@@ -79,7 +79,8 @@ GoRouter buildDesktopRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/home',
-                builder: (context, state) => const HomeScreen(),
+                // Desktop dashboard; mobile keeps HomeScreen.
+                builder: (context, state) => const DashboardDesktopWorkspace(),
               ),
             ],
           ),

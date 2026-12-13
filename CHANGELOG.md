@@ -164,6 +164,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Every number comes from the same `Insights` helpers as the mobile reports.
 - 5 new tests (349 total).
 
+### Added — Desktop D3.5: dashboard
+
+- Desktop dashboard (`lib/features/desktop/dashboard/`): KPI strip from the shared business metrics with a month-over-month delta, a 14-day booked-value trend chart, a Needs-attention list (dues, open complaints, amount-pending bills), a Health card (sync state plus the offline-first note) and quick actions.
+- Section visibility is customisable and persisted locally; it is never synced.
+- 4 new tests (353 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.
