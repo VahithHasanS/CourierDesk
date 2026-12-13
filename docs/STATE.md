@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 01:25 IST
+Last updated: 2026-12-14 02:15 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -96,7 +96,7 @@ Exit criteria:
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
 | D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
-| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | IN PROGRESS (D2.3 done) | Ditto | build |
+| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | IN PROGRESS (D2.4 done) | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
@@ -281,11 +281,17 @@ Exit criteria:
 - Persisted locally in `UiPreferences` (`desktop.views.views.bills`); **not synced** (the sync protocol only carries business records).
 - Tests 298 → **306**. Evidence: [`evidence/desktop/d2.3-saved-views.md`](evidence/desktop/d2.3-saved-views.md).
 
+### D2.4 batch action bar
+
+- `BillsBatchBar` above the master–detail when more than one bill is selected: count, Print (one A5 statement for the selection), Export CSV (native save dialog via `FileSaveService`), WhatsApp (eligible only, with a summary before opening), Copy IDs, Clear and Delete (count confirmation, existing cascade delete).
+- No bulk money edits; the bar never touches payments.
+- Tests 306 → **311**. Evidence: [`evidence/desktop/d2.4-batch-actions.md`](evidence/desktop/d2.4-batch-actions.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D2.4** batch action bar, then D2.5 bill detail pane. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D2.5** bill detail pane (tabs + sticky actions), then D2.6 composer sheet. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -306,9 +312,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 306 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 311 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 306 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 311 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

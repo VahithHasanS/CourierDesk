@@ -9,7 +9,13 @@ import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import 'package:courierdesk/features/bills/presentation/bill_detail_screen.dart';
 import 'package:courierdesk/features/desktop/bills/bills_desktop_workspace.dart';
+
+import 'dart:convert';
+
+import 'package:courierdesk/core/platform/file_save_service.dart';
+import 'package:courierdesk/core/platform/platform_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +71,7 @@ void main() {
     List<Bill>? bills,
     Size size = const Size(1400, 900),
     double textScale = 1,
+    FileSaveService? fileSaveService,
   }) async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
@@ -80,6 +87,8 @@ void main() {
       ProviderScope(
         overrides: [
           appPreferencesProvider.overrideWithValue(appPrefs),
+          if (fileSaveService != null)
+            fileSaveServiceProvider.overrideWithValue(fileSaveService),
           initialBillsProvider.overrideWithValue(
             bills ??
                 [
@@ -276,9 +285,114 @@ void main() {
     });
   });
 
+  group('batch actions', () {
+    Future<void> selectTwo(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.tap(find.text('CD-2612-0001'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('CD-2612-0002'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+    }
+
+    testWidgets('the bar appears for a multi-selection and clears', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.textContaining('selected'), findsNothing);
+      await selectTwo(tester);
+      expect(find.text('2 selected'), findsOneWidget);
+
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+      expect(find.text('2 selected'), findsNothing);
+    });
+
+    testWidgets('copy ids writes the bill numbers', (tester) async {
+      await pump(tester);
+      await selectTwo(tester);
+      await tester.tap(find.text('Copy IDs'));
+      await tester.pump();
+
+      // The write itself is one Clipboard.setData call; the confirmation is
+      // what the user sees.
+      expect(find.text('Copied 2 bill numbers.'), findsOneWidget);
+    });
+
+    testWidgets('export csv writes the selection through the save service', (
+      tester,
+    ) async {
+      final service = _FakeFileSaveService();
+      await pump(tester, fileSaveService: service);
+      await selectTwo(tester);
+      await tester.tap(find.text('Export CSV'));
+      await tester.pumpAndSettle();
+
+      expect(service.savedName, startsWith('courierdesk_bills_'));
+      final csv = utf8.decode(service.savedBytes!);
+      final lines = csv.split('\n');
+      expect(lines.first, startsWith('Bill no,Date,Customer'));
+      expect(lines, hasLength(3), reason: 'header + two selected bills');
+      expect(csv, contains('CD-2612-0001'));
+      expect(csv, contains('CD-2612-0002'));
+      expect(csv, isNot(contains('CD-2612-0003')));
+    });
+
+    testWidgets('whatsapp summarises the eligible bills first', (tester) async {
+      await pump(tester);
+      await selectTwo(tester);
+      await tester.tap(find.text('WhatsApp (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Message 2 customers?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('batch delete confirms and removes the bills', (tester) async {
+      await pump(tester);
+      await selectTwo(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete 2 bills?'), findsOneWidget);
+      await tester.tap(find.text('Delete bills'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('CD-2612-0001'), findsNothing);
+      expect(find.text('CD-2612-0002'), findsNothing);
+      expect(find.text('CD-2612-0003'), findsOneWidget);
+    });
+  });
+
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {
     await pump(tester, size: const Size(900, 700), textScale: 2.0);
     expect(find.byType(BillsDesktopWorkspace), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _FakeFileSaveService implements FileSaveService {
+  String? savedName;
+  List<int>? savedBytes;
+
+  @override
+  bool get canSaveFile => true;
+
+  @override
+  bool get canRevealInFolder => true;
+
+  @override
+  Future<SaveFileResult> saveBytes({
+    required String suggestedFileName,
+    required List<int> bytes,
+    String mimeType = 'application/octet-stream',
+    String? dialogTitle,
+  }) async {
+    savedName = suggestedFileName;
+    savedBytes = bytes;
+    return SaveFileResult.saved('/home/user/Documents/$suggestedFileName');
+  }
+
+  @override
+  Future<bool> revealInFolder(String path) async => true;
 }

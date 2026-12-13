@@ -1,9 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
+import '../../../core/documents/bill_pdf.dart';
+import '../../../core/platform/platform_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/settings/setup_controller.dart';
@@ -18,6 +24,7 @@ import '../../bills/presentation/bill_composer_screen.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../../bills/presentation/bills_screen.dart'
     show BookingFilter, BulkFilter;
+import 'bills_batch_bar.dart';
 import 'bills_saved_views.dart';
 
 /// Desktop Bills workspace: a virtualised grid with the bill detail beside
@@ -43,6 +50,11 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
   /// Bumped when a saved view replaces the grid layout (the grid reads its
   /// preferences on mount).
   int _gridEpoch = 0;
+
+  /// Multi-selection for the batch bar; [_focusedId] is the bill shown in the
+  /// detail pane (the last one added to the selection).
+  Set<String> _selected = {};
+  String? _focusedId;
 
   @override
   void dispose() {
@@ -348,6 +360,17 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
           ),
         ),
         Divider(height: 1, color: scheme.outlineVariant),
+        if (_selected.length > 1)
+          BillsBatchBar(
+            count: _selected.length,
+            whatsappEligible: _selectedBills(bills).where(_canWhatsApp).length,
+            onPrint: () => _batchPrint(bills),
+            onExport: () => _batchExport(bills),
+            onWhatsApp: () => _batchWhatsApp(bills),
+            onCopyIds: () => _batchCopyIds(bills),
+            onDelete: () => _batchDelete(bills),
+            onClear: _clearSelection,
+          ),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'bills-workspace',
@@ -360,10 +383,14 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
               storageKey: 'bills',
               rows: filtered,
               rowKey: (bill) => bill.id,
-              selectedKeys: selectedId == null ? const {} : {selectedId},
-              onSelectionChanged: (keys) => ref
-                  .read(selectedBillIdProvider.notifier)
-                  .select(keys.isEmpty ? null : keys.last),
+              selectedKeys: _selected,
+              onSelectionChanged: (keys) {
+                setState(() {
+                  _selected = keys;
+                  _focusedId = keys.isEmpty ? null : keys.last;
+                });
+                ref.read(selectedBillIdProvider.notifier).select(_focusedId);
+              },
               onRowActivate: (bill) => _openDetail(context, bill),
               actions: [
                 DesktopGridAction(
@@ -618,6 +645,239 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
 
   void _openDetail(BuildContext context, Bill bill) {
     ref.read(selectedBillIdProvider.notifier).select(bill.id);
+  }
+
+  List<Bill> _selectedBills(List<Bill> bills) => [
+    for (final bill in bills)
+      if (_selected.contains(bill.id)) bill,
+  ];
+
+  bool _canWhatsApp(Bill bill) =>
+      bill.isSmall && hasWhatsAppNumber(bill.toPhone);
+
+  void _clearSelection() {
+    setState(() {
+      _selected = {};
+      _focusedId = null;
+    });
+    ref.read(selectedBillIdProvider.notifier).select(null);
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Prints the selection as one multi-page A5 statement (one bill per row)
+  /// instead of opening a print dialog per bill.
+  Future<void> _batchPrint(List<Bill> bills) async {
+    final selected = _selectedBills(bills);
+    if (selected.isEmpty) return;
+    final businessName = ref.read(setupControllerProvider).businessName;
+    final totalDue = selected.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) => BillPdf.buildStatement(
+          title: 'Selected bills',
+          periodLabel:
+              '${selected.length} bill${selected.length == 1 ? '' : 's'}',
+          businessName: businessName,
+          headers: const [
+            'Bill no',
+            'Date',
+            'Customer',
+            'Amount',
+            'Paid',
+            'Due',
+          ],
+          rows: [
+            for (final bill in selected)
+              [
+                bill.billNo,
+                Dates.date(bill.bookingDate),
+                bill.toName,
+                Money.format(bill.actualPaise),
+                Money.format(bill.paidPaise),
+                Money.format(bill.duePaise),
+              ],
+          ],
+          totalLabel: 'Total due',
+          totalText: Money.format(totalDue),
+        ),
+      );
+    } on Object {
+      if (mounted) _snack('Could not open printing.');
+    }
+  }
+
+  /// Saves the selection as CSV through the desktop save dialog.
+  Future<void> _batchExport(List<Bill> bills) async {
+    final selected = _selectedBills(bills);
+    if (selected.isEmpty) return;
+    String cell(Object? value) {
+      final text = '$value';
+      final needsQuotes =
+          text.contains(',') || text.contains('"') || text.contains('\n');
+      return needsQuotes ? '"${text.replaceAll('"', '""')}"' : text;
+    }
+
+    final rows = <List<Object?>>[
+      [
+        'Bill no',
+        'Date',
+        'Customer',
+        'Route',
+        'Account',
+        'Kind',
+        'Documents',
+        'Amount',
+        'Paid',
+        'Due',
+        'Status',
+        'Tracking ID',
+        'AWB',
+        'Source',
+      ],
+      for (final bill in selected)
+        [
+          bill.billNo,
+          Dates.date(bill.bookingDate),
+          bill.toName,
+          bill.routeSummary,
+          bill.account,
+          bill.kind.name,
+          bill.quantity,
+          (bill.actualPaise / 100).toStringAsFixed(2),
+          (bill.paidPaise / 100).toStringAsFixed(2),
+          (bill.duePaise / 100).toStringAsFixed(2),
+          bill.paymentStatus.label,
+          bill.trackingId ?? '',
+          bill.awb ?? '',
+          bill.source,
+        ],
+    ];
+    final csv = rows.map((row) => row.map(cell).join(',')).join('\n');
+    final stamp = DateTime.now()
+        .toIso8601String()
+        .split('T')
+        .first
+        .replaceAll('-', '');
+    final result = await ref
+        .read(fileSaveServiceProvider)
+        .saveBytes(
+          suggestedFileName: 'courierdesk_bills_$stamp.csv',
+          bytes: utf8.encode(csv),
+          mimeType: 'text/csv',
+          dialogTitle: 'Export ${selected.length} bills',
+        );
+    if (!mounted) return;
+    if (result.saved) {
+      _snack('Exported ${selected.length} bills to ${result.location}.');
+    }
+  }
+
+  /// Asks WhatsApp only for eligible bills, with a summary before anything is
+  /// sent.
+  Future<void> _batchWhatsApp(List<Bill> bills) async {
+    final selected = _selectedBills(bills);
+    final eligible = selected.where(_canWhatsApp).toList();
+    if (eligible.isEmpty) {
+      _snack('No selected bill has a usable mobile number.');
+      return;
+    }
+    final skipped = selected.length - eligible.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Message ${eligible.length} customer${eligible.length == 1 ? '' : 's'}?',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final bill in eligible.take(5))
+              Text('${bill.billNo} · ${bill.toName} · ${bill.toPhone}'),
+            if (eligible.length > 5) Text('…and ${eligible.length - 5} more'),
+            if (skipped > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                '$skipped selected bill${skipped == 1 ? '' : 's'} will be skipped (no usable number or not a small bill).',
+              ),
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'WhatsApp opens once per customer with the message ready to send.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Open WhatsApp'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final businessName = ref.read(setupControllerProvider).businessName;
+    for (final bill in eligible) {
+      final number = normalizeWhatsAppNumber(bill.toPhone);
+      if (number == null) continue;
+      await openWhatsApp(
+        number,
+        whatsappMessageForBill(bill, businessName: businessName),
+      );
+    }
+  }
+
+  void _batchCopyIds(List<Bill> bills) {
+    final numbers = _selectedBills(bills).map((bill) => bill.billNo).join('\n');
+    // Fire-and-forget: the clipboard reply is the platform's, and the
+    // confirmation must not wait for it (in tests that reply never arrives).
+    unawaited(Clipboard.setData(ClipboardData(text: numbers)));
+    _snack('Copied ${_selected.length} bill numbers.');
+  }
+
+  Future<void> _batchDelete(List<Bill> bills) async {
+    final selected = _selectedBills(bills);
+    if (selected.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete ${selected.length} bills?'),
+        content: const Text(
+          'They will be removed from this device and every synced device, '
+          'along with their payments. The activity history is kept as the '
+          'audit trail.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete bills'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final controller = ref.read(billsProvider.notifier);
+    for (final bill in selected) {
+      controller.deleteBill(bill.id);
+    }
+    _clearSelection();
+    if (mounted) _snack('${selected.length} bills deleted.');
   }
 
   String _paymentLabel(BookingFilter filter) => switch (filter) {

@@ -104,6 +104,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Views are managed from the Bills toolbar (apply, save current, rename, delete) and persisted locally in `UiPreferences`; they are explicitly **not** synced to the cloud.
 - 8 new tests (306 total).
 
+### Added — Desktop D2.4: batch actions
+
+- Batch bar for the desktop Bills workspace (multi-selection with Ctrl/Cmd+click or Space): print the selection as one A5 statement, export exactly the selection as CSV through the native save dialog, WhatsApp eligible customers with a summary before anything opens, copy the bill numbers, clear, and delete with a count confirmation.
+- No bulk money edits exist: payments stay on the ledger, one bill at a time.
+- 5 new tests (311 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

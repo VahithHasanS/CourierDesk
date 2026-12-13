@@ -323,7 +323,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the view stores the grid layout snapshot and replays it on apply, so sort and columns come back too. Views are local to the device and explicitly not synced.
 
 ### D2.4 — Batch action bar
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d2.4-batch-actions.md`](evidence/desktop/d2.4-batch-actions.md)
 - Size: M
 - Depends: D2.2
 - Goal: Safe bulk operations.
@@ -333,6 +333,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. No bulk money edits; confirm destructive actions.
 - Acceptance: actions act only on selection; disabled reasons shown; activity unaffected.
 - Evidence: widget tests + manual run.
+- Done note: batch print uses one statement PDF for the whole selection; WhatsApp is disabled with a tooltip when nothing is eligible and always shows a summary first; deletion cascades per bill but keeps activity. Shift+click range selection is still open.
 
 ### D2.5 — Bill detail pane
 - Status: TODO
