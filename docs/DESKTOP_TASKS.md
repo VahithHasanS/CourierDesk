@@ -408,12 +408,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: complaint writes call `rescheduleReminders`, the detail shows the linked bill and customer, and the status transitions are the same as mobile. Editing fields is not offered (it is not on mobile either).
 
 ### D3.3 — Money desktop
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d3.3-money-desktop.md`](evidence/desktop/d3.3-money-desktop.md)
 - Size: L
 - Depends: D2.1
 - Goal: Dues, payments, settlements, cash book, expenses.
 - Acceptance: statement print/export; amount-pending excluded.
 - Evidence: screenshots + tests.
+- Done note: the four sections are full-width grids; the cash book is the payments tab's method split for now and recording settlements stays on mobile.
 
 ### D3.4 — Reports desktop
 - Status: TODO

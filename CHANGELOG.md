@@ -152,6 +152,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Shared `StatusPill.priority`/`StatusPill.complaint` constructors and a fix for the complaint sheet's controller lifecycle (disposed during its exit animation).
 - 6 new tests (339 total).
 
+### Added — Desktop D3.3: money workspace
+
+- Desktop Money workspace (`lib/features/desktop/money/`) with Dues (aging, total, A5 statement, record payment), Payments (ledger joined to bills, method split, CSV export), Expenses (category totals, add sheet) and Settlement (7-day and all-time booked / commission / remittance, using each bill's commission snapshot, with explicit amount-pending and missing-rate notes).
+- The Money branch of the desktop router hosts it; mobile keeps its Money screen.
+- 5 new tests (344 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

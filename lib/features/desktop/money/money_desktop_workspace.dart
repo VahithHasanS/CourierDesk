@@ -1,0 +1,709 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
+
+import '../../../app/theme/app_tokens.dart';
+import '../../../core/demo/demo_providers.dart';
+import '../../../core/demo/models.dart';
+import '../../../core/documents/bill_pdf.dart';
+import '../../../core/platform/platform_providers.dart';
+import '../../../core/settings/setup_controller.dart';
+import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../features/bills/presentation/bill_detail_screen.dart'
+    show showPaymentSheet;
+import '../../money/presentation/money_screen.dart' show showExpenseSheet;
+
+/// Desktop Money workspace: dues, payments, expenses and the settlement
+/// summary, each as a full-width grid with its own statement/export action.
+///
+/// The ledger stays the authority: dues come from the bills' derived payment
+/// status, payments from the payment ledger, and amount-pending bills never
+/// inflate a total.
+class MoneyDesktopWorkspace extends ConsumerStatefulWidget {
+  const MoneyDesktopWorkspace({super.key});
+
+  @override
+  ConsumerState<MoneyDesktopWorkspace> createState() =>
+      _MoneyDesktopWorkspaceState();
+}
+
+class _MoneyDesktopWorkspaceState extends ConsumerState<MoneyDesktopWorkspace>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 4, vsync: this);
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bills = ref.watch(billsProvider);
+    final payments = ref.watch(paymentsProvider);
+    final expenses = ref.watch(expensesProvider);
+
+    final outstanding = bills.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+    final now = DateTime.now();
+    final collectedThisMonth = payments
+        .where((p) => p.paidAt.year == now.year && p.paidAt.month == now.month)
+        .fold<int>(0, (sum, p) => sum + p.amountPaise);
+    final spentThisMonth = expenses
+        .where(
+          (e) => e.spentAt.year == now.year && e.spentAt.month == now.month,
+        )
+        .fold<int>(0, (sum, e) => sum + e.amountPaise);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.md, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Money',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              Text(
+                '${Money.format(outstanding)} outstanding · '
+                '${Money.format(collectedThisMonth)} collected this month · '
+                '${Money.format(spentThisMonth)} spent',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: const [
+                  Tab(height: 40, text: 'Dues'),
+                  Tab(height: 40, text: 'Payments'),
+                  Tab(height: 40, text: 'Expenses'),
+                  Tab(height: 40, text: 'Settlement'),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: scheme.outlineVariant),
+        Expanded(
+          child: TabBarView(
+            controller: _tabs,
+            children: const [
+              _DuesTab(),
+              _PaymentsTab(),
+              _ExpensesTab(),
+              _SettlementTab(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Small toolbar shared by the tabs: a total on the left, actions on the right.
+class _TabToolbar extends StatelessWidget {
+  const _TabToolbar({required this.summary, required this.actions});
+
+  final String summary;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.md,
+        Space.xs,
+        Space.md,
+        Space.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              summary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ...actions,
+        ],
+      ),
+    );
+  }
+}
+
+double _agingDays(Bill bill) =>
+    DateTime.now().difference(bill.bookingDate).inDays.toDouble();
+
+// ---------------------------------------------------------------------------
+// Dues
+// ---------------------------------------------------------------------------
+
+class _DuesTab extends ConsumerWidget {
+  const _DuesTab();
+
+  Future<void> _print(
+    BuildContext context,
+    WidgetRef ref,
+    List<Bill> dues,
+  ) async {
+    final setup = ref.read(setupControllerProvider);
+    final total = dues.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) => BillPdf.buildStatement(
+          title: 'Dues statement',
+          periodLabel: '${dues.length} bills with dues',
+          businessName: setup.businessName,
+          headers: const [
+            'Bill no',
+            'Date',
+            'Customer',
+            'Amount',
+            'Paid',
+            'Due',
+          ],
+          rows: [
+            for (final bill in dues)
+              [
+                bill.billNo,
+                Dates.date(bill.bookingDate),
+                bill.toName,
+                Money.format(bill.actualPaise),
+                Money.format(bill.paidPaise),
+                Money.format(bill.duePaise),
+              ],
+          ],
+          totalLabel: 'Total due',
+          totalText: Money.format(total),
+        ),
+      );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open printing.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bills = ref.watch(billsProvider);
+    final dues = bills.where((bill) => bill.duePaise > 0).toList()
+      ..sort((a, b) => b.duePaise.compareTo(a.duePaise));
+    final total = dues.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+
+    return Column(
+      children: [
+        _TabToolbar(
+          summary: '${dues.length} bills · ${Money.format(total)} due',
+          actions: [
+            TextButton.icon(
+              onPressed: dues.isEmpty ? null : () => _print(context, ref, dues),
+              icon: const Icon(Icons.print_outlined, size: 16),
+              label: const Text('Print statement'),
+            ),
+          ],
+        ),
+        Expanded(
+          child: DesktopDataGrid<Bill>(
+            storageKey: 'money-dues',
+            rows: dues,
+            rowKey: (bill) => bill.id,
+            actions: [
+              DesktopGridAction(
+                id: 'pay',
+                label: 'Record payment',
+                icon: Icons.payments_outlined,
+                onRun: (context, bill) => showPaymentSheet(context, ref, bill),
+              ),
+            ],
+            columns: [
+              DesktopGridColumn(
+                id: 'billNo',
+                label: 'Bill no',
+                width: 130,
+                sortKey: (bill) => bill.billNo,
+                cell: (context, bill) => Text(bill.billNo),
+              ),
+              DesktopGridColumn(
+                id: 'customer',
+                label: 'Customer',
+                width: 160,
+                sortKey: (bill) => bill.toName,
+                cell: (context, bill) => Text(bill.toName),
+              ),
+              DesktopGridColumn(
+                id: 'date',
+                label: 'Booked',
+                width: 110,
+                sortKey: (bill) => bill.bookingDate,
+                cell: (context, bill) => Text(Dates.date(bill.bookingDate)),
+              ),
+              DesktopGridColumn(
+                id: 'amount',
+                label: 'Amount',
+                width: 110,
+                numeric: true,
+                sortKey: (bill) => bill.actualPaise,
+                cell: (context, bill) => Text(Money.format(bill.actualPaise)),
+              ),
+              DesktopGridColumn(
+                id: 'paid',
+                label: 'Paid',
+                width: 110,
+                numeric: true,
+                sortKey: (bill) => bill.paidPaise,
+                cell: (context, bill) => Text(Money.format(bill.paidPaise)),
+              ),
+              DesktopGridColumn(
+                id: 'due',
+                label: 'Due',
+                width: 110,
+                numeric: true,
+                sortKey: (bill) => bill.duePaise,
+                cell: (context, bill) => Text(
+                  Money.format(bill.duePaise),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+              DesktopGridColumn(
+                id: 'aging',
+                label: 'Aging',
+                width: 90,
+                numeric: true,
+                sortKey: (bill) => _agingDays(bill),
+                cell: (context, bill) => Text('${_agingDays(bill).round()} d'),
+              ),
+            ],
+            emptyTitle: 'No dues',
+            emptyMessage: 'Every bill is settled.',
+            emptyIcon: Icons.check_circle_outline_rounded,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Payments
+// ---------------------------------------------------------------------------
+
+class _PaymentsTab extends ConsumerWidget {
+  const _PaymentsTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final payments = [...ref.watch(paymentsProvider)]
+      ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
+    final bills = {for (final bill in ref.watch(billsProvider)) bill.id: bill};
+    final total = payments.fold<int>(0, (sum, p) => sum + p.amountPaise);
+    final byMethod = <String, int>{};
+    for (final payment in payments) {
+      byMethod[payment.method] =
+          (byMethod[payment.method] ?? 0) + payment.amountPaise;
+    }
+
+    return Column(
+      children: [
+        _TabToolbar(
+          summary:
+              '${payments.length} payments · ${Money.format(total)} collected'
+              '${byMethod.isEmpty ? '' : ' · ${byMethod.entries.map((e) => '${e.key} ${Money.format(e.value)}').join(' · ')}'}',
+          actions: [
+            TextButton.icon(
+              onPressed: payments.isEmpty
+                  ? null
+                  : () => _export(context, ref, payments, bills),
+              icon: const Icon(Icons.table_view_outlined, size: 16),
+              label: const Text('Export CSV'),
+            ),
+          ],
+        ),
+        Expanded(
+          child: DesktopDataGrid<BillPayment>(
+            storageKey: 'money-payments',
+            rows: payments,
+            rowKey: (payment) => payment.id,
+            columns: [
+              DesktopGridColumn(
+                id: 'date',
+                label: 'Date',
+                width: 150,
+                sortKey: (payment) => payment.paidAt,
+                cell: (context, payment) =>
+                    Text(Dates.dateTime(payment.paidAt)),
+              ),
+              DesktopGridColumn(
+                id: 'bill',
+                label: 'Bill',
+                width: 140,
+                sortKey: (payment) => bills[payment.billId]?.billNo ?? '',
+                cell: (context, payment) =>
+                    Text(bills[payment.billId]?.billNo ?? '—'),
+              ),
+              DesktopGridColumn(
+                id: 'customer',
+                label: 'Customer',
+                width: 160,
+                sortKey: (payment) => bills[payment.billId]?.toName ?? '',
+                cell: (context, payment) =>
+                    Text(bills[payment.billId]?.toName ?? '—'),
+              ),
+              DesktopGridColumn(
+                id: 'amount',
+                label: 'Amount',
+                width: 120,
+                numeric: true,
+                sortKey: (payment) => payment.amountPaise,
+                cell: (context, payment) =>
+                    Text(Money.format(payment.amountPaise)),
+              ),
+              DesktopGridColumn(
+                id: 'method',
+                label: 'Method',
+                width: 120,
+                sortKey: (payment) => payment.method,
+                cell: (context, payment) => Text(payment.method),
+              ),
+              DesktopGridColumn(
+                id: 'note',
+                label: 'Note',
+                width: 200,
+                sortKey: (payment) => payment.note,
+                cell: (context, payment) =>
+                    Text(payment.note.isEmpty ? '—' : payment.note),
+              ),
+            ],
+            emptyTitle: 'No payments yet',
+            emptyMessage: 'Record a payment on a bill and it appears here.',
+            emptyIcon: Icons.payments_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _export(
+    BuildContext context,
+    WidgetRef ref,
+    List<BillPayment> payments,
+    Map<String, Bill> bills,
+  ) async {
+    String cell(Object? value) {
+      final text = '$value';
+      final needsQuotes =
+          text.contains(',') || text.contains('"') || text.contains('\n');
+      return needsQuotes ? '"${text.replaceAll('"', '""')}"' : text;
+    }
+
+    final rows = <List<Object?>>[
+      ['Date', 'Bill', 'Customer', 'Amount', 'Method', 'Note'],
+      for (final payment in payments)
+        [
+          Dates.dateTime(payment.paidAt),
+          bills[payment.billId]?.billNo ?? '',
+          bills[payment.billId]?.toName ?? '',
+          (payment.amountPaise / 100).toStringAsFixed(2),
+          payment.method,
+          payment.note,
+        ],
+    ];
+    final csv = rows.map((row) => row.map(cell).join(',')).join('\n');
+    final stamp = DateTime.now()
+        .toIso8601String()
+        .split('T')
+        .first
+        .replaceAll('-', '');
+    final result = await ref
+        .read(fileSaveServiceProvider)
+        .saveBytes(
+          suggestedFileName: 'courierdesk_payments_$stamp.csv',
+          bytes: utf8.encode(csv),
+          mimeType: 'text/csv',
+          dialogTitle: 'Export payments',
+        );
+    if (!context.mounted || !result.saved) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Exported to ${result.location}.')),
+      );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Expenses
+// ---------------------------------------------------------------------------
+
+class _ExpensesTab extends ConsumerWidget {
+  const _ExpensesTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final expenses = [...ref.watch(expensesProvider)]
+      ..sort((a, b) => b.spentAt.compareTo(a.spentAt));
+    final total = expenses.fold<int>(0, (sum, e) => sum + e.amountPaise);
+    final byCategory = <ExpenseCategory, int>{};
+    for (final expense in expenses) {
+      byCategory[expense.category] =
+          (byCategory[expense.category] ?? 0) + expense.amountPaise;
+    }
+
+    return Column(
+      children: [
+        _TabToolbar(
+          summary:
+              '${expenses.length} expenses · ${Money.format(total)}'
+              '${byCategory.isEmpty ? '' : ' · ${byCategory.entries.map((e) => '${e.key.label} ${Money.format(e.value)}').join(' · ')}'}',
+          actions: [
+            FilledButton.tonalIcon(
+              onPressed: () => showExpenseSheet(context, ref),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Add expense'),
+            ),
+          ],
+        ),
+        Expanded(
+          child: DesktopDataGrid<Expense>(
+            storageKey: 'money-expenses',
+            rows: expenses,
+            rowKey: (expense) => expense.id,
+            columns: [
+              DesktopGridColumn(
+                id: 'date',
+                label: 'Date',
+                width: 130,
+                sortKey: (expense) => expense.spentAt,
+                cell: (context, expense) => Text(Dates.date(expense.spentAt)),
+              ),
+              DesktopGridColumn(
+                id: 'category',
+                label: 'Category',
+                width: 130,
+                sortKey: (expense) => expense.category.label,
+                cell: (context, expense) => Text(expense.category.label),
+              ),
+              DesktopGridColumn(
+                id: 'method',
+                label: 'Method',
+                width: 120,
+                sortKey: (expense) => expense.method,
+                cell: (context, expense) => Text(expense.method),
+              ),
+              DesktopGridColumn(
+                id: 'amount',
+                label: 'Amount',
+                width: 120,
+                numeric: true,
+                sortKey: (expense) => expense.amountPaise,
+                cell: (context, expense) =>
+                    Text(Money.format(expense.amountPaise)),
+              ),
+              DesktopGridColumn(
+                id: 'note',
+                label: 'Note',
+                width: 220,
+                sortKey: (expense) => expense.note,
+                cell: (context, expense) =>
+                    Text(expense.note.isEmpty ? '—' : expense.note),
+              ),
+            ],
+            emptyTitle: 'No expenses',
+            emptyMessage: 'Rent, fuel, salary and packaging will appear here.',
+            emptyIcon: Icons.receipt_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Settlement
+// ---------------------------------------------------------------------------
+
+class _SettlementTab extends ConsumerWidget {
+  const _SettlementTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final setup = ref.watch(setupControllerProvider);
+    final bills = ref.watch(billsProvider);
+
+    // Priced bills only: an amount-pending bill has no known value yet.
+    final priced = bills.where((bill) => bill.actualKnown).toList();
+    final gross = priced.fold<int>(0, (sum, bill) => sum + bill.actualPaise);
+    final commission = priced.fold<int>(
+      0,
+      (sum, bill) =>
+          sum +
+          (bill.commissionPaiseAmount ??
+              (setup.commissionRateBp == null
+                  ? 0
+                  : (bill.actualPaise * setup.commissionRateBp! / 10000)
+                        .round())),
+    );
+    final remittance = gross - commission;
+    final pendingCount = bills.length - priced.length;
+
+    final recentCutoff = DateTime.now().subtract(const Duration(days: 7));
+    final recent = priced
+        .where((bill) => bill.bookingDate.isAfter(recentCutoff))
+        .toList();
+    final recentGross = recent.fold<int>(
+      0,
+      (sum, bill) => sum + bill.actualPaise,
+    );
+    final recentCommission = recent.fold<int>(
+      0,
+      (sum, bill) =>
+          sum +
+          (bill.commissionPaiseAmount ??
+              (setup.commissionRateBp == null
+                  ? 0
+                  : (bill.actualPaise * setup.commissionRateBp! / 10000)
+                        .round())),
+    );
+
+    Widget fact(String label, String value, {Color? tone}) => Padding(
+      padding: const EdgeInsets.only(bottom: Space.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: tone,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Space.md),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Last 7 days',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      fact('Booked value', Money.format(recentGross)),
+                      fact(
+                        'Commission',
+                        Money.format(recentCommission),
+                        tone: scheme.primary,
+                      ),
+                      fact(
+                        'Remit to courier',
+                        Money.format(recentGross - recentCommission),
+                        tone: scheme.error,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'All time',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      fact('Booked value', Money.format(gross)),
+                      fact(
+                        'Commission',
+                        Money.format(commission),
+                        tone: scheme.primary,
+                      ),
+                      fact(
+                        'Remit to courier',
+                        Money.format(remittance),
+                        tone: scheme.error,
+                      ),
+                      if (pendingCount > 0) ...[
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          '$pendingCount bill${pendingCount == 1 ? '' : 's'} '
+                          'with an unknown amount are excluded until priced.',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      if (setup.commissionRateBp == null) ...[
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          'No commission rate is set: commission shows 0 until '
+                          'you set it in Business profile.',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.tertiary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

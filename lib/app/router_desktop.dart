@@ -12,8 +12,8 @@ import '../features/dashboard/presentation/home_screen.dart';
 import '../features/desktop/bills/bills_desktop_workspace.dart';
 import '../features/desktop/complaints/complaints_desktop_workspace.dart';
 import '../features/desktop/customers/customers_desktop_workspace.dart';
+import '../features/desktop/money/money_desktop_workspace.dart';
 import '../features/desktop/shipments/shipments_desktop_workspace.dart';
-import '../features/money/presentation/money_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
@@ -105,7 +105,7 @@ GoRouter buildDesktopRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/money',
-                builder: (context, state) => const MoneyScreen(),
+                builder: (context, state) => const MoneyDesktopWorkspace(),
               ),
             ],
           ),
