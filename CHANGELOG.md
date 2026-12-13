@@ -13,6 +13,7 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - `pubspec.lock` is now committed for reproducible builds.
 - `tool/docs_check.sh` now requires the desktop docs, checks the task board, and skips `node_modules`/`dist` when validating links (fixing the pino README false failure).
 - Verified on Linux: the unchanged Android app builds and launches as a desktop window (Impeller on Mesa); `flutter analyze` clean; 134/134 tests pass; docs check 0 warnings. Windows is not verified yet (no Windows host; CI compiles only).
+- CI fixes after the first run: `PUB_CACHE` is no longer placed inside the workspace (it made the docs link scan read package sources), `tool/docs_check.sh` skips `.pub-cache` and reports link failures through its own summary, and the Windows job installs `unzip` before `subosito/flutter-action`.
 
 ### Added — Cloud sync pilot (offline-first)
 

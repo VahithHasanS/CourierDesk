@@ -165,6 +165,17 @@ CI installs the same apt packages. Windows CI compiles only; runtime QA is manua
 on the owner's Windows PC. Never describe a Windows CI compile as "runtime
 tested".
 
+Two runner details worth keeping (both cost a red build once):
+
+- **Do not point `PUB_CACHE` inside the workspace.** `subosito/flutter-action`
+  keeps its cache outside the repo by default; when `PUB_CACHE` was set to
+  `${{ github.workspace }}/.pub-cache`, `tool/docs_check.sh` walked the package
+  sources and reported 61 broken README links. `tool/docs_check.sh` also skips
+  `.pub-cache` defensively.
+- **Windows runners may lack `unzip`**, which the flutter-action setup script
+  needs to extract the SDK. The `windows-build` job installs it with Chocolatey
+  and appends the shim folder to `GITHUB_PATH` before calling the action.
+
 ## 6. Clean rebuild
 
 ```sh

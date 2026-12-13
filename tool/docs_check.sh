@@ -90,13 +90,16 @@ fi
 
 say ""
 say "Relative markdown links"
-python3 - "$ROOT" <<'PY'
+if ! python3 - "$ROOT" <<'PY'
 import os, re, sys
 root = sys.argv[1]
 missing = []
 pattern = re.compile(r'\[[^\]]+\]\(([^)]+)\)')
 for base, dirs, files in os.walk(root):
-    dirs[:] = [d for d in dirs if d not in {'.git', 'build', '.dart_tool', '.idea', 'node_modules', 'dist', 'vendor', '.history', 'coverage'}]
+    dirs[:] = [d for d in dirs if d not in {
+        '.git', 'build', '.dart_tool', '.idea', '.pub-cache',
+        'node_modules', 'dist', 'vendor', '.history', 'coverage',
+    }]
     for name in files:
         if not name.endswith('.md'):
             continue
@@ -119,8 +122,9 @@ if missing:
     sys.exit(1)
 print("  ok   all relative links resolve")
 PY
-link_status=$?
-if [[ $link_status -ne 0 ]]; then fail=$((fail + 1)); fi
+then
+  fail=$((fail + 1))
+fi
 
 say ""
 if [[ $fail -gt 0 ]]; then
