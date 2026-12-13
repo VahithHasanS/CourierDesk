@@ -157,3 +157,20 @@ Target 80%+ for domain and data layers. Widget coverage is behaviour-based; do n
   tests opening with the v4 database plus guarded column adds.
 - Live device QA: airplane-mode creates sync after reconnect (manual
   checklist in RELEASE runbook).
+
+## Server & sync testing (2026-12-13)
+
+- API smoke: `node server/scripts/smoke.mjs` with BASE_URL/OWNER_EMAIL/
+  OWNER_PASSWORD env (login, push, derived totals, replay, conflict,
+  rejection, refresh rotation/reuse). Runs against local compose or the
+  published instabox URL.
+- Local server test without Docker: throwaway Postgres from
+  `/usr/lib/postgresql/16/bin` in /tmp (initdb + pg_ctl on port 5433),
+  `npm run build` in server/, run `node dist/server.js` with
+  DATABASE_URL (unix-socket form) + JWT_SECRET env, seed, smoke.
+- Client engine tests (`test/core/sync_engine_test.dart`) use a fake
+  SyncApi + in-memory Drift: drain, pull apply, conflicts, sweep,
+  wipe-guard, activity/complaint sync, delete tombstone.
+- Live device checklist for sync changes: sign in/out, airplane-mode
+  create → reconnect syncs, second-device pull, conflict creation,
+  RESET epoch on device A then sync on device B.

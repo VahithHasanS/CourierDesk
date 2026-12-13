@@ -1,6 +1,6 @@
 # Risks
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-13 IST (handover pass)
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|---|
@@ -15,10 +15,13 @@ Last updated: 2026-12-11 14:08 IST
 | R-09 | Android fragmentation / plugin issues | Medium | Medium | Min SDK 24, test on target phone, pin compatible versions, avoid exotic plugins | build |
 | R-10 | Performance degrades with years of data | Medium | Medium | Indexes, pagination, SQL aggregates, 10k-bill benchmark | build |
 | R-11 | PDF/font rendering issues on device | Medium | Medium | Bundle fonts, test A4 and 80 mm, share/print on device | build |
-| R-12 | Future cloud sync conflicts | Medium | High | Sync-ready keys and timestamps, opt-in design, conflict strategy before implementation | build |
+| R-12 | Cloud sync conflicts / silent overwrite | Medium | High | Version-checked pushes (never silent LWW for money), conflict inbox with Keep mine/Use server, append-only payments + activity, wipe guards with regression tests | build |
 | R-13 | Keystore lost, updates impossible | Low | Critical | Generate once, two offline backups, document in RELEASE, never commit. v1.0.0 keystore: ~/.courierdesk/keystore.jks + git-ignored android/key.properties (back both up) | user |
 | R-14 | User finds the app too complex | Medium | High | 60-second bill flow, progressive disclosure, onboarding, customer testing | build/user |
 | R-15 | Tamil localisation delay | Low | Low | ARB from day one, Tamil fonts bundled, translate later | build |
+
+| R-16 | instabox free-plan pauses/cooldowns make the pilot server intermittently unreachable | High | Medium | Offline-first design (sync waits, nothing blocks), external 25-min watchdog + wake-on-request, nightly backups; revisit paid always-on hosting after pilot | user/build |
+| R-17 | Owner pilot password shared outside the box | Low | High | Password exists only on the box (OWNER_LOGIN.txt, 600); rotate via Settings → Cloud sync → Change password; never commit it | user |
 
 ## Review cadence
 

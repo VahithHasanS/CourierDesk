@@ -11,6 +11,7 @@ This folder is the durable memory of CourierDesk. A fresh agent should read `AGE
 | [`UX_UI.md`](UX_UI.md) | Navigation, screens, flows, states, responsive rules, design system | Every UI change |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Stack, layers, folder rules, patterns, platform strategy | Structural change |
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tables, relationships, indexes, migrations, units | Every schema change |
+| [`SYNC.md`](SYNC.md) | Cloud sync protocol, server topology, keepalive, backups | Every sync/server change |
 | [`BUSINESS_RULES.md`](BUSINESS_RULES.md) | Money formulas, defaults, validation, settlement, reports | Every rule change |
 | [`TESTING.md`](TESTING.md) | Test strategy, matrix, commands, QA checklist | Every test change |
 | [`RELEASE.md`](RELEASE.md) | Signing, versioning, APK, install and update | Every release |

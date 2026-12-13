@@ -149,12 +149,17 @@ Exit criteria:
 
 ## Next up (ordered)
 
-Owner device trial PASSED on SM A146B (2026-12-11). v1.1 hardening pass (2026-12-13): Small/Bulk tabs fully wired (bulk filters, tracking search, progress tiles, wide bulk detail), bills summary stats strip, CREDIT small-bill amount-pending fixed, bulk documents hydrate at startup and round-trip in backup v3, real Reports CSV/PDF export + donut breakdowns, editable business address/phone/GSTIN printed on PDFs. Remaining niceties: print one bill on the office printer (A5 paper-size selection), and confirm a due reminder fires for a real unpaid bill after 7 days.
-Then Phase 2: shipment-event history, customer merge, complaints attachments, global search, 10k-bill performance, tablet QA when hardware exists.
+Owner device trial PASSED on SM A146B (2026-12-11). v1.2.0 cloud sync shipped 2026-12-13 (tag `v1.2.0`): instabox backend live, phone signed in and syncing, bills/customers/complaints/activity all round-trip. Next, in order:
+1. Rotate the pilot owner password (Settings → Cloud sync → Change password) and delete `/data/home/courierdesk/OWNER_LOGIN.txt` on the box.
+2. Re-enter the two test bills lost in the first-sync incident (CD-0002 bulk ₹4,570/82 docs, CD-0003) if still wanted.
+3. Set the optional GitHub Actions `HEALTH_URL` secret for the redundant watchdog.
+4. Print one bill on the office printer (A5 paper-size selection); confirm a due reminder fires for a real unpaid bill after 7 days.
+5. Evaluate free-plan pause/cooldown impact over a week; decide paid always-on hosting if gaps hurt.
+Then Phase 2: attachments (MinIO), shipment-event history, customer merge, global search, 10k-bill performance, desktop (C6) spike, tablet QA when hardware exists.
 
 ## Blocked / needs input
 
-Signed v1.0.0 built and device-verified. Note: an exported test backup file from QA still sits in app storage (restore fallback could revive the test bill) — harmless, and overwritten by the next real export. Still useful to collect: business address/phone/GSTIN/logo for the PDF header defaults (Q-04, editable in Settings), partner names/tracking URLs (Q-08), and a printer test for A5 output. Physical device (SM A146B) available for iteration.
+Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox free-plan pauses/cooldowns can delay sync (offline-first absorbs it); owner password rotation still pending (see Next up). Still useful to collect: business logo for PDFs (Q-04 remainder), partner names/tracking URLs (Q-08), a printer test for A5 output. Physical device (SM A146B) available for iteration via USB.
 
 ## Verification
 

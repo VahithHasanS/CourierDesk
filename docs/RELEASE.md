@@ -117,3 +117,10 @@ Keep the previous signed APK. Reinstall it over the new version only if the sign
 - Certificate SHA-256 (public): `cb35b93beebb6b5965f04899cbcbf54a80a0af9939c8a3ab07d029d00927e8dc`
 - Verified: `apksigner verify --print-certs` ✓, `flutter analyze` clean, `flutter test` 93/93, debug APK builds.
 - Device verification: installed and live-tested on SM A146B (Android 15) — onboarding, bill create/print/part-pay, restart persistence, backup export/restore/reset cycle, reminder permission + scheduled alarm, share-sheet backup. All passed (see journal 2026-12-11).
+
+## Server redeploy (instabox pilot)
+
+1. Commit code. Push changed files: `instabox push box-663e0b ./server/src/sync.ts /data/home/courierdesk/server/src/sync.ts` (single files), or push whole `server/`+`infra/` trees after committing (directory push sends tracked files only).
+2. `instabox exec box-663e0b -- 'cd /data/home/courierdesk/infra && docker compose up -d --build api'` — migrations run on API boot (watch logs for `migration applied`).
+3. Verify: `curl https://8080-agrgw5jsxyxdhp4yni7tgzk2ku.instabox.tech/healthz` and `node server/scripts/smoke.mjs` with owner env (smoke uses a throwaway device; it revokes itself at the end via refresh-reuse — expected).
+4. Keepalive on a new PC: install cron `*/25 * * * * HEALTH_URL=<published>/healthz infra/keepalive/keepalive.sh` (see docs/SYNC.md). GitHub Actions schedule mirrors it when the `HEALTH_URL` secret is set.

@@ -81,7 +81,7 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 
 ## Future
 
-- Cloud sync and multi-device (opt-in).
+- Cloud sync and multi-device (opt-in). **Done in v1.2.0 pilot** — instabox backend, offline-first delta sync, conflicts, analysis; see docs/SYNC.md. Production hardening (always-on hosting, attachments) remains.
 - Multi-branch and staff roles.
 - Courier API tracking.
 - OCR of paper bills.

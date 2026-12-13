@@ -1,6 +1,6 @@
 # Open Questions
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-13 IST (handover pass — see Resolved)
 
 Answers here are **not to be invented**. If a feature depends on one, build the configurable path and show a setup prompt.
 
@@ -15,7 +15,7 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 
 | ID | Question | Why it matters | Default until answered |
 |---|---|---|---|
-| Q-04 | Business name, branch name, address, phone, GSTIN and logo | Invoice header, onboarding, app title | CourierDesk / PC-4 Courier Desk; editable in Settings |
+| Q-04 | Business logo image | PDF header branding | Name/address/phone/GSTIN are editable in Settings → Business profile and printed on bills/PDFs (`pdfBranchLine`); a logo image field exists in prefs but is not yet rendered on PDFs |
 | Q-05 | Bill-number format and reset cycle | Bill numbering, search, invoices | `CD-YYMM-####`, monthly reset |
 | Q-06 | A real redacted sample bill | Validates the composer, invoice and reports against reality | Approved field specification |
 | Q-07 | Invoice terms, signature line and footer | PDF professionalism | Simple footer; editable |
@@ -45,3 +45,15 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 - Phone: Samsung SM A146B, Android 15 — the v1.0 test/target device. (2026-12-11)
 - Documents: A5 portrait PDF bills/statements with amount in words; office printer, no thermal. (2026-12-11, ADR-015)
 - Form factor: phone now, tablet in future. (2026-12-11, ADR-016)
+- Cloud hosting: owner's instabox VM, published URL pilot; stack
+  Fastify + PostgreSQL + Caddy via Docker Compose. (2026-12-13, ADR-022)
+- Accounts: one owner login across devices, closed signup, per-device
+  rotating refresh tokens. (2026-12-13, ADR-023)
+- Free-plan instabox limits (idle pause ~30 min, runtime caps with
+  cooldowns) accepted for the pilot; external 25-min watchdog +
+  wake-on-request keep sync working. Revisit paid always-on if gaps hurt.
+  (2026-12-13)
+- Attachments (complaint photos): deferred to a MinIO phase; not in sync v1.
+  (2026-12-13)
+- Real-time push (SSE/WebSocket): deferred; sync-on-events + 2-min
+  periodic while open is enough for the branch workflow. (2026-12-13)

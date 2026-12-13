@@ -59,7 +59,7 @@ The app must feel like a calm, premium tool — not an accounting spreadsheet an
 
 ## Not in v1
 
-- Cloud sync, multi-device real-time sync.
+- Multi-branch tenancy UI and real-time collaboration (offline-first delta sync to the owner's own instabox server shipped in v1.2.0; see docs/SYNC.md).
 - Multiple branches and staff roles.
 - Courier company API integration.
 - OCR of paper bills.

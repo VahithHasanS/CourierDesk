@@ -4,11 +4,11 @@ CourierDesk is the daily operations cockpit for the PC-4 courier branch in Namak
 
 ## Status
 
-Phase 0 — foundation. The app is under active construction. See [`docs/STATE.md`](docs/STATE.md) for the live task board and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the plan.
+**v1.2.0 shipped (2026-12-13, git tag `v1.2.0`)** — offline-first Android app with opt-in cloud sync to the owner's instabox server. See [`docs/STATE.md`](docs/STATE.md) for the live task board and [`docs/SYNC.md`](docs/SYNC.md) for the sync system.
 
 ## Key facts
 
-- Offline-first. All data stays on the device unless the user explicitly exports or shares it.
+- Offline-first. All data lives on the device; optional cloud sync to the owner's own instabox server (no third-party cloud, no analytics).
 - Money is stored in integer paise. Payment status is derived from the payment ledger.
 - English at launch, Tamil-ready.
 - Android phone and tablet now; Windows and Linux are a future target.
@@ -23,6 +23,13 @@ flutter analyze
 flutter test
 flutter run -d chrome          # fast visual iteration
 flutter run -d <device-id>     # physical Android phone
+```
+
+Backend (server/ + infra/, Docker Compose — also runs on the instabox box):
+
+```sh
+docker compose -f infra/docker-compose.yml up --build   # Caddy :8080, API, Postgres
+node server/scripts/smoke.mjs                            # end-to-end API smoke (env: BASE_URL/OWNER_EMAIL/OWNER_PASSWORD)
 ```
 
 Use `flutter devices` to find the phone. For Android USB debugging: enable Developer Options, enable USB debugging, connect the cable, accept the prompt.
@@ -53,4 +60,5 @@ A fresh agent should start at [`AGENTS.md`](AGENTS.md), then read [`docs/STATE.m
 - Risks: [`docs/RISKS.md`](docs/RISKS.md)
 - Open questions: [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md)
 - Glossary: [`docs/GLOSSARY.md`](docs/GLOSSARY.md)
+- Cloud sync protocol, deployment and operations: [`docs/SYNC.md`](docs/SYNC.md)
 - Full index: [`docs/INDEX.md`](docs/INDEX.md)

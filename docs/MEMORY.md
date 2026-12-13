@@ -71,3 +71,28 @@ Durable facts about the business, the user and the environment. Keep this file s
 - Published API URL: `https://8080-agrgw5jsxyxdhp4yni7tgzk2ku.instabox.tech` (port 8080 → Caddy). Owner login `owner@pc4.courierdesk`; the generated pilot password exists only in `/data/home/courierdesk/OWNER_LOGIN.txt` on the box (chmod 600) — never in git or memory docs. Rotate it via Settings → Cloud sync → Change password after first sign-in.
 - External watchdog: owner-PC cron every 25 min (`infra/keepalive/keepalive.sh`); optional GitHub Actions schedule needs the `HEALTH_URL` secret.
 - Free-plan limits mean the server can be paused/cooldown-delayed; the app is offline-first so sync simply waits. Revisit a paid always-on plan after the pilot.
+
+## Development environment hard-won lessons (2026-12-13)
+
+- Local Docker CLI exists but the socket is permission-denied for this
+  user. For server tests use the installed PostgreSQL 16 binaries
+  (`/usr/lib/postgresql/16/bin/initdb` into /tmp, port 5433) + compiled
+  `node dist/server.js`, or test inside the instabox (Docker works there).
+- `tool/docs_check.sh` scans markdown under `server/node_modules` (pino
+  README links fail): delete `server/node_modules` + `server/dist`
+  before running it (both are gitignored; the box rebuilds them).
+- `instabox push` of a *directory* from a git repo sends tracked files
+  only — commit new server/infra files first, or push single files.
+  The box has no `cron` package: use systemd timers (`infra/box-setup.sh`).
+- Release AndroidManifest must declare INTERNET explicitly (offline-first
+  scaffold omitted it; Flutter only auto-adds it in debug). Missing it =
+  every sync call fails with permission denied while the browser works.
+- Dart `DateTime.toIso8601String()` omits the timezone for local times —
+  naive timestamps break strict validators and mislead other devices.
+  Sync payloads convert to UTC (`lib/core/sync/outbox.dart`); the server
+  also accepts naive ISO as UTC.
+- In tests, `flutter_secure_storage` and connectivity have no plugin
+  implementations: the sync coordinator treats missing plugins as
+  signed-out (`_safeRead`, guarded connectivity listen) by design.
+- Project path contains a space (`D Drive`): quote paths in shell commands.
+- Phone serial: RZCW72092ND (SM A146B). `adb` at `~/Android/Sdk/platform-tools/adb`.

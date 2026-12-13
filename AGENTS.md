@@ -19,7 +19,7 @@ This file is loaded automatically by OpenCode. It is the contract for every huma
 2. `docs/MEMORY.md` — durable business facts, user preferences, environment.
 3. `docs/OPEN_QUESTIONS.md` — never invent an answer that is listed here.
 4. For the task: `docs/REQUIREMENTS.md` and `docs/UX_UI.md`.
-5. Before code: `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/BUSINESS_RULES.md`.
+5. Before code: `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/BUSINESS_RULES.md`; for sync/server work also `docs/SYNC.md` and the plan file referenced there.
 6. Before proposing alternatives: `docs/DECISIONS.md`.
 
 Do not start coding from chat memory alone. The repository is the source of truth.
@@ -107,6 +107,9 @@ lib/
   core/         database, errors, extensions, services, shared widgets, utils
   features/     dashboard, bills, customers, tracking, money, reports, complaints, settings
   l10n/         localisation
+  core/sync/    offline-first sync engine (outbox, coordinator, API client)
+server/         Fastify+PostgreSQL backend (deployed on instabox, see docs/SYNC.md)
+infra/          Docker Compose, Caddyfile, keepalive + backup scripts, box systemd setup
 assets/         fonts, images, illustrations
 test/           unit, widget, golden, integration
 tool/           developer scripts

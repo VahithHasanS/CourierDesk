@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-13 IST (cloud sync shipped)
 
 ## Stack
 
@@ -17,6 +17,11 @@ Last updated: 2026-12-11 14:06 IST
 | PDF | pdf + printing | Invoice A4 and 80 mm thermal |
 | Localisation | flutter_localizations + ARB | English now, Tamil-ready |
 | Utilities | intl, path_provider, uuid, collection, flutter_svg | Offline-friendly basics |
+| HTTP | dio | Typed REST client for the sync API (token refresh interceptor) |
+| Secure storage | flutter_secure_storage | Sync tokens in Android Keystore (never SharedPreferences) |
+| Connectivity | connectivity_plus | Sync triggers on network regain |
+| Deep links | url_launcher | wa.me WhatsApp links, external browser intents |
+| Backend | Fastify + TypeScript, PostgreSQL 16, Caddy (Docker Compose) | Self-hosted on instabox; see docs/SYNC.md, ADR-022 |
 
 Additional packages are added only when a feature needs them, and recorded in `docs/DECISIONS.md` if consequential.
 
@@ -161,6 +166,9 @@ interfaces in `core/`.
 - Put haptics, notifications, biometrics, sharing and file pickers behind interfaces.
 - Use responsive layouts and keyboard/mouse affordances.
 - SQLite and Drift support desktop; the main work is platform services and packaging.
+- Cloud sync is already platform-agnostic: `lib/core/sync/` depends only
+  on Drift, secure storage and connectivity seams, so the same engine
+  runs on desktop unchanged (C6 spike in docs/SYNC.md phases).
 
 ## Conventions
 
