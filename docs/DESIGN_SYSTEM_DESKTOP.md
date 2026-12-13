@@ -1,6 +1,6 @@
 # Desktop Design System
 
-Last updated: 2026-12-13 IST
+Last updated: 2026-12-14 IST (D2 implementation notes)
 Applies to: Linux and Windows desktop, v2.0.0
 Companion: [`UX_UI.md`](UX_UI.md), [`DESKTOP.md`](DESKTOP.md)
 
@@ -246,6 +246,15 @@ Examples:
   palette in light, dark and AMOLED (WCAG AA: 4.5:1 text, 3:1 UI).
 - Compact density is available today through the Appearance setting; making it
   the desktop default is a D4 settings decision.
+- `DesktopDataGrid` (`lib/core/widgets/desktop/data_grid/`) implements §7.4/§9
+  (D2.1): sticky header, pinned first column, resize, menu-based reorder/hide,
+  caller-owned selection and keyboard navigation. Column layout and sort persist
+  per grid in `UiPreferences` (`desktop.grid.<key>`).
+- The composer sheet (§7.7) is `showBillComposerSheet` (D2.6): 45 % of the
+  window clamped to 560–760 px, full height. Mobile keeps its full-screen
+  composer; the sheet is opt-in.
+- Saved views and composer drafts are local-only (`desktop.views.*`,
+  `desktop.draft.*`) and never enter the sync payload.
 
 ## 15. Related documents
 

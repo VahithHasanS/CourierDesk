@@ -88,7 +88,7 @@ Spec [`DESKTOP.md`](DESKTOP.md); tasks [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md).
 
 - D0 foundation: branch, Linux toolchain, baseline run, scripts, CI, handover docs. **DONE 2026-12-13**
 - D1 desktop shell, platform ports, router, command palette, shortcuts, theme. **DONE 2026-12-13**
-- D2 bills grids, saved views, batch actions, detail tabs, composer sheet, shipments.
+- D2 bills grids, saved views, batch actions, detail tabs, composer sheet, shipments. **DONE 2026-12-14**
 - D3 customers, complaints, money, reports, dashboard.
 - D4 settings, sync panel, auto-backup, notifications, app lock.
 - D5 performance, accessibility, packaging, QA matrix, tag `v2.0.0`.

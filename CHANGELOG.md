@@ -120,7 +120,7 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - Right-side composer sheet for desktop bill entry (560–760 px, full height, slide + fade over a dismissible barrier), opened by New bill, New bulk bill and Edit in the Bills workspace.
 - Keyboard-first composer mode: `Ctrl+Enter` saves, `Ctrl+Shift+Enter` saves and starts the next bill, a dirty close asks before discarding, and per-kind drafts autosave and are offered for restore on the next open.
-- Mobile keeps the full-screen composer unchanged.
+- Mobile keeps the full-screen composer presentation unchanged; the sheet mode is opt-in.
 - 5 new tests (317 total).
 
 ### Added — Desktop D2.7: shipments workspace
@@ -134,6 +134,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - 10 000-bill performance test: the Bills filter (now a pure `filterDesktopBills`) runs in a **8.09 ms** median, well under the 100 ms budget; the workspace mounts in ~20 ms and scrolls in ~40 ms while the grid builds only 186 cells on the first frame.
 - Bills workspace golden at 1440×900 (real fonts, fixture bills) to catch layout regressions.
 - 4 new tests (327 total).
+
+### Desktop D2 complete
+
+- D2 (Bills desktop) closed: desktop data grid, Bills workspace, saved views, batch actions, tabbed bill detail, composer sheet, shipments workspace, plus performance tests and a Bills workspace golden. `tool/verify.sh` (327 tests, docs clean) and `tool/desktop_check.sh` (Linux debug build + headless smoke) both pass. Evidence: `docs/evidence/desktop/`.
 
 ### Added — Cloud sync pilot (offline-first)
 

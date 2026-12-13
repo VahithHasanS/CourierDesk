@@ -1,7 +1,7 @@
 # CourierDesk Desktop Edition
 
-Last updated: 2026-12-13 IST (D1 complete)
-Status: **D1 complete** (platform ports, window, shell, router, master–detail, palette, shortcuts, theme); D2 next
+Last updated: 2026-12-14 IST (D2 complete)
+Status: **D2 complete** (data grid, Bills workspace, saved views, batch actions, detail pane, composer sheet, shipments); D3 next
 Target release: **v2.0.0** (Linux + Windows, same codebase as Android)
 
 This document is the product, UX and technical specification for the desktop
@@ -185,7 +185,7 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 - Edit mode reuses the form; paid-now is read-only; bulk quantity floor is the
   completed document count.
 - Draft autosave per bill kind; drafts are local only.
-- Mobile keeps the full-screen composer.
+- Mobile keeps the full-screen composer presentation; the sheet is opt-in.
 
 ### 6.5 Customers
 - Grid: name, phone, city, account type, bookings, outstanding, last booking.
@@ -267,8 +267,10 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 
 Implemented in D1.7 (the registry in `lib/app/shell/desktop/shortcuts.dart` is
 the source of truth): `Ctrl 1–8`, `Ctrl K`, `Ctrl /`, `Ctrl N`, `Ctrl Shift N`,
-`Ctrl P`, `Ctrl E`, `Delete` and `Ctrl R`. The remaining bindings belong to D2
-(composer and grid selection) and D4 (settings), and are not wired yet.
+`Ctrl P`, `Ctrl E`, `Delete` and `Ctrl R`. The composer handles `Ctrl+Enter` /
+`Ctrl+Shift+Enter` itself (D2.6, embedded mode), and the grid handles arrows,
+`Home`/`End`, `Space` and `Enter` (D2.1). Still unwired: `Ctrl+F` (list search),
+`Ctrl+,` (settings), `Shift+↑/↓` range selection, and `Esc` outside overlays.
 
 Shortcuts must not fire while a text field owns the keystroke, except the
 documented search/help/save/close combinations.
@@ -299,7 +301,9 @@ documented search/help/save/close combinations.
 
 - Reuse the seven palettes, light/dark/system, AMOLED, text scale and reduced
   motion from mobile.
-- Desktop default density: **compact**. Comfortable is available.
+- Desktop target density is **compact**. Comfortable is available; compact
+  becomes the desktop default in the D4 settings work (today it follows the
+  shared density setting).
 - Hover, focus, pressed, selected and disabled states are distinct and tested.
 - Focus ring is visible on every interactive element; keyboard focus is never
   hidden.

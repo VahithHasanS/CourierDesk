@@ -1,6 +1,6 @@
 # Desktop Task Board
 
-Last updated: 2026-12-13 IST
+Last updated: 2026-12-14 IST (D2 complete)
 Branch: `feat/desktop`
 Target: v2.0.0 (Linux + Windows)
 Spec: [`DESKTOP.md`](DESKTOP.md)
@@ -294,7 +294,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   4. Empty, loading skeleton, error states.
 - Acceptance: 10k rows smooth; columns persist; no overflow at 900 px / 200 % text.
 - Evidence: performance notes + tests.
-- Done note: 186 cells built on the first frame of 10 000 rows × 6 columns (0.3 %), 420 after an 8 000 px scroll, asserted in tests. Reorder is menu-based (keyboard reachable, no drag conflict with the table); Shift+click range selection waits for the batch bar (D2.4).
+- Done note: 186 cells built on the first frame of 10 000 rows × 6 columns (0.3 %), 420 after an 8 000 px scroll, asserted in tests. Reorder is menu-based (keyboard reachable, no drag conflict with the table); selection is Ctrl/Cmd+click and Space (Shift+click range selection remains a follow-up, also noted in D2.4).
 
 ### D2.2 — Bills grid
 - Status: DONE (2026-12-13) — [`evidence/desktop/d2.2-bills-grid.md`](evidence/desktop/d2.2-bills-grid.md)
@@ -307,7 +307,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Row hover actions and context menu.
 - Acceptance: filter/sort/search correct; bulk progress visible; amount-pending excluded from totals.
 - Evidence: screenshots + widget tests.
-- Done note: the workspace lives in `lib/features/desktop/bills/` and the Bills branch of the desktop router hosts it, so the mobile Bills screen stays as shipped. Saved views (D2.3) and the batch bar (D2.4) come next; the desktop detail tabs and composer sheet are D2.5/D2.6.
+- Done note: the workspace lives in `lib/features/desktop/bills/` and the Bills branch of the desktop router hosts it, so the mobile Bills screen stays as shipped. Saved views (D2.3), the batch bar (D2.4), the desktop detail tabs (D2.5) and the composer sheet (D2.6) were added afterwards on top of it.
 
 ### D2.3 — Filters and saved views
 - Status: DONE (2026-12-14) — [`evidence/desktop/d2.3-saved-views.md`](evidence/desktop/d2.3-saved-views.md)
@@ -344,7 +344,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   1. Extract Overview/Payments/Documents/Activity sections into reusable widgets.
   2. Compose desktop tabs; keep mobile composition identical.
   3. Sticky header actions.
-- Acceptance: mobile detail unchanged; desktop actions work; tests/goldens.
+- Acceptance: mobile detail behaviour unchanged (same widgets, same composition); desktop actions work; tests/goldens.
 - Evidence: mobile regression + desktop screenshots.
 - Done note: the sections were extracted with identical composition (the mobile widget tree is unchanged apart from the public names), so the desktop tabs and the mobile page share one source of truth. Bulk bills keep the mobile bulk detail for now.
 
@@ -381,9 +381,9 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: 10k filter 8.09 ms (budget 100 ms), 10k mount ~20 ms, scroll ~40 ms, 186 cells on the first frame. The filter is a pure function so the budget is not measured through debug-mode widget overhead.
 
 ### D2.9 — D2 commit
-- Status: DONE (2026-12-14)
+- Status: DONE (2026-12-14) — commits `939f94c..b48b2f7`; closing gates recorded in the journal
 - Depends: D2.8
-- Done note: `tool/verify.sh` and `tool/desktop_check.sh` both PASSED at the close; every D2 task has an evidence file in [`evidence/desktop/`](evidence/desktop/).
+- Done note: `tool/verify.sh` and `tool/desktop_check.sh` both PASSED at the close (recorded in the journal). D2.1–D2.8 each have an evidence file in [`evidence/desktop/`](evidence/desktop/) and its README indexes them; D2.9 is the close/commit task, so its evidence is that set plus the journal entry.
 
 ---
 

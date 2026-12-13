@@ -1,6 +1,6 @@
 # Testing and QA
 
-Last updated: 2026-12-13 IST (desktop D1)
+Last updated: 2026-12-14 IST (desktop D2)
 
 ## Strategy
 
@@ -108,7 +108,7 @@ Required desktop evidence per task (see `docs/evidence/TEMPLATE.md`):
 - Empty, loading and error states seen, not assumed.
 - Windows: **not verified** unless run on Windows; a CI compile is not QA.
 
-Desktop-specific automated tests (D1 implemented; each later task adds its own):
+Desktop-specific automated tests (D1/D2 implemented; each later task adds its own):
 
 - Platform capability matrix for Android/iOS/Linux/Windows/macOS/web/unknown
   (unit, D1.1) — a dependency bump that changes a plugin's platform support
@@ -164,16 +164,14 @@ Desktop-specific automated tests (D1 implemented; each later task adds its own):
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 
-Planned with their tasks (not implemented yet): saved-view persistence and
-filter restore, data-grid sorting/selection/keyboard navigation (D2); auto-backup
-scheduling and retention, PIN hashing/backoff, desktop reminder planning incl.
-quiet hours (D4).
+Planned with their tasks (not implemented yet): auto-backup scheduling and
+retention, PIN hashing/backoff, desktop reminder planning incl. quiet hours (D4).
 
-At the D1 close the suite was 270 tests (58 in `test/desktop`); later tasks add
-their own.
+At the D2 close the suite was 327 tests; later tasks add their own.
 
-Goldens: the shell at 1024×700, 1280×800 and 1440×900 (D1.9). Load fonts and pin
-the device pixel ratio; never regenerate a golden blindly.
+Goldens: the shell at 1024×700, 1280×800 and 1440×900 (D1.9) and the Bills
+workspace at 1440×900 (D2.8). Load fonts and pin the device pixel ratio; never
+regenerate a golden blindly.
 
 ## Commands
 

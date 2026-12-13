@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-13 IST (desktop D1 complete)
+Last updated: 2026-12-14 IST (desktop D2 complete)
 
 ## Stack
 
@@ -13,6 +13,7 @@ Last updated: 2026-12-13 IST (desktop D1 complete)
 | Database | Drift + SQLite | Typed SQL, migrations, reactive queries, aggregates, FTS |
 | Models | Freezed + json_serializable | Immutable, copyWith, unions, backup serialisation |
 | Charts | fl_chart + custom painters | Animated, themed, performant |
+| Desktop tables | two_dimensional_scrollables | Virtualised 2-D grid for the desktop data grid (ADR-028) |
 | Motion | flutter_animate + implicit animations | Consistent, reduced-motion aware |
 | PDF | pdf + printing | A5 portrait bills, bulk receipts and statements; A4 report export (ADR-015) |
 | Localisation | flutter_localizations + ARB | English now, Tamil-ready |
@@ -70,7 +71,7 @@ lib/
     settings/              setup + theme controllers
     sync/                  offline-first outbox, coordinator, API client
     utils/                 money, date formatting, haptics, WhatsApp
-    widgets/               shared widgets (desktop/ master–detail + splitter)
+    widgets/               shared widgets (desktop/ master–detail, splitter, data grid)
   features/
     bills/  complaints/  customers/  dashboard/  money/  onboarding/  reports/  settings/
 test/

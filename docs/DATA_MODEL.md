@@ -1,6 +1,6 @@
 # Data Model
 
-Last updated: 2026-12-13 IST (schema v6)
+Last updated: 2026-12-14 IST (schema v6; desktop D2 notes)
 
 ## Conventions
 
@@ -333,6 +333,6 @@ Settings → Cloud sync → Sync analysis. Newest 100 rows kept.
 
 No schema change. Desktop reads and writes the same Drift database (schema v6)
 through the same DAOs and controllers. Desktop-only UI preferences (window
-bounds, splitter widths, column layout, density, saved views) are stored in
-local preferences, are not part of any synced entity, and must never be added
-to the backup or sync payload as business data.
+bounds, splitter widths, column layout, density, saved views, composer drafts)
+are stored in local preferences, are not part of any synced entity, and must
+never be added to the backup or sync payload as business data.

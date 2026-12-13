@@ -296,7 +296,7 @@ Exit criteria:
 ### D2.6 composer sheet
 
 - `showBillComposerSheet` (`lib/features/desktop/bills/bill_composer_sheet.dart`): right-side sheet 560–760 px wide, full height, radius on the leading edge, slide + fade.
-- The composer gained an `embedded` mode: compact header with close, `Ctrl+Enter` save, `Ctrl+Shift+Enter` save & new, dirty-close confirmation (Keep editing / Discard) and per-kind draft autosave with a restore banner (`UiPreferences`, `desktop.draft.*`). Mobile keeps the full-screen composer unchanged.
+- The composer gained an `embedded` mode: compact header with close, `Ctrl+Enter` save, `Ctrl+Shift+Enter` save & new, dirty-close confirmation (Keep editing / Discard) and per-kind draft autosave with a restore banner (`UiPreferences`, `desktop.draft.*`). Mobile keeps the full-screen composer presentation unchanged (the sheet mode is opt-in).
 - New bill and Edit in the Bills workspace use the sheet.
 - Tests 312 → **317**. Screenshot: [`evidence/desktop/d2.6-composer-sheet.md`](evidence/desktop/d2.6-composer-sheet.md).
 

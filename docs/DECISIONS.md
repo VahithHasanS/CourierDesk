@@ -279,6 +279,9 @@ pinned first column, virtualised rows and horizontal scrolling. Building
 one grid component, rather than one per screen, keeps sorting, selection,
 keyboard navigation, column preferences and density consistent. 10k-row
 target; no nested `ListView` per row.
+(2026-12-14 update) Implemented as `DesktopDataGrid` in D2.1
+(`lib/core/widgets/desktop/data_grid/`); see
+[`evidence/desktop/d2.1-data-grid.md`](evidence/desktop/d2.1-data-grid.md).
 
 ## ADR-029 — Window management with native frame and clamped remembered bounds
 

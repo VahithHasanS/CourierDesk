@@ -31,12 +31,13 @@ screenshots and manual QA notes.
 | D1.7 shortcuts and help | [`d1.7-shortcuts-help.md`](d1.7-shortcuts-help.md) | 2026-12-13 | PASS on Linux (Xvfb): 264 tests, registry conflict-free |
 | D1.8 theme and density | [`d1.8-theme-density.md`](d1.8-theme-density.md) | 2026-12-13 | PASS on Linux (Xvfb): 267 tests, contrast AA for all 21 theme combos |
 | D1.9 tests and mobile regression | [`d1.9-tests-regression.md`](d1.9-tests-regression.md) | 2026-12-13 | PASS: 270 tests, shell goldens, Android debug APK builds |
+| D1.10 D1 milestone close | D1.1–D1.9 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-13 | PASS: `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |
 | D2.1 desktop data grid | [`d2.1-data-grid.md`](d2.1-data-grid.md) | 2026-12-13 | PASS: 290 tests, 186 cells built for 10k rows |
 | D2.2 Bills grid | [`d2.2-bills-grid.md`](d2.2-bills-grid.md) | 2026-12-13 | PASS: 298 tests, real-app screenshot with seeded demo data |
-| D2.3 saved views | [`d2.3-saved-views.md`](d2.3-saved-views.md) | 2026-12-14 | PASS: 306 tests, filters + grid layout restored |
+| D2.3 saved views | [`d2.3-saved-views.md`](d2.3-saved-views.md) | 2026-12-14 | PASS: 306 tests, filters + grid layout restored; local-only |
 | D2.4 batch actions | [`d2.4-batch-actions.md`](d2.4-batch-actions.md) | 2026-12-14 | PASS: 311 tests, selection-scoped actions |
 | D2.5 bill detail pane | [`d2.5-bill-detail-pane.md`](d2.5-bill-detail-pane.md) | 2026-12-14 | PASS: 312 tests, real-app screenshot of the tabs |
 | D2.6 composer sheet | [`d2.6-composer-sheet.md`](d2.6-composer-sheet.md) | 2026-12-14 | PASS: 317 tests, keyboard save + drafts |
 | D2.7 shipments grid | [`d2.7-shipments-grid.md`](d2.7-shipments-grid.md) | 2026-12-14 | PASS: 323 tests on a real in-memory DB |
 | D2.8 tests, goldens, performance | [`d2.8-tests-goldens-performance.md`](d2.8-tests-goldens-performance.md) | 2026-12-14 | PASS: 327 tests, 10k filter 8.09 ms (budget 100 ms) |
-| D1.10 D1 milestone close | D1.1–D1.9 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-13 | PASS: `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |
+| D2.9 D2 milestone close | D2.1–D2.8 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-14 | PASS: `tool/verify.sh` (327 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |
