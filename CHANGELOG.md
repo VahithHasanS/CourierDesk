@@ -158,6 +158,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - The Money branch of the desktop router hosts it; mobile keeps its Money screen.
 - 5 new tests (344 total).
 
+### Added — Desktop D3.4: reports workspace
+
+- Desktop Reports workspace (`lib/features/desktop/reports/`): period chips with a custom date range, six KPI cards from the shared `BusinessMetrics`, tappable Booked by / Account type / Payment method breakdowns that drill the bill table down, CSV export of exactly the visible rows through the save dialog, and an A4 report PDF through `BillPdf.buildReport`.
+- Every number comes from the same `Insights` helpers as the mobile reports.
+- 5 new tests (349 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

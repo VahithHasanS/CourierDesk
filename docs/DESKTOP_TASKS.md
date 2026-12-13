@@ -417,12 +417,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the four sections are full-width grids; the cash book is the payments tab's method split for now and recording settlements stays on mobile.
 
 ### D3.4 — Reports desktop
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d3.4-reports-desktop.md`](evidence/desktop/d3.4-reports-desktop.md)
 - Size: L
 - Depends: D3.3
 - Goal: Wide reports, drill-down, export/print.
 - Acceptance: numbers match Insights; CSV/PDF; drill-down filters.
 - Evidence: screenshots + export files.
+- Done note: the numbers are literally Insights' output; the drill-down also narrows the CSV. The trend/aging charts from mobile are still missing here.
 
 ### D3.5 — Dashboard desktop
 - Status: TODO
