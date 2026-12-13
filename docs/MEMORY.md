@@ -137,3 +137,10 @@ Durable facts about the business, the user and the environment. Keep this file s
   restored bounds are clamped into the visible monitor, keeping at least
   120 px reachable. Runtime evidence is Xvfb (no WM); min-size enforcement
   needs a real window manager.
+- Desktop shell facts (D1.3): `DesktopShell` lives in
+  `lib/app/shell/desktop/` and is selected in `router.dart` by
+  `appPlatformProvider`; Android keeps `AdaptiveShell`. flutter_test reports
+  `TargetPlatform.android` by default, so mobile widget tests stay on the
+  mobile shell and desktop tests must override `appPlatformProvider`.
+  Xvfb has no window manager, so rail/menu clicks need a real pointer tool
+  (no `xdotool` installed; a small XTest helper works).

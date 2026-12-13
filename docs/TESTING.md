@@ -119,6 +119,10 @@ Desktop-specific automated tests (added in D1/D2):
 - The desktop-only "Window and layout" reset hook (appears on Linux, absent on
   Android; resets the fake service and clears saved bounds on confirm) —
   widget, D1.2.
+- Desktop shell: platform selection (Linux gets `DesktopShell`, Android keeps
+  the bottom navigation), rail extended/compact rules, branch switching,
+  breadcrumbs, theme menu, command palette keyboard paths, and the overflow
+  matrix at 900/1024/1280/1440/1920 plus 900 px at text scale 2.0 (widget, D1.3).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).

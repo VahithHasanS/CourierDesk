@@ -42,9 +42,15 @@ void main() {
   }
 
   Future<void> openMore(WidgetTester tester) async {
-    // The rail labels sit inside the destination's ink area, so hit testing
-    // legitimately lands on the destination, not the label itself.
-    await tester.tap(find.text('More').last, warnIfMissed: false);
+    // Desktop shell: the More screen is the Settings destination, found by
+    // tooltip because the rail is icon-only at these widths. Android keeps the
+    // mobile bottom navigation.
+    final settingsDestination = find.byTooltip('Settings');
+    if (settingsDestination.evaluate().isNotEmpty) {
+      await tester.tap(settingsDestination);
+    } else {
+      await tester.tap(find.text('More').last, warnIfMissed: false);
+    }
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }

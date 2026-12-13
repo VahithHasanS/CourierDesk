@@ -24,3 +24,4 @@ screenshots and manual QA notes.
 | D0 foundation (toolchain, baseline run, scripts, CI, docs) | [`d0-foundation.md`](d0-foundation.md) | 2026-12-13 | PASS on Linux; Windows not in scope |
 | D1.1 platform capability ports | [`d1.1-platform-ports.md`](d1.1-platform-ports.md) | 2026-12-13 | PASS (175 tests, web build); no UI yet |
 | D1.2 window management | [`d1.2-window-management.md`](d1.2-window-management.md) | 2026-12-13 | PASS on Linux (Xvfb): geometry measured; Windows runtime not verified |
+| D1.3 desktop shell | [`d1.3-desktop-shell.md`](d1.3-desktop-shell.md) | 2026-12-13 | PASS on Linux (Xvfb): 209 tests, light/dark at 900/1280/1920 |

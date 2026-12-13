@@ -187,7 +187,8 @@ lib/core/platform/          platform capability ports (no dart:io in shared code
   notifications_port.dart   scheduled (Windows) vs in-app (Linux)
   secure_storage_port.dart  keyring availability + session fallback
   lock_service.dart         PIN (PBKDF2) + optional Windows Hello
-lib/app/shell/desktop/      DesktopShell, rail, top command bar, shortcuts
+lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs
+lib/core/command_palette/   palette overlay + command model (fuzzy index in D1.6)
 lib/app/router_desktop.dart desktop routes (mobile router untouched)
 lib/app/theme/desktop_theme.dart  hover/focus/table/menu/dialog theming
 lib/core/widgets/desktop/   data grid, master–detail, splitter, palette

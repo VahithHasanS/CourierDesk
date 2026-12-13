@@ -30,6 +30,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Measured on Xvfb (real Linux build): first run `1280x800+160+100`; user move to `1100x700+120+90` saved and restored on relaunch; oversized saved bounds clamped to `1600x1000+1480+880`; reset to centred `1280x800`. Windows runtime still not verified (compile only).
 - 11 new tests (186 total).
 
+### Added — Desktop D1.3: desktop shell and command palette
+
+- Desktop shell (`lib/app/shell/desktop/`): grouped left rail (eight destinations in four groups, extended at ≥1400 px and text scale ≤1.3, icon-only below with tooltips and badges), top command bar (breadcrumbs, global search trigger, sync chip, notification and theme menus, account menu), and a platform check in the router that keeps the Android `AdaptiveShell` untouched.
+- `DesktopSizes` design tokens (top bar, rail, list pane, aside, content max, palette width, grid rows) added without changing the mobile tokens.
+- Command palette (`lib/core/command_palette/`) with grouped results, keyboard navigation (`Ctrl+K`, arrows, Enter, Esc), empty state and footer hints. A simple prefix/substring filter for now; the fuzzy matcher and record index arrive in D1.6.
+- 23 new tests (209 total): shell selection per platform, rail modes, branch switching, breadcrumbs, theme menu, palette keyboard paths, and the 900–1920 px overflow matrix including 900 px at text scale 2.0.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

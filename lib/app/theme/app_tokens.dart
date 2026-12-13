@@ -36,6 +36,45 @@ abstract final class Sizes {
   static const double expandedBreakpoint = 1240;
 }
 
+/// Desktop-only measurements (Linux/Windows shell, v2.0.0).
+///
+/// The mobile [Sizes] stay untouched: desktop is an additive layout, not a
+/// second meaning for the phone numbers. Values come from
+/// `DESIGN_SYSTEM_DESKTOP.md` §3.
+abstract final class DesktopSizes {
+  /// Below this width the app keeps the mobile shell (DESKTOP.md §4.2).
+  static const double minWindowWidth = 900;
+  static const double minWindowHeight = 600;
+
+  static const double topBarMin = 56;
+  static const double railCompact = 72;
+  static const double railExtended = 236;
+
+  /// Extended rail breakpoint. Below this the rail is icon-only.
+  static const double railExtendedBreakpoint = 1400;
+
+  /// At or below this text scale the extended rail can show labels.
+  static const double railMaxTextScale = 1.3;
+
+  static const double listMin = 380;
+  static const double listMax = 520;
+  static const double listDefault = 440;
+  static const double aside = 320;
+  static const double contentMax = 1400;
+  static const double paletteWidth = 640;
+
+  /// Row heights for the desktop data grid.
+  static const double rowCompact = 36;
+  static const double rowComfortable = 44;
+
+  /// Below this top-bar width the global search is an icon, not a field.
+  static const double searchFieldMinWidth = 760;
+  static const double searchFieldWidth = 300;
+
+  /// Below this top-bar width the sync chip loses its label.
+  static const double syncLabelMinWidth = 980;
+}
+
 abstract final class Motion {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration standard = Duration(milliseconds: 240);

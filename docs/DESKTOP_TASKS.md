@@ -172,7 +172,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: window_manager pinned to 0.5.2 (0.6+ moved to the nativeapi FFI layer, 0.7 needs Flutter ≥ 3.50); min-size hint applied after `show()` (GDK drops pre-realise geometry hints); on Xvfb the app restored 1100×700 at (120, 90) after a user move, clamped oversized saved bounds to 1600×1000 at (1480, 880), and reset to the centred default 1280×800.
 
 ### D1.3 — Desktop shell
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.3-desktop-shell.md`](evidence/desktop/d1.3-desktop-shell.md)
 - Size: L
 - Depends: D1.1, D1.2
 - Goal: Premium shell with custom rail and top command bar.
@@ -184,6 +184,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Keep mobile `AdaptiveShell` untouched; select shell by platform.
 - Acceptance: clean at 900/1024/1280/1440/1920; no overflow; rail collapses; focus visible.
 - Evidence: screenshots light/dark at three widths.
+- Done note: rail extends only when width ≥ 1400 **and** text scale ≤ 1.3; the search field and sync label also collapse by available width. The minimal palette makes the search trigger real (D1.6 adds the matcher and record index). Screenshots are Xvfb captures with both themes forced through the stored theme preference (the headless platform reports dark by default).
 
 ### D1.4 — Desktop router
 - Status: TODO

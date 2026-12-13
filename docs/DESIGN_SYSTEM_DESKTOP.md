@@ -88,7 +88,9 @@ visible. Test contrast.
 ## 7. Components
 
 ### 7.1 Desktop shell
-- Top bar 56 px, rail 72/236 px, content fills the rest.
+- Top bar 56 px, rail 72/236 px, content fills the rest. Implemented as
+  `DesktopShell`/`DesktopRail`/`DesktopTopBar` (D1.3); the rail extends only
+  when the window is ≥ 1400 px **and** text scale ≤ 1.3.
 - Breadcrumbs truncate from the left, never wrap.
 - Global search looks like a field but opens the palette; `Ctrl+K` hint on the right.
 - Sync chip: icon + short state; amber pending, red attention, green synced.
