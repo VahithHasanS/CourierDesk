@@ -381,8 +381,9 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: 10k filter 8.09 ms (budget 100 ms), 10k mount ~20 ms, scroll ~40 ms, 186 cells on the first frame. The filter is a pure function so the budget is not measured through debug-mode widget overhead.
 
 ### D2.9 — D2 commit
-- Status: TODO
+- Status: DONE (2026-12-14)
 - Depends: D2.8
+- Done note: `tool/verify.sh` and `tool/desktop_check.sh` both PASSED at the close; every D2 task has an evidence file in [`evidence/desktop/`](evidence/desktop/).
 
 ---
 

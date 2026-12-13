@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 06:05 IST
+Last updated: 2026-12-14 06:40 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -96,7 +96,7 @@ Exit criteria:
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
 | D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
-| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | IN PROGRESS (D2.8 done) | Ditto | build |
+| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | COMPLETE (D2.1–D2.9) | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
@@ -312,11 +312,17 @@ Exit criteria:
 - Measured: **8.09 ms** median for 10 000 bills (budget 100 ms), ~20 ms mount, ~40 ms scroll, and the grid builds 186 cells on the first frame of 10k rows.
 - Bills workspace golden at 1440×900 with the real fonts, plus 3 performance tests. Tests 323 → **327**. Evidence: [`evidence/desktop/d2.8-tests-goldens-performance.md`](evidence/desktop/d2.8-tests-goldens-performance.md).
 
+### D2.9 D2 milestone close
+
+- All D2 tasks (D2.1–D2.8) are DONE with evidence linked from [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md).
+- Final gates: `tool/verify.sh` PASSED (327/327 tests, docs 0 warnings) and `tool/desktop_check.sh` PASSED (Linux debug build + headless smoke, clean startup log).
+- D2 delivered: the desktop data grid, the Bills workspace, saved views, batch actions, the tabbed bill detail, the composer sheet and the shipments workspace.
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D2.9** closes D2, then D3 starts with the desktop customers workspace. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D3.1** desktop customers workspace, then D3.2 complaints, D3.3 money, D3.4 reports, D3.5 dashboard. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
