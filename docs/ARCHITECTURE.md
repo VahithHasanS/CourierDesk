@@ -188,7 +188,7 @@ lib/core/preferences/     AppPreferences (business/theme) + UiPreferences (layou
   notifications_port.dart   scheduled (Windows) vs in-app (Linux)
   secure_storage_port.dart  keyring availability + session fallback
   lock_service.dart         PIN (PBKDF2) + optional Windows Hello
-lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs
+lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs, shortcuts + help sheet
 lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile router untouched)
 lib/app/theme/desktop_theme.dart  hover/focus/table/menu/dialog theming

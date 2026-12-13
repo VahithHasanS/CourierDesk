@@ -28,3 +28,4 @@ screenshots and manual QA notes.
 | D1.4 desktop router | [`d1.4-desktop-router.md`](d1.4-desktop-router.md) | 2026-12-13 | PASS on Linux (Xvfb): 213 tests, 8 destinations + deep links; Windows compile only |
 | D1.5 master–detail scaffold | [`d1.5-master-detail.md`](d1.5-master-detail.md) | 2026-12-13 | PASS on Linux (Xvfb): 232 tests, splitter persisted across relaunch |
 | D1.6 command palette | [`d1.6-command-palette.md`](d1.6-command-palette.md) | 2026-12-13 | PASS on Linux (Xvfb): 250 tests, ranking pinned |
+| D1.7 shortcuts and help | [`d1.7-shortcuts-help.md`](d1.7-shortcuts-help.md) | 2026-12-13 | PASS on Linux (Xvfb): 264 tests, registry conflict-free |

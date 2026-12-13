@@ -59,6 +59,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Recent commands are remembered in `UiPreferences` and shown first when the palette opens empty.
 - 18 new tests (250 total) for the ranking bands, keyword hits, group ordering, recents, index coverage and identifier-first results.
 
+### Added — Desktop D1.7: shortcuts and help
+
+- One shortcut registry (`lib/app/shell/desktop/shortcuts.dart`) feeds both the key bindings and the `Ctrl+/` help sheet, so the help can never advertise a key that is not wired. A conflict test fails the build if two actions ever share an activator.
+- Bindings: `Ctrl 1`–`Ctrl 8` for the eight destinations, `Ctrl K` search, `Ctrl /` help, `Ctrl N` new bill, `Ctrl Shift N` new bulk bill, `Ctrl P` print the selected bill, `Ctrl E` edit it, `Delete` delete it (with confirmation) and `Ctrl R` sync now.
+- Text-field safety: Delete is disabled while a text field has focus (it keeps deleting characters there); search and help stay available while typing.
+- `confirmDeleteBill` gained a `popOnSuccess` flag so the desktop shell can reuse it without popping the shell.
+- 14 new tests (264 total): registry integrity and hints, help open/close, destination digits, composer, Delete without a selection, and Delete ignored while typing.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

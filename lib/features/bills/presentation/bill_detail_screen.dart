@@ -51,6 +51,7 @@ Future<void> confirmDeleteBill(
   WidgetRef ref,
   Bill bill, {
   int completedDocuments = 0,
+  bool popOnSuccess = true,
 }) async {
   Haptics.tap();
   final confirmed = await showDialog<bool>(
@@ -87,7 +88,9 @@ Future<void> confirmDeleteBill(
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text('${bill.billNo} deleted.')));
-  context.pop();
+  // The desktop shell calls this from a shortcut, where there is no detail
+  // route to pop.
+  if (popOnSuccess) context.pop();
 }
 
 void openBillEditor(BuildContext context, Bill bill, {int minQuantity = 1}) {

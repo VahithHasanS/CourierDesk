@@ -231,7 +231,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: ranking is pinned by tests (exact bill number, tracking id and phone each land on the record first), the index reads existing providers only, and recent commands persist in `UiPreferences`. Screenshot taken from the real build with XTest key events.
 
 ### D1.7 — Shortcuts and help
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.7-shortcuts-help.md`](evidence/desktop/d1.7-shortcuts-help.md)
 - Size: M
 - Depends: D1.3
 - Goal: Every frequent action has a shortcut and discoverable help.
@@ -242,6 +242,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Wire navigation, new bill, search, print, edit, delete, sync.
 - Acceptance: shortcuts work from the shell; help matches behaviour; tests.
 - Evidence: shortcut test output + screenshot.
+- Done note: one registry feeds both the key bindings and the `Ctrl+/` sheet, so they cannot drift; a conflict test fails the build if two actions ever share keys. Delete yields to focused text fields. Print/edit/delete act on the bill selected in the Bills workspace and explain themselves when nothing is selected.
 
 ### D1.8 — Desktop theme and density
 - Status: TODO

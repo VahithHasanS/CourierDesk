@@ -138,6 +138,13 @@ Desktop-specific automated tests (added in D1/D2):
 - Palette index: every destination and action present, exact bill number /
   tracking id / phone land on the record first, per-group cap, newest kept
   (unit, D1.6).
+- Shortcut registry: unique ids, no activator conflicts, one digit per
+  destination, core actions registered once, text-safe flags, bindings cover
+  every activator, readable hints (unit, D1.7).
+- Shortcut behaviour: `Ctrl+/` opens and Esc closes help, `Ctrl+digit` switches
+  destination, `Ctrl+N` opens the composer, Delete without a selection only
+  explains itself, and Delete is ignored while a text field has focus
+  (widget, D1.7).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).

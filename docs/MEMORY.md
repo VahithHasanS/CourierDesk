@@ -157,3 +157,7 @@ Durable facts about the business, the user and the environment. Keep this file s
   (bills, customers, complaints, expenses, destinations, actions) and ranks via
   `matcher.dart`; hidden `keywords` carry phone/tracking/AWB so an identifier
   finds its record. Recents live in `UiPreferences` (`desktop.palette.recent`).
+- Shortcuts (D1.7): `lib/app/shell/desktop/shortcuts.dart` is the single registry
+  feeding both the `Shortcuts` bindings and the `Ctrl+/` help sheet; never add a
+  binding outside it (the conflict test only sees the registry). Delete yields to
+  focused text fields through an Action whose `isEnabled` checks `EditableText`.

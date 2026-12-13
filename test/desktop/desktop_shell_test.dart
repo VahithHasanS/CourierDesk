@@ -370,6 +370,72 @@ void main() {
     });
   });
 
+  group('shortcuts (D1.7)', () {
+    Future<void> pressCtrl(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Ctrl+/ opens the help sheet and Esc closes it', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.slash);
+
+      // The title and the row that documents the Ctrl+/ shortcut itself.
+      expect(find.text('Keyboard shortcuts'), findsWidgets);
+      expect(find.text('NAVIGATION'), findsOneWidget);
+      expect(find.text('BILLS'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Keyboard shortcuts'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Ctrl+digit switches destination', (tester) async {
+      await pumpApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.digit2);
+      final rail = tester.widget<DesktopRail>(find.byType(DesktopRail));
+      expect(rail.destinations[rail.selectedIndex].id, 'bills');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Ctrl+N opens the composer', (tester) async {
+      await pumpApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyN);
+      expect(find.byType(BillComposerScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Delete without a selected bill explains instead of acting', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pumpAndSettle();
+      expect(find.text('Select a bill to delete.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Delete keeps editing text when a field has focus', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      expect(find.byType(CommandPalette), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pumpAndSettle();
+      expect(find.text('Select a bill to delete.'), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('breadcrumbs', () {
     test('builds a trail and drops the query string', () {
       expect(desktopCrumbsFor('/home').single.label, 'Home');
