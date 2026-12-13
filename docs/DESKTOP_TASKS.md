@@ -272,9 +272,10 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: shell goldens at 1024/1280/1440 with real fonts and a static fixture; 270/270 tests; Android debug APK builds locally. "No mobile diff" means the mobile shell files are unchanged and the remaining mobile edits are additive (documented in the evidence).
 
 ### D1.10 — D1 commit
-- Status: TODO
+- Status: DONE (2026-12-13)
 - Depends: D1.9
 - Acceptance: clean tree, all gates, screenshots linked.
+- Done note: `tool/verify.sh` and `tool/desktop_check.sh` both PASSED at the close; every D1 task has an evidence file in [`evidence/desktop/`](evidence/desktop/) and the rail/top bar/shell screenshots are linked from its README.
 
 ---
 

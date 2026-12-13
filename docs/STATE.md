@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-13 20:35 IST
+Last updated: 2026-12-13 21:10 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -95,7 +95,7 @@ Exit criteria:
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
 | D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
-| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | IN PROGRESS (D1.9 done) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
+| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
@@ -251,11 +251,17 @@ Exit criteria:
 - `flutter build apk --debug` succeeds locally (189 s), and the mobile shell files (`adaptive_shell.dart`, `brand_mark.dart`) are byte-identical to `main`; the changed mobile files are additive and listed in the evidence.
 - Evidence: [`evidence/desktop/d1.9-tests-regression.md`](evidence/desktop/d1.9-tests-regression.md).
 
+### D1.10 D1 milestone close
+
+- All D1 tasks (D1.1–D1.9) are DONE with evidence linked from [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md).
+- Final gates: `tool/verify.sh` PASSED (270/270 tests, docs 0 warnings) and `tool/desktop_check.sh` PASSED (Linux debug build + headless smoke, clean startup log).
+- D1 delivered: platform capability ports, remembered window, the eight-destination desktop shell, the desktop router, master–detail with a persisted splitter, the command palette, the shortcut registry + help, the desktop theme layer, and shell goldens.
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D1.10** closes D1 (clean tree, gates, evidence linked), then D2 starts with the desktop data grid. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D2.1** desktop data grid (virtualised, sortable, resizable columns), then D2.2 saved views and the Bills workspace. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
