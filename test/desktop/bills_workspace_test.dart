@@ -1,0 +1,214 @@
+import 'package:courierdesk/app/theme/app_theme.dart';
+import 'package:courierdesk/app/theme/desktop_theme.dart';
+import 'package:courierdesk/core/demo/demo_providers.dart';
+import 'package:courierdesk/core/demo/models.dart';
+import 'package:courierdesk/core/preferences/app_preferences.dart';
+import 'package:courierdesk/core/providers/app_providers.dart';
+import 'package:courierdesk/core/settings/theme_settings.dart';
+import 'package:courierdesk/core/utils/money.dart';
+import 'package:courierdesk/core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import 'package:courierdesk/features/bills/presentation/bill_detail_screen.dart';
+import 'package:courierdesk/features/desktop/bills/bills_desktop_workspace.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The desktop Bills workspace is the first real consumer of the grid: the
+/// numbers it shows must match the mobile screen's rules (the ledger is the
+/// authority, amount-pending bills never inflate totals).
+void main() {
+  Bill bill({
+    required String id,
+    required String billNo,
+    BillKind kind = BillKind.small,
+    int actual = 100000,
+    int paid = 0,
+    bool actualKnown = true,
+    String toName = 'Ravi',
+    String source = 'Branch',
+    String? trackingId,
+    String? awb,
+    DateTime? date,
+  }) {
+    final booked = date ?? DateTime(2026, 12, 10);
+    return Bill(
+      id: id,
+      billNo: billNo,
+      customerId: 'c-$id',
+      fromName: 'PC-4 Desk',
+      fromCity: 'NAMAKKAL',
+      fromPhone: '9842011223',
+      toName: toName,
+      toCity: 'Chennai',
+      toPhone: '9842099887',
+      actualPaise: actual,
+      paidPaise: paid,
+      bookingDate: booked,
+      submittedAt: booked,
+      source: source,
+      account: 'CASH',
+      paymentMethod: 'Wallet',
+      trackingStatus: ShipmentStatus.booked,
+      kind: kind,
+      quantity: kind == BillKind.bulk ? 10 : 1,
+      trackingId: trackingId,
+      awb: awb,
+      actualKnown: actualKnown,
+    );
+  }
+
+  late SharedPreferences prefs;
+
+  Future<void> pump(
+    WidgetTester tester, {
+    List<Bill>? bills,
+    Size size = const Size(1400, 900),
+    double textScale = 1,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    final appPrefs = AppPreferences(prefs);
+
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appPreferencesProvider.overrideWithValue(appPrefs),
+          initialBillsProvider.overrideWithValue(
+            bills ??
+                [
+                  bill(
+                    id: 'b1',
+                    billNo: 'CD-2612-0001',
+                    actual: 185000,
+                    paid: 100000,
+                    trackingId: 'NKL637001',
+                  ),
+                  bill(
+                    id: 'b2',
+                    billNo: 'CD-2612-0002',
+                    actual: 50000,
+                    paid: 50000,
+                    toName: 'Meena',
+                    source: 'Route',
+                  ),
+                  bill(
+                    id: 'b3',
+                    billNo: 'CD-2612-0003',
+                    actual: 9000,
+                    actualKnown: false,
+                    toName: 'Pending Customer',
+                  ),
+                  bill(
+                    id: 'b4',
+                    billNo: 'CD-BULK-0001',
+                    kind: BillKind.bulk,
+                    actual: 400000,
+                    paid: 0,
+                    toName: 'Bulk Customer',
+                  ),
+                ],
+          ),
+        ],
+        child: MaterialApp(
+          theme: withDesktopTheme(
+            buildAppTheme(
+              const ThemeSettings(density: AppDensity.compact),
+              Brightness.light,
+            ),
+            density: AppDensity.compact,
+          ),
+          home: const Scaffold(body: BillsDesktopWorkspace()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+
+  testWidgets('lists small bills with amounts, dues and status', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('CD-2612-0001'), findsOneWidget);
+    expect(find.text('CD-2612-0002'), findsOneWidget);
+    expect(find.text('CD-2612-0003'), findsOneWidget);
+    // Bulk bills are on their own tab.
+    expect(find.text('CD-BULK-0001'), findsNothing);
+    expect(find.text('Ravi'), findsWidgets);
+    expect(find.text('Meena'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('totals exclude amount-pending bills and say so', (tester) async {
+    await pump(tester);
+    final priced = 185000 + 50000;
+    expect(
+      find.textContaining(Money.format(priced)),
+      findsWidgets,
+      reason: 'booked total only counts priced bills',
+    );
+    expect(find.textContaining('1 amount pending'), findsOneWidget);
+  });
+
+  testWidgets('search narrows the list', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), 'Meena');
+    await tester.pump();
+    expect(find.text('CD-2612-0002'), findsOneWidget);
+    expect(find.text('CD-2612-0001'), findsNothing);
+  });
+
+  testWidgets('search can find a tracking id', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), 'NKL637001');
+    await tester.pump();
+    expect(find.text('CD-2612-0001'), findsOneWidget);
+    expect(find.text('CD-2612-0002'), findsNothing);
+  });
+
+  testWidgets('the bulk tab shows bulk bills with document progress', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Bulk bills'));
+    await tester.pump();
+    expect(find.text('CD-BULK-0001'), findsOneWidget);
+    expect(find.text('0/10'), findsOneWidget);
+    expect(find.text('CD-2612-0001'), findsNothing);
+  });
+
+  testWidgets('an empty result explains and offers to clear filters', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), 'nothing matches this');
+    await tester.pump();
+    expect(find.text('No bills match these filters'), findsOneWidget);
+    await tester.tap(find.text('Clear all filters'));
+    await tester.pump();
+    expect(find.text('CD-2612-0001'), findsOneWidget);
+  });
+
+  testWidgets('selecting a row opens the detail pane', (tester) async {
+    await pump(tester);
+    expect(find.byType(BillDetailView), findsNothing);
+    await tester.tap(find.text('CD-2612-0001'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(BillDetailView), findsOneWidget);
+    expect(find.byType(DesktopDataGrid<Bill>), findsOneWidget);
+  });
+
+  testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {
+    await pump(tester, size: const Size(900, 700), textScale: 2.0);
+    expect(find.byType(BillsDesktopWorkspace), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -11,6 +11,7 @@ import '../features/complaints/presentation/complaints_screen.dart';
 import '../features/customers/presentation/customer_detail_screen.dart';
 import '../features/customers/presentation/customers_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
+import '../features/desktop/bills/bills_desktop_workspace.dart';
 import '../features/money/presentation/money_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
@@ -84,7 +85,9 @@ GoRouter buildDesktopRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/bills',
-                builder: (context, state) => const BillsScreen(),
+                // Desktop composition (grid + detail pane); mobile keeps its
+                // own BillsScreen.
+                builder: (context, state) => const BillsDesktopWorkspace(),
               ),
             ],
           ),

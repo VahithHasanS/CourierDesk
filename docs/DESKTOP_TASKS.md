@@ -297,7 +297,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: 186 cells built on the first frame of 10 000 rows × 6 columns (0.3 %), 420 after an 8 000 px scroll, asserted in tests. Reorder is menu-based (keyboard reachable, no drag conflict with the table); Shift+click range selection waits for the batch bar (D2.4).
 
 ### D2.2 — Bills grid
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d2.2-bills-grid.md`](evidence/desktop/d2.2-bills-grid.md)
 - Size: L
 - Depends: D2.1
 - Goal: Desktop bills workspace.
@@ -307,6 +307,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Row hover actions and context menu.
 - Acceptance: filter/sort/search correct; bulk progress visible; amount-pending excluded from totals.
 - Evidence: screenshots + widget tests.
+- Done note: the workspace lives in `lib/features/desktop/bills/` and the Bills branch of the desktop router hosts it, so the mobile Bills screen stays as shipped. Saved views (D2.3) and the batch bar (D2.4) come next; the desktop detail tabs and composer sheet are D2.5/D2.6.
 
 ### D2.3 — Filters and saved views
 - Status: TODO

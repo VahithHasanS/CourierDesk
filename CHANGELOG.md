@@ -90,6 +90,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Immediate single-click selection: double click is detected by click timing instead of `onDoubleTap`, which would delay every click by the double-tap timeout.
 - 20 new tests (290 total), including a virtualisation measurement: 186 cells built on the first frame of 10 000 rows × 6 columns.
 
+### Added — Desktop D2.2: Bills workspace
+
+- `BillsDesktopWorkspace` (`lib/features/desktop/bills/`): Small/Bulk tabs, search, date/source/payment/bulk filters, a live summary (`N shown · ₹ booked · ₹ due · N amount pending`) and the desktop data grid with bill no, date, customer, route, account, documents (bulk progress), amount, paid, due, status, tracking ID, AWB and source.
+- Row hover actions and a context menu for print, WhatsApp (small bills with a usable number), edit and delete (with confirmation); the existing bill detail sits beside the list in the master–detail pane.
+- Amount-pending bills are excluded from the totals and counted separately, matching the mobile rules.
+- The desktop Bills branch hosts the workspace; the mobile Bills screen is unchanged.
+- 8 new tests (298 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

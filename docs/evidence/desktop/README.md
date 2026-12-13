@@ -32,4 +32,5 @@ screenshots and manual QA notes.
 | D1.8 theme and density | [`d1.8-theme-density.md`](d1.8-theme-density.md) | 2026-12-13 | PASS on Linux (Xvfb): 267 tests, contrast AA for all 21 theme combos |
 | D1.9 tests and mobile regression | [`d1.9-tests-regression.md`](d1.9-tests-regression.md) | 2026-12-13 | PASS: 270 tests, shell goldens, Android debug APK builds |
 | D2.1 desktop data grid | [`d2.1-data-grid.md`](d2.1-data-grid.md) | 2026-12-13 | PASS: 290 tests, 186 cells built for 10k rows |
+| D2.2 Bills grid | [`d2.2-bills-grid.md`](d2.2-bills-grid.md) | 2026-12-13 | PASS: 298 tests, real-app screenshot with seeded demo data |
 | D1.10 D1 milestone close | D1.1–D1.9 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-13 | PASS: `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |
