@@ -144,3 +144,8 @@ Durable facts about the business, the user and the environment. Keep this file s
   mobile shell and desktop tests must override `appPlatformProvider`.
   Xvfb has no window manager, so rail/menu clicks need a real pointer tool
   (no `xdotool` installed; a small XTest helper works).
+- Desktop routing (D1.4): `lib/app/router_desktop.dart` holds the eight-branch
+  desktop router; `routerProvider` in `router.dart` selects it by
+  `appPlatformProvider`, and the mobile router is `buildMobileRouter` with
+  unchanged routes. The shell maps a location that names a destination to its
+  branch and pushes everything deeper.

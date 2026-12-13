@@ -95,9 +95,10 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     await showCommandPalette(context, items: items);
   }
 
-  /// A crumb that names a destination switches branch (keeps its state);
-  /// anything deeper is pushed.
-  void _selectCrumb(String location) {
+  /// A location that names a destination switches branch (keeping its state);
+  /// anything deeper is pushed. Used by breadcrumbs and the top-bar menus, so
+  /// `/settings` never pushes a second copy of the shell.
+  void _openLocation(String location) {
     for (var i = 0; i < widget.destinations.length; i++) {
       if (widget.destinations[i].location == location) {
         widget.onSelected(i);
@@ -115,7 +116,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     final extended = DesktopRail.shouldExtend(width, textScale);
 
     return DesktopNavigationScope(
-      push: widget.onOpenLocation,
+      push: _openLocation,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.keyK, control: true):
@@ -147,8 +148,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                       DesktopTopBar(
                         location: widget.location,
                         onSearch: _openPalette,
-                        onOpenLocation: widget.onOpenLocation,
-                        onBreadcrumbSelected: _selectCrumb,
+                        onOpenLocation: _openLocation,
+                        onBreadcrumbSelected: _openLocation,
                       ),
                       Expanded(child: widget.child),
                     ],

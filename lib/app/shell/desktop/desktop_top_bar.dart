@@ -481,7 +481,7 @@ class _AccountButton extends ConsumerWidget {
         for (final (icon, label, location) in [
           (Icons.storefront_outlined, 'Business profile', '/more/business'),
           (Icons.cloud_sync_outlined, 'Cloud sync', '/more/cloud-sync'),
-          (Icons.settings_outlined, 'Settings', '/more'),
+          (Icons.settings_outlined, 'Settings', '/settings'),
           (Icons.info_outline_rounded, 'About CourierDesk', '/more/about'),
         ])
           MenuItemButton(
@@ -489,12 +489,6 @@ class _AccountButton extends ConsumerWidget {
             onPressed: () => onOpenLocation(location),
             child: Text(label),
           ),
-        const Divider(height: 1),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.lock_outline_rounded, size: 18),
-          onPressed: () => onOpenLocation('/more'),
-          child: const Text('App lock'),
-        ),
       ],
     );
   }

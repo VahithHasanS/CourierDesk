@@ -187,7 +187,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: rail extends only when width ≥ 1400 **and** text scale ≤ 1.3; the search field and sync label also collapse by available width. The minimal palette makes the search trigger real (D1.6 adds the matcher and record index). Screenshots are Xvfb captures with both themes forced through the stored theme preference (the headless platform reports dark by default).
 
 ### D1.4 — Desktop router
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.4-desktop-router.md`](evidence/desktop/d1.4-desktop-router.md)
 - Size: M
 - Depends: D1.3
 - Goal: Desktop routes without touching the mobile router.
@@ -198,6 +198,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Keep deep links working.
 - Acceptance: every desktop destination and detail route opens; mobile router unchanged.
 - Evidence: navigation smoke test.
+- Done note: `routerProvider` selects `buildDesktopRouter` on desktop and the unchanged `buildMobileRouter` otherwise. The `/more/...` pushed routes were kept verbatim so existing pushes and deep links still resolve. Detail pages still open full-screen over the shell until D1.5/D2 move them into panes.
 
 ### D1.5 — Master–detail scaffold
 - Status: TODO

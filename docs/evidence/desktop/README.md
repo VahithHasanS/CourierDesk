@@ -25,3 +25,4 @@ screenshots and manual QA notes.
 | D1.1 platform capability ports | [`d1.1-platform-ports.md`](d1.1-platform-ports.md) | 2026-12-13 | PASS (175 tests, web build); no UI yet |
 | D1.2 window management | [`d1.2-window-management.md`](d1.2-window-management.md) | 2026-12-13 | PASS on Linux (Xvfb): geometry measured; Windows runtime not verified |
 | D1.3 desktop shell | [`d1.3-desktop-shell.md`](d1.3-desktop-shell.md) | 2026-12-13 | PASS on Linux (Xvfb): 209 tests, light/dark at 900/1280/1920 |
+| D1.4 desktop router | [`d1.4-desktop-router.md`](d1.4-desktop-router.md) | 2026-12-13 | PASS on Linux (Xvfb): 213 tests, 8 destinations + deep links; Windows compile only |

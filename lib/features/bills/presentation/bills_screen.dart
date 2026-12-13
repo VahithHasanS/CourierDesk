@@ -37,7 +37,11 @@ enum _BillsDatePreset { all, today, week, month, last30, custom }
 const _billSources = ['Branch', 'Route', 'CCC', 'PC-4', 'Other'];
 
 class BillsScreen extends ConsumerStatefulWidget {
-  const BillsScreen({super.key});
+  const BillsScreen({super.key, this.initialView = BillsView.bookings});
+
+  /// Which segment opens first. The desktop "Shipments" destination passes
+  /// [BillsView.shipments]; mobile always uses the default.
+  final BillsView initialView;
 
   @override
   ConsumerState<BillsScreen> createState() => _BillsScreenState();
@@ -58,6 +62,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   @override
   void initState() {
     super.initState();
+    _view = widget.initialView;
     _gridView = ref.read(appPreferencesProvider).billsGridView;
   }
 

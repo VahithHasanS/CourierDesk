@@ -37,6 +37,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Command palette (`lib/core/command_palette/`) with grouped results, keyboard navigation (`Ctrl+K`, arrows, Enter, Esc), empty state and footer hints. A simple prefix/substring filter for now; the fuzzy matcher and record index arrive in D1.6.
 - 23 new tests (209 total): shell selection per platform, rail modes, branch switching, breadcrumbs, theme menu, palette keyboard paths, and the 900–1920 px overflow matrix including 900 px at text scale 2.0.
 
+### Added — Desktop D1.4: desktop router
+
+- `lib/app/router_desktop.dart` (ADR-026): the desktop shell now hosts eight real branches (Home, Bills, Customers, Money, Reports, Shipments, Complaints, Settings) plus every pushed route the app uses (`/bills/new`, `/bills/:billId`, `/customers/:customerId`, `/more/*`), so deep links and in-screen pushes keep working on Linux and Windows.
+- `routerProvider` selects the desktop router on desktop platforms and otherwise the mobile router, whose routes were not changed (`buildMobileRouter`).
+- `BillsScreen` gained an additive `initialView` parameter so the Shipments destination opens the Shipments segment; mobile keeps the default.
+- The shell now routes a location that names a destination to its branch and pushes anything deeper (breadcrumbs, account menu), so no control opens a second copy of the shell.
+- 4 new tests (213 total): every destination opens its screen, Shipments opens its segment, deep links resolve without throwing, and the bulk composer kind is preserved.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

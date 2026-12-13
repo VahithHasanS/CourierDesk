@@ -22,15 +22,24 @@ import '../features/settings/presentation/cloud_sync_screen.dart';
 import '../features/settings/presentation/data_screen.dart';
 import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/notifications_screen.dart';
+import 'router_desktop.dart';
 import 'shell/adaptive_shell.dart';
-import 'shell/desktop/desktop_destination.dart';
-import 'shell/desktop/desktop_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-/// The router is a provider so onboarding completion can drive a redirect
-/// without rebuilding and losing the navigation stack.
+/// Selects the router for the current platform (ADR-026).
+///
+/// Desktop (Linux/Windows) gets `router_desktop.dart`; Android/iOS keep this
+/// file's mobile router unchanged. The provider stays the single entry point
+/// watched by the app.
 final routerProvider = Provider<GoRouter>((ref) {
+  return ref.watch(appPlatformProvider).isDesktop
+      ? buildDesktopRouter(ref)
+      : buildMobileRouter(ref);
+});
+
+/// The mobile router: five-destination AdaptiveShell, unchanged since v1.2.0.
+GoRouter buildMobileRouter(Ref ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(setupControllerProvider, (_, _) {
     refresh.value = refresh.value + 1;
@@ -54,12 +63,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OnboardingScreen(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          if (ref.watch(appPlatformProvider).isDesktop) {
-            return _buildDesktopShell(context, state, navigationShell);
-          }
-          return AdaptiveShell(navigationShell: navigationShell);
-        },
+        builder: (context, state, navigationShell) =>
+            AdaptiveShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -166,51 +171,5 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AboutScreen(),
       ),
     ],
-  );
-});
-
-/// D1.3 bridge between the desktop shell and the existing five mobile
-/// branches. D1.4 replaces it with the desktop router's eight real branches;
-/// until then only destinations that actually exist are shown, so the rail has
-/// no dead items.
-const Map<String, int> _desktopBranchByDestination = {
-  'home': 0,
-  'bills': 1,
-  'customers': 2,
-  'money': 3,
-  'settings': 4,
-};
-
-Widget _buildDesktopShell(
-  BuildContext context,
-  GoRouterState state,
-  StatefulNavigationShell navigationShell,
-) {
-  final destinations = [
-    for (final destination in kDesktopDestinations)
-      if (_desktopBranchByDestination.containsKey(destination.id)) destination,
-  ];
-  var selected = -1;
-  for (var i = 0; i < destinations.length; i++) {
-    if (_desktopBranchByDestination[destinations[i].id] ==
-        navigationShell.currentIndex) {
-      selected = i;
-      break;
-    }
-  }
-  return DesktopShell(
-    destinations: destinations,
-    selectedIndex: selected,
-    location: state.uri.path,
-    onSelected: (index) {
-      final branch = _desktopBranchByDestination[destinations[index].id];
-      if (branch == null) return;
-      navigationShell.goBranch(
-        branch,
-        initialLocation: branch == navigationShell.currentIndex,
-      );
-    },
-    onOpenLocation: (location) => context.push(location),
-    child: navigationShell,
   );
 }

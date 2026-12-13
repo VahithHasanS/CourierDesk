@@ -1,13 +1,17 @@
 import 'package:courierdesk/app/app.dart';
+import 'package:courierdesk/app/router.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_breadcrumbs.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_rail.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_shell.dart';
 import 'package:courierdesk/core/command_palette/command_item.dart';
 import 'package:courierdesk/core/command_palette/command_palette.dart';
+import 'package:courierdesk/core/demo/models.dart';
 import 'package:courierdesk/core/platform/app_platform.dart';
 import 'package:courierdesk/core/platform/platform_providers.dart';
 import 'package:courierdesk/core/preferences/app_preferences.dart';
 import 'package:courierdesk/core/providers/app_providers.dart';
+import 'package:courierdesk/features/bills/presentation/bill_composer_screen.dart';
+import 'package:courierdesk/features/bills/presentation/bills_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,7 +121,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows only destinations the router hosts', (tester) async {
+    testWidgets('shows all eight desktop destinations', (tester) async {
       await pumpApp(tester);
       final rail = tester.widget<DesktopRail>(find.byType(DesktopRail));
       expect(rail.destinations.map((destination) => destination.id), [
@@ -125,6 +129,9 @@ void main() {
         'bills',
         'customers',
         'money',
+        'reports',
+        'shipments',
+        'complaints',
         'settings',
       ]);
     });
@@ -269,6 +276,82 @@ void main() {
       await pumpApp(tester, size: const Size(900, 600), systemTextScale: 2.0);
       expect(find.byType(DesktopShell), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('desktop router (D1.4)', () {
+    Future<void> goTo(WidgetTester tester, String location) async {
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      container.read(routerProvider).go(location);
+      await tester.pump();
+      await settle(tester);
+    }
+
+    testWidgets('every rail destination opens its screen', (tester) async {
+      await pumpApp(tester);
+      for (final (destination, expected) in [
+        ('Home', 'Needs attention'),
+        ('Bills', 'Small bills'),
+        ('Customers', 'Customers'),
+        ('Money', 'Money'),
+        ('Reports', 'Reports'),
+        ('Shipments', 'Shipments'),
+        ('Complaints', 'Complaints'),
+        ('Settings', 'More'),
+      ]) {
+        await tapRailDestination(tester, destination);
+        expect(
+          find.text(expected),
+          findsWidgets,
+          reason: '$destination should render "$expected"',
+        );
+        expect(tester.takeException(), isNull, reason: destination);
+      }
+    });
+
+    testWidgets('shipments destination opens the Shipments segment', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tapRailDestination(tester, 'Shipments');
+      final bills = tester.widget<BillsScreen>(find.byType(BillsScreen));
+      expect(bills.initialView, BillsView.shipments);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('deep links resolve pushed routes', (tester) async {
+      await pumpApp(tester);
+      for (final location in [
+        '/bills/new',
+        '/bills/CD-MISSING',
+        '/customers/C-MISSING',
+        '/more/reports',
+        '/more/complaints',
+        '/more/appearance',
+        '/more/business',
+        '/more/cloud-sync',
+        '/more/data',
+        '/more/notifications',
+        '/more/about',
+      ]) {
+        await goTo(tester, location);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'deep link $location must not throw',
+        );
+      }
+    });
+
+    testWidgets('the composer resolves with its bulk kind', (tester) async {
+      await pumpApp(tester);
+      await goTo(tester, '/bills/new?kind=bulk');
+      final composer = tester.widget<BillComposerScreen>(
+        find.byType(BillComposerScreen),
+      );
+      expect(composer.kind, BillKind.bulk);
     });
   });
 

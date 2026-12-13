@@ -123,6 +123,10 @@ Desktop-specific automated tests (added in D1/D2):
   the bottom navigation), rail extended/compact rules, branch switching,
   breadcrumbs, theme menu, command palette keyboard paths, and the overflow
   matrix at 900/1024/1280/1440/1920 plus 900 px at text scale 2.0 (widget, D1.3).
+- Desktop router: all eight destinations open their screen, the Shipments
+  destination opens the Shipments segment, every pushed route resolves from a
+  deep link without throwing, and `/bills/new?kind=bulk` keeps its kind
+  (widget, D1.4).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).
