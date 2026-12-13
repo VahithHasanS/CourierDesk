@@ -154,6 +154,7 @@ Desktop-specific automated tests (D1 implemented; each later task adds its own):
 - Saved views: full round-trip, defaults for missing values, invalid entries rejected, save/rename/delete persisted, replace-by-name, corrupt stored data, and a view restoring its filters across a remount (unit + widget, D2.3).
 - Batch actions: the bar appears for a multi-selection and clears, copy ids, CSV export of exactly the selection through a fake save service, the WhatsApp summary before sending, and batch delete confirming and removing only the selected bills (widget, D2.4).
 - Detail pane: selecting a bill opens the tabbed pane with its sticky actions, and the tabs switch to the payments and activity sections (widget, D2.5).
+- Performance: the pure Bills filter over 10 000 bills stays under the 100 ms budget, the filter is exact, and the workspace mounts and scrolls 10 000 bills without materialising rows (unit + widget, D2.8).
 - Composer sheet: opens at 45 % of the window, `Ctrl+Enter` validates an empty form and saves a filled one, the dirty-close confirmation keeps editing or discards, and a draft autosaves and restores (widget, D2.6).
 - Shipments workspace: small bills only, stage filtering, search by AWB/tracking/customer, row selection, and a status update landing on the bill and in its activity trail (widget on an in-memory Drift database, D2.7).
 - Data grid: rendering, 10 000-row virtualisation bounds, 900 px at text scale

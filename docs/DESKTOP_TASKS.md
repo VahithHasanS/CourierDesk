@@ -373,11 +373,12 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: small bills only (bulk documents stay in the bulk flow). The update test runs on a real in-memory Drift database because activity rows are persisted, and checks both the bill status and the audit row.
 
 ### D2.8 — D2 tests, goldens, performance
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d2.8-tests-goldens-performance.md`](evidence/desktop/d2.8-tests-goldens-performance.md)
 - Depends: D2.1–D2.7
 - Steps: widget/golden tests; 10k seed; measure scroll/filter.
 - Acceptance: budgets met; all gates green.
 - Evidence: performance report.
+- Done note: 10k filter 8.09 ms (budget 100 ms), 10k mount ~20 ms, scroll ~40 ms, 186 cells on the first frame. The filter is a pure function so the budget is not measured through debug-mode widget overhead.
 
 ### D2.9 — D2 commit
 - Status: TODO

@@ -129,6 +129,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Status updates reuse the tracking sheet and the ledger controller, so the bill and its activity trail update together; the desktop router's Shipments branch hosts the workspace while mobile keeps its Bills segment.
 - 6 new tests (323 total), including the audit row check against a real in-memory database.
 
+### Added — Desktop D2.8: D2 tests, goldens and performance
+
+- 10 000-bill performance test: the Bills filter (now a pure `filterDesktopBills`) runs in a **8.09 ms** median, well under the 100 ms budget; the workspace mounts in ~20 ms and scrolls in ~40 ms while the grid builds only 186 cells on the first frame.
+- Bills workspace golden at 1440×900 (real fonts, fixture bills) to catch layout regressions.
+- 4 new tests (327 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

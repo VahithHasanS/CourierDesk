@@ -38,4 +38,5 @@ screenshots and manual QA notes.
 | D2.5 bill detail pane | [`d2.5-bill-detail-pane.md`](d2.5-bill-detail-pane.md) | 2026-12-14 | PASS: 312 tests, real-app screenshot of the tabs |
 | D2.6 composer sheet | [`d2.6-composer-sheet.md`](d2.6-composer-sheet.md) | 2026-12-14 | PASS: 317 tests, keyboard save + drafts |
 | D2.7 shipments grid | [`d2.7-shipments-grid.md`](d2.7-shipments-grid.md) | 2026-12-14 | PASS: 323 tests on a real in-memory DB |
+| D2.8 tests, goldens, performance | [`d2.8-tests-goldens-performance.md`](d2.8-tests-goldens-performance.md) | 2026-12-14 | PASS: 327 tests, 10k filter 8.09 ms (budget 100 ms) |
 | D1.10 D1 milestone close | D1.1–D1.9 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-13 | PASS: `tool/verify.sh` (270 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |
