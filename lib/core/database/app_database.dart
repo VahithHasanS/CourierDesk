@@ -838,6 +838,19 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Marks every synced row as never-uploaded (account switch): the
+  /// initial-upload sweep re-queues them under the new account. Local
+  /// data itself is kept.
+  Future<void> resetSyncVersions() async {
+    await transaction(() async {
+      await customStatement('UPDATE bills_table SET sync_version = 0');
+      await customStatement('UPDATE bulk_documents_table SET sync_version = 0');
+      await customStatement('UPDATE customers_table SET sync_version = 0');
+      await customStatement('UPDATE expenses_table SET sync_version = 0');
+      await customStatement('UPDATE complaints_table SET sync_version = 0');
+    });
+  }
+
   /// Wipes every synced entity locally (sync epoch reset / account switch).
   Future<void> deleteAllSyncedEntities() async {
     await transaction(() async {

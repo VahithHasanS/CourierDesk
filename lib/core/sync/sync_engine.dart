@@ -175,37 +175,50 @@ class SyncCoordinator {
     }
   }
 
-  /// First sign-in on a device that already holds offline data: queue an
-  /// upsert for every existing row so the cloud converges. Runs only
-  /// while nothing has ever been pulled (lastSeq == 0) and the outbox is
-  /// empty, so it never re-fires after a successful sync.
+  /// Queues an upsert for every row this device has never synced
+  /// (syncVersion == 0) that is not already queued. Runs at start and at
+  /// sign-in, so pre-existing offline data converges to the cloud and a
+  /// partially-failed first sync heals itself on the next launch.
+  /// Payments ride along with their bill's first sync (the server
+  /// dedupes them by id, so re-queueing is safe but wasteful).
   Future<void> _enqueueInitialUploadIfNeeded() async {
     final db = this.db;
     if (db == null) return;
     final meta = await db.loadSyncMeta();
-    if (meta.lastSeq != 0 || meta.accountId == null) return;
-    if (await db.countOutbox() > 0) return;
+    if (meta.accountId == null) return;
+    final queued = await db.loadOutbox(limit: 10000);
+    final queuedKeys = queued.map((o) => '${o.entity}:${o.entityId}').toSet();
     final bills = await db.loadBills();
+    final freshBillIds = bills
+        .where((b) => b.syncVersion == 0)
+        .map((b) => b.id)
+        .toSet();
     final payments = await db.loadPayments();
     final documents = await db.loadBulkDocuments();
     final customers = await db.loadCustomers();
     final expenses = await db.loadExpenses();
     final complaints = await db.loadComplaints();
-    if (bills.isEmpty &&
-        payments.isEmpty &&
-        documents.isEmpty &&
-        customers.isEmpty &&
-        expenses.isEmpty &&
-        complaints.isEmpty) {
-      return;
-    }
     await persistWithOutbox(db, (_) async {}, [
-      for (final c in customers) customerDraft(c, baseSeq: c.syncVersion),
-      for (final b in bills) billDraft(b, baseSeq: b.syncVersion),
-      for (final p in payments) paymentDraft(p),
-      for (final d in documents) bulkDocumentDraft(d, baseSeq: d.syncVersion),
-      for (final e in expenses) expenseDraft(e, baseSeq: e.syncVersion),
-      for (final c in complaints) complaintDraft(c, baseSeq: c.syncVersion),
+      for (final c in customers)
+        if (c.syncVersion == 0 && !queuedKeys.contains('customers:${c.id}'))
+          customerDraft(c, baseSeq: 0),
+      for (final b in bills)
+        if (b.syncVersion == 0 && !queuedKeys.contains('bills:${b.id}'))
+          billDraft(b, baseSeq: 0),
+      for (final p in payments)
+        if (freshBillIds.contains(p.billId) &&
+            !queuedKeys.contains('bill_payments:${p.id}'))
+          paymentDraft(p),
+      for (final d in documents)
+        if (d.syncVersion == 0 &&
+            !queuedKeys.contains('bulk_documents:${d.id}'))
+          bulkDocumentDraft(d, baseSeq: 0),
+      for (final e in expenses)
+        if (e.syncVersion == 0 && !queuedKeys.contains('expenses:${e.id}'))
+          expenseDraft(e, baseSeq: 0),
+      for (final c in complaints)
+        if (c.syncVersion == 0 && !queuedKeys.contains('complaints:${c.id}'))
+          complaintDraft(c, baseSeq: 0),
     ]);
   }
 
@@ -257,8 +270,13 @@ class SyncCoordinator {
       final differentAccount =
           meta.accountId != null && meta.accountId != session.accountId;
       if (differentAccount) {
-        // Never push one account's queued ops (or cursor) into another.
-        await db!.deleteAllSyncedEntities();
+        // Never push one account's queued ops (or cursor) into another,
+        // and never delete local data on an account switch: drop the old
+        // queue and version-stamp every row back to 0 so the initial
+        // sweep re-uploads it under the new account.
+        await db!.delete(db!.syncOutboxTable).go();
+        await db!.delete(db!.syncConflictsTable).go();
+        await db!.resetSyncVersions();
       }
       await db!.saveSyncMeta(
         SyncMetaTableCompanion(
@@ -585,6 +603,24 @@ class SyncCoordinator {
             'Sync needs a fresh start. Sign in again.',
           );
         }
+        // Safety: never destroy local rows that never reached the server.
+        // If any exist (or ops are still queued), abort this pull loudly
+        // instead of wiping — the sweep/push path will converge them.
+        final queued = await db.countOutbox();
+        final hasUnsynced =
+            queued > 0 ||
+            (await db.loadBills()).any((b) => b.syncVersion == 0) ||
+            (await db.loadCustomers()).any((c) => c.syncVersion == 0) ||
+            (await db.loadBulkDocuments()).any((d) => d.syncVersion == 0) ||
+            (await db.loadExpenses()).any((e) => e.syncVersion == 0) ||
+            (await db.loadComplaints()).any((c) => c.syncVersion == 0);
+        if (hasUnsynced) {
+          throw _RejectedException(
+            'Cloud data changed shape (reset from another device?). '
+            'Unsynced changes on this phone were kept — tap Sync again '
+            'after reviewing, or sign out and back in.',
+          );
+        }
         await db.deleteAllSyncedEntities();
         meta = meta.copyWith(lastSeq: 0, epoch: page.epoch);
         await db.saveSyncMeta(
@@ -634,8 +670,19 @@ class SyncCoordinator {
     final db = this.db!;
     switch (entity) {
       case 'bills':
+        final remote = BackupCodec.billFromJson(payload);
+        final localPayments = await db.loadPayments();
+        final localPaid = localPayments
+            .where((p) => p.billId == remote.id)
+            .fold<int>(0, (sum, p) => sum + p.amountPaise);
         await db.upsertBill(
-          BackupCodec.billFromJson(payload).copyWith(
+          remote.copyWith(
+            // The server derives paid from its ledger copy; if our
+            // payments have not uploaded yet, their sum wins locally
+            // until the push lands and the next pull converges.
+            paidPaise: remote.paidPaise == 0 && localPaid > 0
+                ? localPaid
+                : remote.paidPaise,
             syncVersion: seq,
             clearDeletedAt: true,
             updatedAt: DateTime.now(),

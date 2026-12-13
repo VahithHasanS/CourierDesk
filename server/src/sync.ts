@@ -112,7 +112,12 @@ export const ENTITY_CONFIG: Record<EntityName, EntityConfig> = {
 
 const idStr = z.string().min(1).max(128);
 const money = z.number().int().min(0).max(9_000_000_000_000);
-const isoDate = z.string().datetime({ offset: true });
+// Accept ISO timestamps with offset/Z, and naive ones (treated as UTC)
+// so older clients that emit naive local strings still sync.
+const isoDate = z.preprocess((v) => {
+  if (typeof v !== 'string') return v;
+  return /(Z|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`;
+}, z.string().datetime({ offset: true }));
 const optStr = z.string().max(2000).nullish();
 const reqStr = z.string().max(2000);
 
@@ -313,6 +318,9 @@ async function recordMutation(
   op: SyncOp,
   result: OpResult,
 ): Promise<void> {
+  // Rejected ops are NOT recorded: a repaired client may retry the same
+  // mutation id, and recording the failure would dedupe it forever.
+  if (result.status === 'rejected') return;
   await db.query(
     `INSERT INTO processed_mutations(account_id, mutation_id, entity, entity_id, status, server_seq)
      VALUES ($1,$2,$3,$4,$5,$6)

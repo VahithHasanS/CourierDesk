@@ -49,12 +49,37 @@ Future<void> persistWithOutbox(
   });
 }
 
+/// Sync payloads carry UTC ISO-8601 so every device/server interprets the
+/// same instant. (Dart's local `toIso8601String()` omits the offset, which
+/// strict validators reject.)
+Map<String, dynamic> _utcPayload(Map<String, dynamic> payload) {
+  const dateKeys = {
+    'bookingDate',
+    'submittedAt',
+    'paidAt',
+    'createdAt',
+    'updatedAt',
+    'lastBooking',
+    'spentAt',
+    'followUpAt',
+  };
+  return payload.map((key, value) {
+    if (value is String && dateKeys.contains(key)) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) {
+        return MapEntry(key, parsed.toUtc().toIso8601String());
+      }
+    }
+    return MapEntry(key, value);
+  });
+}
+
 OutboxDraft billDraft(Bill bill, {required int baseSeq}) => OutboxDraft(
   entity: 'bills',
   entityId: bill.id,
   op: 'upsert',
   baseSeq: baseSeq,
-  payload: BackupCodec.billToJson(bill),
+  payload: _utcPayload(BackupCodec.billToJson(bill)),
 );
 
 OutboxDraft paymentDraft(BillPayment payment) => OutboxDraft(
@@ -62,7 +87,7 @@ OutboxDraft paymentDraft(BillPayment payment) => OutboxDraft(
   entityId: payment.id,
   op: 'upsert',
   baseSeq: 0,
-  payload: BackupCodec.paymentToJson(payment),
+  payload: _utcPayload(BackupCodec.paymentToJson(payment)),
 );
 
 OutboxDraft customerDraft(Customer customer, {required int baseSeq}) =>
@@ -71,7 +96,7 @@ OutboxDraft customerDraft(Customer customer, {required int baseSeq}) =>
       entityId: customer.id,
       op: 'upsert',
       baseSeq: baseSeq,
-      payload: BackupCodec.customerToJson(customer),
+      payload: _utcPayload(BackupCodec.customerToJson(customer)),
     );
 
 OutboxDraft expenseDraft(Expense expense, {required int baseSeq}) =>
@@ -80,7 +105,7 @@ OutboxDraft expenseDraft(Expense expense, {required int baseSeq}) =>
       entityId: expense.id,
       op: 'upsert',
       baseSeq: baseSeq,
-      payload: BackupCodec.expenseToJson(expense),
+      payload: _utcPayload(BackupCodec.expenseToJson(expense)),
     );
 
 OutboxDraft complaintDraft(Complaint complaint, {required int baseSeq}) =>
@@ -89,7 +114,7 @@ OutboxDraft complaintDraft(Complaint complaint, {required int baseSeq}) =>
       entityId: complaint.id,
       op: 'upsert',
       baseSeq: baseSeq,
-      payload: BackupCodec.complaintToJson(complaint),
+      payload: _utcPayload(BackupCodec.complaintToJson(complaint)),
     );
 
 OutboxDraft bulkDocumentDraft(BulkDocument document, {required int baseSeq}) =>
@@ -98,7 +123,7 @@ OutboxDraft bulkDocumentDraft(BulkDocument document, {required int baseSeq}) =>
       entityId: document.id,
       op: 'upsert',
       baseSeq: baseSeq,
-      payload: BackupCodec.bulkDocumentToJson(document),
+      payload: _utcPayload(BackupCodec.bulkDocumentToJson(document)),
     );
 
 OutboxDraft deleteDraft(String entity, String entityId, int baseSeq) =>

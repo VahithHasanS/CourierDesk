@@ -19,6 +19,7 @@ class FakeSyncApi implements SyncApi {
   final entities = <String, Map<String, dynamic>>{};
   final seenMutations = <String, int>{};
   String? conflictOnMutationId;
+  bool forceEpochMismatch = false;
 
   @override
   Future<AuthSession> login({
@@ -137,6 +138,17 @@ class FakeSyncApi implements SyncApi {
     required int limit,
     required int epoch,
   }) async {
+    if (forceEpochMismatch) {
+      return PullPage(
+        epoch: 99,
+        epochMismatch: true,
+        resyncRequired: false,
+        changes: const [],
+        cursor: since,
+        hasMore: false,
+        latestSeq: seq,
+      );
+    }
     final page = changes.where((c) => c.seq > since).take(limit).toList();
     return PullPage(
       epoch: epoch,
@@ -171,11 +183,16 @@ class FakeSyncApi implements SyncApi {
   }
 }
 
-Bill testBill({int actualPaise = 10000, int syncVersion = 0}) {
+Bill testBill({
+  int actualPaise = 10000,
+  int syncVersion = 0,
+  String id = 'b-1',
+  String billNo = 'CD-2612-0001',
+}) {
   final now = DateTime(2026, 12, 13, 10);
   return Bill(
-    id: 'b-1',
-    billNo: 'CD-2612-0001',
+    id: id,
+    billNo: billNo,
     customerId: 'c-1',
     fromName: 'Zarira',
     fromCity: 'Namakkal',
@@ -306,6 +323,58 @@ void main() {
       expect(saved.syncVersion, greaterThan(0));
     },
   );
+
+  test('sweep queues only never-synced rows on later starts', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    await coordinator.syncNow();
+    expect(api.entities['bills:b-1'], isNotNull);
+
+    // A second bill created offline before sync existed (direct DB row,
+    // version 0, no outbox op), plus its payment.
+    final second = testBill(
+      id: 'b-2',
+      billNo: 'CD-2612-0002',
+      actualPaise: 457000,
+    );
+    await db.upsertBill(second);
+    await db.upsertPayment(
+      BillPayment(
+        id: 'p-2',
+        billId: 'b-2',
+        amountPaise: 1000,
+        method: 'Wallet',
+        paidAt: DateTime(2026, 12, 13, 11),
+      ),
+    );
+
+    // Simulate relaunch: fresh login path sweeps version-0 rows only.
+    await coordinator.login(
+      email: 'owner@pc4.test',
+      password: 'password-123',
+      serverUrl: 'http://fake.local',
+      deviceName: 'test-device',
+    );
+
+    expect(api.entities['bills:b-2']?['billNo'], 'CD-2612-0002');
+    expect(api.entities['bill_payments:p-2']?['amountPaise'], 1000);
+    expect(await db.countOutbox(), 0);
+  });
+
+  test('epoch mismatch never wipes never-synced local rows', () async {
+    // A bill that only exists locally (never synced, nothing queued).
+    await db.upsertBill(testBill());
+    api.forceEpochMismatch = true;
+
+    final state = await coordinator.syncNow();
+
+    expect(state.phase, SyncPhase.failed);
+    final bills = await db.loadBills();
+    expect(bills, hasLength(1));
+    expect(bills.single.billNo, 'CD-2612-0001');
+  });
 
   test('keep-mine resolution re-queues against the server version', () async {
     final bill = testBill();
