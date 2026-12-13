@@ -160,15 +160,58 @@ the offline build. The same protocol serves future Windows/Linux builds;
 platform seams (secure storage, connectivity, lifecycle) stay behind
 interfaces in `core/`.
 
-## Future Windows/Linux
+## Desktop platforms (Linux + Windows, v2.0.0)
 
-- Keep domain and data layers free of Android imports.
-- Put haptics, notifications, biometrics, sharing and file pickers behind interfaces.
-- Use responsive layouts and keyboard/mouse affordances.
-- SQLite and Drift support desktop; the main work is platform services and packaging.
-- Cloud sync is already platform-agnostic: `lib/core/sync/` depends only
-  on Drift, secure storage and connectivity seams, so the same engine
-  runs on desktop unchanged (C6 spike in docs/SYNC.md phases).
+The desktop edition is the same app, not a fork. Spec: `docs/DESKTOP.md`;
+board: `docs/DESKTOP_TASKS.md`; toolchains: `docs/BUILD.md`; ADR-026..035.
+
+### What is shared (unchanged)
+
+- Drift database (schema v6), migrations, DAOs, models, money/insights logic.
+- Cloud sync engine (`lib/core/sync/`), outbox, conflicts, secure-token seams.
+- Feature controllers/providers, PDF service, barcode/QR, WhatsApp helpers.
+- Design tokens, palettes, typography, light/dark/AMOLED, text scale.
+
+### What is desktop-only (additive)
+
+```text
+lib/core/platform/          platform capability ports + conditional imports
+  app_platform.dart         isDesktop/isLinux/isWindows + capability flags
+  window_service.dart       window_manager wrapper (min size, bounds, clamp)
+  share_service.dart        native share where supported, Save/Reveal fallback
+  file_save_service.dart    save dialogs + data-folder reveal
+  notifications_port.dart   scheduled (Windows) vs in-app (Linux)
+  secure_storage_port.dart  keyring availability + session fallback
+  lock_service.dart         PIN (PBKDF2) + optional Windows Hello
+lib/app/shell/desktop/      DesktopShell, rail, top command bar, shortcuts
+lib/app/router_desktop.dart desktop routes (mobile router untouched)
+lib/app/theme/desktop_theme.dart  hover/focus/table/menu/dialog theming
+lib/core/widgets/desktop/   data grid, master–detail, splitter, palette
+lib/features/desktop/       desktop-specific compositions (dashboard, reports)
+```
+
+Rules:
+
+- Shared domain code never imports `dart:io`, `window_manager` or `local_auth`.
+- Mobile `AdaptiveShell` and `app/router.dart` remain the Android path; a
+  desktop regression must not be able to break mobile navigation.
+- Desktop reuses existing screens/controllers. A second implementation of
+  money, status derivation or insights is a defect, not a shortcut.
+- Web/Chrome preview and `flutter test` must keep working: platform ports have
+  stubs and tests inject fakes.
+
+### Build and verification
+
+- Linux is built and run on this machine; Windows is compiled by CI and
+  verified at runtime on the owner's PC. Flutter does not cross-compile.
+- `tool/verify.sh` is the gate; `tool/desktop_check.sh` adds a Linux build and
+  a headless Xvfb smoke run. CI: `.github/workflows/ci.yml`.
+
+### Data and protocol
+
+- No schema change and no sync-protocol change for v2.0.0 (ADR-035).
+- Desktop UI preferences (window bounds, splitter widths, column layout,
+  saved views, density) are local-only and must never enter the sync payload.
 
 ## Conventions
 

@@ -1,0 +1,541 @@
+# Desktop Task Board
+
+Last updated: 2026-12-13 IST
+Branch: `feat/desktop`
+Target: v2.0.0 (Linux + Windows)
+Spec: [`DESKTOP.md`](DESKTOP.md)
+Method: [`AGENT_PLAYBOOK.md`](AGENT_PLAYBOOK.md)
+
+This is the executable task board. `STATE.md` is the high-level view; this file
+is the step-by-step plan. A task is only `DONE` when every acceptance check and
+the evidence entry are complete.
+
+## How to use
+
+1. Read `AGENT_PLAYBOOK.md`, then this file, then `STATE.md`.
+2. Pick the first task that is `TODO` and whose dependencies are `DONE`.
+3. Change its status to `IN PROGRESS` (and the matching row in `STATE.md`).
+4. Implement, test, update docs, record evidence, run `tool/verify.sh --desktop`.
+5. Change status to `DONE`, update `STATE.md`, append the journal entry.
+6. Commit with the task ID.
+
+Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`.
+
+## Global gates (every task)
+
+```sh
+dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+bash tool/docs_check.sh
+tool/verify.sh            # wraps the above; use --desktop for a Linux build
+```
+
+- Mobile regression stays green.
+- No schema, server protocol or business-rule change.
+- No new dependency without an ADR and a desktop-support check.
+- Evidence recorded in `docs/evidence/desktop/` and linked from `STATE.md`.
+
+---
+
+## D0 — Foundation
+
+### D0.1 — Branch and baseline gate
+- Status: DONE (2026-12-13)
+- Size: S
+- Depends: tag `v1.2.0`
+- Goal: Protect the known-good state before desktop work.
+- Steps:
+  1. `git checkout -b feat/desktop`
+  2. Run format, analyze, test, docs check; record counts.
+- Acceptance: working tree clean on the new branch; 134/134 tests; analyze clean; docs 0 warnings.
+- Evidence: baseline gate output in the D0 journal entry.
+- Rollback: delete the branch; `v1.2.0` remains.
+
+### D0.2 — Linux desktop toolchain
+- Status: DONE (2026-12-13)
+- Size: S
+- Depends: D0.1
+- Goal: Make the Linux desktop toolchain healthy.
+- Packages installed: `libgtk-3-dev`, `libsecret-1-dev`, `libjsoncpp-dev`,
+  `libnotify-dev`, `libcups2-dev`, `libsqlite3-dev`, `liblzma-dev`,
+  `libstdc++-12-dev`, `libgnutls28-dev`, `libavahi-client-dev`, `libglu1-mesa`,
+  `grim`, `gnome-screenshot`.
+- Acceptance: `flutter doctor -v` shows Linux toolchain ✓; `pkg-config` finds
+  gtk+-3.0, libsecret-1, libnotify, cups, sqlite3.
+- Evidence: doctor + pkg-config output in the journal.
+- Rollback: none needed; packages are system-level.
+
+### D0.3 — Baseline Linux build and run
+- Status: DONE (2026-12-13)
+- Size: M
+- Depends: D0.2
+- Goal: Prove the existing app runs on Linux before any UI change.
+- Steps:
+  1. `flutter build linux --debug`
+  2. Launch `build/linux/x64/debug/bundle/courierdesk`.
+  3. Capture a screenshot (Wayland-safe method) and confirm no crash.
+- Acceptance: binary builds; window opens; no startup exception; screenshot stored.
+- Evidence: `docs/evidence/desktop/d0-baseline.png` + launch log.
+- Rollback: delete build output.
+
+### D0.4 — Reproducibility and developer scripts
+- Status: DONE (2026-12-13)
+- Size: S
+- Depends: D0.1
+- Goal: Pin the toolchain and make verification one command.
+- Steps:
+  1. Commit `pubspec.lock` (remove it from `.gitignore`).
+  2. Add `tool/versions.env`.
+  3. Add `tool/check_env.sh`, `tool/verify.sh`, `tool/desktop_check.sh`.
+- Acceptance: scripts executable; `tool/check_env.sh` PASS; `tool/verify.sh` PASS.
+- Evidence: command output.
+- Rollback: revert the commit.
+
+### D0.5 — CI workflows
+- Status: DONE (2026-12-13)
+- Size: M
+- Depends: D0.4
+- Goal: Every push checks format/analyze/test/docs, Linux build and Windows compile.
+- Steps:
+  1. Add `.github/workflows/ci.yml`.
+  2. Pin Flutter 3.47.5.
+  3. Ubuntu job installs the same apt packages; Windows job builds only.
+- Acceptance: workflow file valid; local `act` not required; first push will prove it.
+- Evidence: workflow file + first run (after GitHub auth).
+- Rollback: remove the workflow.
+
+### D0.6 — Documentation and handover set
+- Status: DONE (2026-12-13)
+- Size: L
+- Depends: D0.1
+- Goal: A new model can continue without chat history.
+- Files:
+  - New: `DESKTOP.md`, `DESKTOP_TASKS.md`, `AGENT_PLAYBOOK.md`, `BUILD.md`,
+    `DESIGN_SYSTEM_DESKTOP.md`, `docs/evidence/TEMPLATE.md`,
+    `docs/evidence/desktop/README.md`, `.opencode/agents/desktop-builder.md`,
+    `.opencode/commands/desktop.md`.
+  - Updated: `AGENTS.md`, `README.md`, `CHANGELOG.md`, `STATE.md`, `INDEX.md`,
+    `ROADMAP.md`, `PRODUCT.md`, `REQUIREMENTS.md`, `UX_UI.md`, `ARCHITECTURE.md`,
+    `DATA_MODEL.md`, `BUSINESS_RULES.md`, `DECISIONS.md`, `RISKS.md`,
+    `OPEN_QUESTIONS.md`, `MEMORY.md`, `TESTING.md`, `RELEASE.md`, `SYNC.md`,
+    `GLOSSARY.md`, `docs/journal/2026-12-13.md`, agent charters.
+- Acceptance: `tool/docs_check.sh` 0 warnings; links resolve; no placeholders.
+- Evidence: docs check output.
+- Rollback: revert the docs commit.
+
+### D0.7 — D0 commit
+- Status: DONE (2026-12-13)
+- Size: S
+- Depends: D0.3–D0.6
+- Goal: Freeze the foundation.
+- Steps: `git add -A`, commit with a clear message, confirm clean tree.
+- Acceptance: commit exists; `git status` clean.
+- Evidence: commit hash in STATE/journal; `docs/evidence/desktop/d0-foundation.md`.
+
+---
+
+## D1 — Shell and platform layer
+
+### D1.1 — Platform capabilities and service interfaces
+- Status: TODO
+- Size: M
+- Depends: D0.7
+- Goal: Isolate desktop-only platform calls behind interfaces.
+- Files: `lib/core/platform/` (`app_platform.dart`, `window_service.dart`,
+  `share_service.dart`, `notifications_port.dart`, `secure_storage_port.dart`,
+  `file_save_service.dart`, `lock_service.dart`), conditional imports.
+- Steps:
+  1. Define capability flags (`isDesktop`, `isLinux`, `isWindows`, `canScheduleNotifications`, `hasBiometrics`, `canShareFiles`).
+  2. Keep the mobile implementations as defaults; desktop implementations are additive.
+  3. Ensure web/tests still build (stubs, try/catch).
+- Acceptance: `flutter test` green; no `dart:io` in shared domain code; web preview still runs.
+- Evidence: analyze/test output.
+
+### D1.2 — Window management
+- Status: TODO
+- Size: M
+- Depends: D1.1
+- Goal: Native, remembered window with safe bounds.
+- Files: `lib/core/platform/window_service.dart`, desktop entrypoint wiring.
+- Steps:
+  1. Add `window_manager` (ADR-029).
+  2. Set min 900×600, initial 1280×800, title, centre on first run.
+  3. Persist bounds/maximised; clamp to visible monitor.
+  4. Add "Reset window/layout" hook in Settings.
+- Acceptance: window remembers size/position across launches; cannot shrink below min; reset works.
+- Evidence: screenshots before/after restart.
+
+### D1.3 — Desktop shell
+- Status: TODO
+- Size: L
+- Depends: D1.1, D1.2
+- Goal: Premium shell with custom rail and top command bar.
+- Files: `lib/app/shell/desktop/` (`desktop_shell.dart`, `desktop_rail.dart`,
+  `desktop_top_bar.dart`, `desktop_breadcrumbs.dart`).
+- Steps:
+  1. Implement grouped rail (8 destinations), extended/icon modes.
+  2. Implement top bar: breadcrumbs, search trigger, sync chip, bell, theme, account.
+  3. Keep mobile `AdaptiveShell` untouched; select shell by platform.
+- Acceptance: clean at 900/1024/1280/1440/1920; no overflow; rail collapses; focus visible.
+- Evidence: screenshots light/dark at three widths.
+
+### D1.4 — Desktop router
+- Status: TODO
+- Size: M
+- Depends: D1.3
+- Goal: Desktop routes without touching the mobile router.
+- Files: `lib/app/router_desktop.dart`.
+- Steps:
+  1. Register the same screens on a desktop shell route.
+  2. Support `/bills/:id`, `/customers/:id`, settings routes.
+  3. Keep deep links working.
+- Acceptance: every desktop destination and detail route opens; mobile router unchanged.
+- Evidence: navigation smoke test.
+
+### D1.5 — Master–detail scaffold
+- Status: TODO
+- Size: M
+- Depends: D1.4
+- Goal: Reusable list/detail panes with a persisted splitter.
+- Files: `lib/core/widgets/desktop/master_detail_scaffold.dart`,
+  `lib/core/preferences/ui_preferences.dart`.
+- Steps:
+  1. Build two-pane and three-pane modes by width.
+  2. Draggable splitter with min/max + keyboard adjustment.
+  3. Persist width per screen; placeholder when nothing selected.
+  4. Focus returns to the list on close.
+- Acceptance: works for Bills and Customers; width persists; compact mode pushes detail.
+- Evidence: widget tests + screenshots.
+
+### D1.6 — Command palette
+- Status: TODO
+- Size: M
+- Depends: D1.3
+- Goal: `Ctrl+K` search and actions.
+- Files: `lib/core/command_palette/` (matcher, index, provider, overlay).
+- Steps:
+  1. Pure fuzzy matcher (unit-tested).
+  2. Index bills, customers, complaints, expenses, navigation, actions.
+  3. Keyboard navigation, recent items, empty/loading states.
+- Acceptance: exact bill no/tracking/phone ranks first; `Esc` closes; no network.
+- Evidence: unit + widget tests, screenshot.
+
+### D1.7 — Shortcuts and help
+- Status: TODO
+- Size: M
+- Depends: D1.3
+- Goal: Every frequent action has a shortcut and discoverable help.
+- Files: `lib/app/shell/desktop/shortcuts.dart`, `shortcut_help_sheet.dart`.
+- Steps:
+  1. Central registry; no conflicts; text-field-safe.
+  2. `Ctrl+/` help sheet with grouped shortcuts.
+  3. Wire navigation, new bill, search, print, edit, delete, sync.
+- Acceptance: shortcuts work from the shell; help matches behaviour; tests.
+- Evidence: shortcut test output + screenshot.
+
+### D1.8 — Desktop theme and density
+- Status: TODO
+- Size: M
+- Depends: D1.3
+- Goal: Desktop-specific tokens without forking the palette.
+- Files: `lib/app/theme/desktop_theme.dart`, `app_tokens.dart` additions.
+- Steps:
+  1. Hover/focus/pressed/selected colours, scrollbars, tooltips, menus, tables, dialogs.
+  2. Compact density default; comfortable option.
+  3. Tabular numerals; 12/13/14 type scale.
+- Acceptance: light/dark/AMOLED + three palettes; focus ring visible; contrast checked.
+- Evidence: screenshots + contrast notes.
+
+### D1.9 — D1 tests and mobile regression
+- Status: TODO
+- Size: M
+- Depends: D1.3–D1.8
+- Goal: Prove the shell and that mobile is untouched.
+- Steps:
+  1. Widget tests for shell, rail, palette, shortcuts, splitter.
+  2. Golden tests at 1024/1280/1440.
+  3. Run existing mobile overflow/golden suite.
+- Acceptance: all green; no mobile diff.
+- Evidence: test output + goldens.
+
+### D1.10 — D1 commit
+- Status: TODO
+- Depends: D1.9
+- Acceptance: clean tree, all gates, screenshots linked.
+
+---
+
+## D2 — Bills desktop
+
+### D2.1 — DesktopDataGrid component
+- Status: TODO
+- Size: L
+- Depends: D1.9
+- Goal: One virtualised, keyboard-friendly grid used by every desktop table.
+- Files: `lib/core/widgets/desktop/data_grid/`.
+- Steps:
+  1. Add `two_dimensional_scrollables` (ADR-028).
+  2. Sticky header, pinned first column, sort, resize, reorder, hide.
+  3. Selection, hover actions, context menu, keyboard navigation.
+  4. Empty, loading skeleton, error states.
+- Acceptance: 10k rows smooth; columns persist; no overflow at 900 px / 200 % text.
+- Evidence: performance notes + tests.
+
+### D2.2 — Bills grid
+- Status: TODO
+- Size: L
+- Depends: D2.1
+- Goal: Desktop bills workspace.
+- Steps:
+  1. Columns: bill no, date, customer, route, account, kind, docs, amount, paid, due, status, tracking ID, AWB, source.
+  2. Small/Bulk tabs, search, filters, result count.
+  3. Row hover actions and context menu.
+- Acceptance: filter/sort/search correct; bulk progress visible; amount-pending excluded from totals.
+- Evidence: screenshots + widget tests.
+
+### D2.3 — Filters and saved views
+- Status: TODO
+- Size: M
+- Depends: D2.2
+- Goal: Repeatable views.
+- Steps:
+  1. Date/booked-by/payment/kind/search state.
+  2. Save current view (name), apply, rename, delete.
+  3. Persist locally; document not synced.
+- Acceptance: saved view restores filters/sort/columns; survives restart.
+- Evidence: unit tests + screenshot.
+
+### D2.4 — Batch action bar
+- Status: TODO
+- Size: M
+- Depends: D2.2
+- Goal: Safe bulk operations.
+- Steps:
+  1. Selection count + clear; print, export, WhatsApp, copy IDs.
+  2. WhatsApp only for eligible small bills with usable numbers; summary before send.
+  3. No bulk money edits; confirm destructive actions.
+- Acceptance: actions act only on selection; disabled reasons shown; activity unaffected.
+- Evidence: widget tests + manual run.
+
+### D2.5 — Bill detail pane
+- Status: TODO
+- Size: L
+- Depends: D2.2
+- Goal: Desktop detail with tabs and sticky actions.
+- Steps:
+  1. Extract Overview/Payments/Documents/Activity sections into reusable widgets.
+  2. Compose desktop tabs; keep mobile composition identical.
+  3. Sticky header actions.
+- Acceptance: mobile detail unchanged; desktop actions work; tests/goldens.
+- Evidence: mobile regression + desktop screenshots.
+
+### D2.6 — Composer sheet
+- Status: TODO
+- Size: L
+- Depends: D1.5
+- Goal: Fast keyboard-first bill entry.
+- Steps:
+  1. Right-side sheet; sticky totals footer.
+  2. `Ctrl+Enter` save, `Ctrl+Shift+Enter` save & new, dirty close confirm.
+  3. Edit mode reuse; paid-now read-only; bulk quantity floor.
+  4. Draft autosave per kind.
+- Acceptance: create/edit via keyboard; validation; no ledger bypass.
+- Evidence: widget tests + screenshots.
+
+### D2.7 — Shipments grid
+- Status: TODO
+- Size: M
+- Depends: D2.1
+- Goal: Desktop tracking workspace.
+- Steps: stage filters, grid, detail, update status with confirmation + activity.
+- Acceptance: status updates reflect on bills/detail; activity row appears.
+- Evidence: tests.
+
+### D2.8 — D2 tests, goldens, performance
+- Status: TODO
+- Depends: D2.1–D2.7
+- Steps: widget/golden tests; 10k seed; measure scroll/filter.
+- Acceptance: budgets met; all gates green.
+- Evidence: performance report.
+
+### D2.9 — D2 commit
+- Status: TODO
+- Depends: D2.8
+
+---
+
+## D3 — Customers, Money, Reports, Dashboard
+
+### D3.1 — Customers desktop
+- Status: TODO
+- Size: L
+- Depends: D2.1
+- Goal: Grid + detail + analytics.
+- Acceptance: matches Insights; date range/stages; actions.
+- Evidence: screenshots + tests.
+
+### D3.2 — Complaints desktop
+- Status: TODO
+- Size: M
+- Depends: D2.1
+- Goal: Grid + detail + create/edit/resolve.
+- Acceptance: reminders participate; activity/customer links correct.
+- Evidence: tests.
+
+### D3.3 — Money desktop
+- Status: TODO
+- Size: L
+- Depends: D2.1
+- Goal: Dues, payments, settlements, cash book, expenses.
+- Acceptance: statement print/export; amount-pending excluded.
+- Evidence: screenshots + tests.
+
+### D3.4 — Reports desktop
+- Status: TODO
+- Size: L
+- Depends: D3.3
+- Goal: Wide reports, drill-down, export/print.
+- Acceptance: numbers match Insights; CSV/PDF; drill-down filters.
+- Evidence: screenshots + export files.
+
+### D3.5 — Dashboard desktop
+- Status: TODO
+- Size: L
+- Depends: D3.3
+- Goal: KPIs, trends, comparison, attention, health.
+- Acceptance: widget visibility persists; no overflow; charts responsive.
+- Evidence: screenshots.
+
+### D3.6 — D3 tests and commit
+- Status: TODO
+- Depends: D3.1–D3.5
+- Acceptance: goldens; mobile regression; docs.
+
+---
+
+## D4 — Settings, sync, backup, notifications, lock
+
+### D4.1 — Settings desktop
+- Status: TODO
+- Size: M
+- Depends: D1.3
+- Goal: Category shell, data folder, diagnostics, reset layout.
+- Acceptance: every existing setting reachable; diagnostics copyable.
+- Evidence: screenshots.
+
+### D4.2 — Sync UI desktop
+- Status: TODO
+- Size: M
+- Depends: D1.1
+- Goal: Sign-in/status/conflicts/interval in desktop UI.
+- Acceptance: desktop↔phone round-trip; no protocol change.
+- Evidence: live sync evidence.
+
+### D4.3 — Auto-backup and drag-drop restore
+- Status: TODO
+- Size: M
+- Depends: D4.1
+- Goal: Scheduled local backups with retention; drag-drop import.
+- Acceptance: schedule runs while app open; restore preview; retention works.
+- Evidence: backup files + tests.
+
+### D4.4 — Desktop notifications
+- Status: TODO
+- Size: M
+- Depends: D1.1
+- Goal: Windows native scheduling; Linux in-app scheduler; notification centre.
+- Acceptance: reminder fires; limitation stated in UI; quiet hours honoured.
+- Evidence: screenshots/logs.
+
+### D4.5 — App lock
+- Status: TODO
+- Size: M
+- Depends: D1.1
+- Goal: PIN + Windows Hello + idle auto-lock.
+- Steps: PBKDF2 hash, salt, retry backoff, secure storage, lifecycle hooks.
+- Acceptance: lock on launch/idle; Hello on Windows; PIN on Linux; cannot bypass.
+- Evidence: tests + manual run.
+
+### D4.6 — D4 tests and commit
+- Status: TODO
+- Depends: D4.1–D4.5
+- Acceptance: all gates; docs.
+
+---
+
+## D5 — Hardening and release
+
+### D5.1 — Performance pass
+- Status: TODO
+- Size: M
+- Depends: D2.8, D3.6
+- Goal: 10k rows, cold start, charts.
+- Acceptance: budgets recorded in TESTING; no regressions.
+- Evidence: profile numbers.
+
+### D5.2 — Accessibility pass
+- Status: TODO
+- Size: M
+- Depends: D3.6
+- Goal: keyboard-only, focus, contrast, semantics, text scale.
+- Acceptance: WCAG AA contrast; no keyboard traps; recorded.
+- Evidence: checklist + screenshots.
+
+### D5.3 — Linux packaging
+- Status: TODO
+- Size: M
+- Depends: D5.1
+- Goal: `.deb` + AppImage + desktop entry/icon.
+- Acceptance: install/uninstall/launch on a clean Linux user; checksums.
+- Evidence: artifact + install log.
+
+### D5.4 — Windows packaging
+- Status: TODO
+- Size: M
+- Depends: D5.1
+- Goal: portable zip + Inno Setup installer.
+- Acceptance: run on a real Windows PC; uninstall works; SmartScreen note.
+- Evidence: artifact + screenshots.
+
+### D5.5 — QA matrix
+- Status: TODO
+- Size: L
+- Depends: D5.3, D5.4
+- Goal: Full manual + automated matrix.
+- Acceptance: every row in TESTING passed or waived with a reason.
+- Evidence: filled evidence sheet.
+
+### D5.6 — v2.0.0 release
+- Status: TODO
+- Size: S
+- Depends: D5.5
+- Goal: Version bump, tag, release notes, Android regression APK.
+- Acceptance: `v2.0.0` tag; artifacts stored; docs updated.
+- Evidence: tag + checksums.
+
+### D5.7 — Final docs audit
+- Status: TODO
+- Depends: D5.6
+- Goal: Run the `docs-sync` audit; close gaps.
+- Acceptance: docs check 0; STATE/journal final; no stale claims.
+- Evidence: audit report.
+
+---
+
+## Tier 2 backlog (post-v2.0.0)
+
+- Tray icon with due badge.
+- Multi-window bill detail.
+- Kanban for complaints/shipments.
+- Duplicate bill action.
+- Bulk shipment status update (audited).
+- Dashboard drag-reorder.
+- Custom report builder.
+- XLSX export.
+- Auto-update check.
+- File associations for backups.
+- Tamil UI.
+
+Each Tier 2 item needs its own ADR, task entry and acceptance criteria before
+work starts.

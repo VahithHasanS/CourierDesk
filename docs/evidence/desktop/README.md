@@ -1,0 +1,24 @@
+# Desktop Evidence
+
+This folder holds the proof for desktop tasks: command output summaries,
+screenshots and manual QA notes.
+
+## Naming
+
+- File: `<task-id>-<short-description>.md` and `.png`
+- Example: `d1-3-desktop-shell-1280-light.png`
+
+## Rules
+
+- Use demo or anonymised data. Never capture real customer phone numbers,
+  payment details or personal notes.
+- Compress screenshots; keep each under ~500 KB.
+- State whether a screenshot came from a real display or Xvfb.
+- Link the evidence file from `STATE.md` and the task entry.
+- A task without evidence is `REVIEW`, not `DONE`.
+
+## Index
+
+| Task | Evidence | Date | Result |
+|---|---|---|---|
+| D0 foundation (toolchain, baseline run, scripts, CI, docs) | [`d0-foundation.md`](d0-foundation.md) | 2026-12-13 | PASS on Linux; Windows not in scope |

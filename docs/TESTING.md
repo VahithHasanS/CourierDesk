@@ -84,6 +84,44 @@ Use stable fonts and seed data. Update goldens intentionally and review the diff
 
 Run with text scale 1.0, 1.3 and 2.0. Record results in `STATE.md` for each milestone.
 
+## Desktop matrix (v2.0.0)
+
+Desktop UI is tested at these window sizes in both light and dark (AMOLED for
+theme changes), with density compact and comfortable:
+
+| Window | Scale | Must verify |
+|---|---|---|
+| 900×600 | 1.0 / 1.3 / 2.0 | icon rail, single pane, no overflow |
+| 1024×700 | 1.0 / 1.3 / 2.0 | list/detail transition |
+| 1280×800 | 1.0 / 1.3 / 2.0 | standard layout, goldens |
+| 1440×900 | 1.0 / 1.3 / 2.0 | extended rail, splitter |
+| 1920×1080 | 1.0 / 1.3 / 2.0 | three-pane, table width |
+| 2560×1440 | 1.0 | max content width, no stretching |
+
+Required desktop evidence per task (see `docs/evidence/TEMPLATE.md`):
+
+- `tool/verify.sh` output (format, analyze, tests, docs).
+- Desktop tasks: `tool/desktop_check.sh` output and a screenshot (state whether
+  it came from a real display or Xvfb).
+- Mobile regression: existing tests still green.
+- Keyboard path and mouse path exercised.
+- Empty, loading and error states seen, not assumed.
+- Windows: **not verified** unless run on Windows; a CI compile is not QA.
+
+Desktop-specific automated tests (added in D1/D2):
+
+- Command-palette matcher ranking (unit).
+- Shortcut registry conflicts and text-field safety (unit/widget).
+- Layout breakpoint selection and splitter clamping (unit/widget).
+- Saved-view persistence and filter restore (unit).
+- Data-grid sorting, selection and keyboard navigation (widget).
+- Auto-backup scheduling and retention (unit).
+- PIN hashing/backoff (unit).
+- Desktop reminder planning incl. quiet hours (unit).
+
+Goldens: 1024×700, 1280×800, 1440×900, 1920×1080. Load fonts and pin the
+device pixel ratio; never regenerate a golden blindly.
+
 ## Commands
 
 ```sh

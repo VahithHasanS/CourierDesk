@@ -4,6 +4,16 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+### Added — Desktop edition foundation (v2.0.0, in progress)
+
+- Linux and Windows desktop editions from the same Flutter codebase, Drift database and sync engine. Desktop gets a separate shell and router so the shipped Android navigation cannot regress.
+- Handover documentation set: `DESKTOP.md` (spec), `DESKTOP_TASKS.md` (executable D0–D5 board with acceptance and evidence), `AGENT_PLAYBOOK.md` (working method for any model), `BUILD.md` (toolchains), `DESIGN_SYSTEM_DESKTOP.md` (tokens/components), evidence template and index.
+- Developer tooling: `tool/versions.env`, `tool/check_env.sh`, `tool/verify.sh` (format + analyze + tests + docs) and `tool/desktop_check.sh` (adds Linux build and a headless Xvfb smoke run).
+- CI (`.github/workflows/ci.yml`): gate job, Linux release build + tarball, Windows release compile, Android debug build.
+- `pubspec.lock` is now committed for reproducible builds.
+- `tool/docs_check.sh` now requires the desktop docs, checks the task board, and skips `node_modules`/`dist` when validating links (fixing the pino README false failure).
+- Verified on Linux: the unchanged Android app builds and launches as a desktop window (Impeller on Mesa); `flutter analyze` clean; 134/134 tests pass; docs check 0 warnings. Windows is not verified yet (no Windows host; CI compiles only).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

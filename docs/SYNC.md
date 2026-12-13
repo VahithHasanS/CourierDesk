@@ -163,3 +163,11 @@ changes, tracking-ID changes, quantity changes, bulk document
 completed/updated/deleted, and bill deleted. Activity rows survive bill
 deletion (audit retention) and are included in backup files
 (`billActivity`, backup version 4 — older files restore with none).
+
+## Desktop clients (v2.0.0)
+
+No protocol change. Desktop uses the same auth, outbox, push/pull, conflict and
+epoch-reset flow as Android. The only platform differences are seams:
+secure-token storage (libsecret/DPAPI with a session fallback when no keyring
+exists) and connectivity detection. Desktop never sends UI preferences, window
+state or saved views to the server.

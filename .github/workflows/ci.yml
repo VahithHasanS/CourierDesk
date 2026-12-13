@@ -1,0 +1,154 @@
+name: ci
+
+# Every push and pull request must prove five things:
+#   1. the code is formatted, analyzes clean, passes tests and keeps docs fresh
+#   2. Linux desktop builds (and is packaged)
+#   3. Windows desktop compiles
+#   4. Android still builds (desktop work must not break mobile)
+#   5. No gate is skipped silently
+#
+# Windows CI *compiles* only. Runtime QA on Windows is manual on the owner's PC;
+# never describe a green CI run as "tested on Windows".
+
+on:
+  push:
+    branches: [main, feat/desktop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.47.5"
+  PUB_CACHE: ${{ github.workspace }}/.pub-cache
+
+jobs:
+  gate:
+    name: format · analyze · test · docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Docs check
+        run: bash tool/docs_check.sh
+
+  linux-build:
+    name: linux desktop build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Linux desktop packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libsecret-1-dev libjsoncpp-dev libnotify-dev \
+            libcups2-dev libgnutls28-dev libavahi-client-dev \
+            libsqlite3-dev libglu1-mesa
+
+      - name: Enable Linux desktop
+        run: flutter config --enable-linux-desktop
+
+      - name: Build (release)
+        run: flutter build linux --release
+
+      - name: Package tarball
+        run: |
+          mkdir -p artifacts
+          tar -C build/linux/x64/release/bundle -czf \
+            artifacts/courierdesk-linux-x64-${GITHUB_SHA::7}.tar.gz .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: courierdesk-linux-release
+          path: artifacts/*.tar.gz
+          if-no-files-found: error
+
+  windows-build:
+    name: windows desktop compile
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Build (release)
+        run: flutter build windows --release
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath artifacts/courierdesk-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: courierdesk-windows-release
+          path: artifacts/*.zip
+          if-no-files-found: error
+
+  android-debug:
+    name: android debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: courierdesk-android-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

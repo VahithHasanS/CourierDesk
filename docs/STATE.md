@@ -1,13 +1,28 @@
 # Project State
 
-Last updated: 2026-12-13 IST
-Session: build-2026-12-13
-Phase: 1.5 — Release hardening for v1.0 (payments ledger, A5 PDF, local backup, notifications, signing); v1.1 Small/Bulk, Tracking ID, bulk docs, customers analytics, reports
+Last updated: 2026-12-13 12:30 IST
+Session: desktop-2026-12-13
+Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
 
 ## Current milestone
 
-**Release-first v1.0 hardening (Phase 1.5), owner-approved 2026-12-11.**
+### Active: Desktop edition v2.0.0 (owner-approved 2026-12-13)
+
+Spec [`DESKTOP.md`](DESKTOP.md) · executable board [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) · method [`AGENT_PLAYBOOK.md`](AGENT_PLAYBOOK.md).
+
+Owner decisions: Windows PC **+** GitHub Actions verification · version **2.0.0+6** · **Tier 1 core** scope · hybrid design (Linear polish + Tally density) · native title bar, min 900×600 · Linux `.deb` + AppImage, Windows portable zip + Inno Setup · 8 desktop destinations · PIN lock everywhere + Windows Hello on Windows.
+
+Exit criteria:
+
+- Desktop shell (custom rail, command bar, three-pane master–detail, remembered window) with command palette and full shortcut map.
+- Virtualised bills/customers/shipments/money grids with saved views, multi-select and batch print/export/WhatsApp.
+- Bill detail tabs and composer sheet on the same ledger; mobile screens unchanged.
+- Desktop dashboard, reports with drill-down, settings, sync panel, auto-backup, notification centre, app lock.
+- Linux and Windows builds + installers, CI green, full QA matrix, tag `v2.0.0`.
+- No schema, sync-protocol or business-rule change; Android regression suite green.
+
+### Prior milestone: Release-first v1.0 hardening (Phase 1.5), owner-approved 2026-12-11
 
 Exit criteria:
 
@@ -79,6 +94,12 @@ Exit criteria:
 | C4 | Cloud sync UI (login/status/conflicts screens, Home header state, More tile) | COMPLETE | Signed-out local behaviour unchanged; screens render in overflow matrix | build |
 | C5 | Hardening + docs + signed APK | COMPLETE | Docs done (SYNC.md + mapped docs); 1.2.0+5 installed on SM A146B; live sign-in, first-sync sweep, payment round-trip verified. Incident (2026-12-13): first-sync pull wiped never-synced local test bills (CD-0002/CD-0003 + payments) — hardening shipped + regression test; owner to re-enter those two test bills | build |
 | C6 | Sync analysis, indicators, periodic auto-sync | COMPLETE | Schema v5 sync_events; analysis section (pending by type + history); status strips on Bills/Customers; Home badge colours; 2-min periodic sync. Live-verified on SM A146B | build |
+| D0 | Desktop foundation: branch, baseline, Linux toolchain, scripts, CI, handover docs | COMPLETE | `feat/desktop`; 134 tests green; Linux app builds + runs headless; `tool/check_env.sh --desktop` and `tool/verify.sh` pass; docs set written; CI workflow added | build |
+| D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | TODO | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
+| D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | TODO | Ditto | build |
+| D3 | Customers, complaints, money, reports, dashboard | TODO | Ditto | build |
+| D4 | Settings, sync panel, auto-backup, notifications, app lock | TODO | Ditto | build |
+| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
 
 ## Done this session
 
@@ -147,7 +168,25 @@ Exit criteria:
 
 - **Cloud sync C0–C4 (2026-12-13):** backend deployed on instabox box-663e0b (Caddy+Fastify+Postgres via Compose, published URL, systemd boot/keepalive/backup timers, PC-cron watchdog every 25 min). Owner seeded (login file on box only). Client: schema v4 outbox, SyncCoordinator (push/pull/conflicts/refresh), secure token storage, Settings → Cloud sync UI with conflict resolution, Home header sync state. Server smoke + client fake-server tests green; live device sync QA in C5.
 
+## Desktop done this session (D0)
+
+- Branch `feat/desktop` created from `main` at `f5882f3`; `v1.2.0` tag kept as the known-good fallback.
+- Baseline gate recorded: format 0 changed · analyze clean · 134/134 tests · docs 0 warnings.
+- Linux desktop toolchain installed (GTK3, libsecret, libjsoncpp, libnotify, CUPS + gnutls/avahi, SQLite, GLU, Xvfb, ImageMagick, grim, gnome-screenshot); `flutter doctor` Linux toolchain ✓.
+- Existing Android app builds and launches on Linux unchanged (`flutter build linux --debug`); headless run under Xvfb rendered the real UI. Evidence: [`evidence/desktop/d0-foundation.md`](evidence/desktop/d0-foundation.md) (screenshot `d0-baseline-xvfb-1440x900.png`).
+- `pubspec.lock` committed (reproducible builds); `.gitignore` updated.
+- `tool/versions.env`, `tool/check_env.sh`, `tool/verify.sh`, `tool/desktop_check.sh` added and passing.
+- `tool/docs_check.sh` extended: desktop docs required, `node_modules`/`dist` excluded from link scanning (fixes the long-standing pino-README false failure).
+- CI added (`.github/workflows/ci.yml`): gate, Linux release build + tarball, Windows release compile, Android debug build.
+- Handover docs written: `DESKTOP.md`, `DESKTOP_TASKS.md`, `AGENT_PLAYBOOK.md`, `BUILD.md`, `DESIGN_SYSTEM_DESKTOP.md`, evidence template + index, `desktop-builder` agent, `/desktop` command.
+
 ## Next up (ordered)
+
+**Desktop (active build line, branch `feat/desktop`):**
+
+1. **D1.1** platform capability ports, then D1.2 window management and D1.3 desktop shell. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+
+**Mobile / pilot (owner actions, unchanged):**
 
 Owner device trial PASSED on SM A146B (2026-12-11). v1.2.0 cloud sync shipped 2026-12-13 (tag `v1.2.0`): instabox backend live, phone signed in and syncing, bills/customers/complaints/activity all round-trip. Next, in order:
 1. Rotate the pilot owner password (Settings → Cloud sync → Change password) and delete `/data/home/courierdesk/OWNER_LOGIN.txt` on the box.
@@ -159,11 +198,17 @@ Then Phase 2: attachments (MinIO), shipment-event history, customer merge, globa
 
 ## Blocked / needs input
 
+- **GitHub push:** `origin` is configured (`git@github.com:VahithHasanS/CourierDesk.git`) but SSH auth is not set up on this machine, so nothing is pushed yet. CI cannot run until the push happens. See "Next up".
+- **Windows runtime QA:** requires the owner's Windows PC; CI only compiles.
+
 Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox free-plan pauses/cooldowns can delay sync (offline-first absorbs it); owner password rotation still pending (see Next up). Still useful to collect: business logo for PDFs (Q-04 remainder), partner names/tracking URLs (Q-08), a printer test for A5 output. Physical device (SM A146B) available for iteration via USB.
 
 ## Verification
 
-- `flutter test`: all 132 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp).
+- `flutter test`: all 134 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp).
+- Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
+- `tool/verify.sh`: format + analyze + 134 tests + docs gate all pass.
+- Windows desktop: **not verified** — needs a Windows PC or the CI job; CI compiles on every push once GitHub auth is done.
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.

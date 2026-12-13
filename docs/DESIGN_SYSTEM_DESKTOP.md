@@ -1,0 +1,241 @@
+# Desktop Design System
+
+Last updated: 2026-12-13 IST
+Applies to: Linux and Windows desktop, v2.0.0
+Companion: [`UX_UI.md`](UX_UI.md), [`DESKTOP.md`](DESKTOP.md)
+
+The desktop edition reuses the CourierDesk palettes, typography and semantic
+colours. This document defines what is **new or different** on desktop. It is
+not a second brand.
+
+## 1. Direction
+
+**Quiet precision.** A calm, premium operations surface with accounting-grade
+density. Information is the visual interest; chrome stays quiet. No glass, no
+heavy gradients, no decorative illustrations in work screens. One gradient is
+allowed: the Home hero, as on mobile.
+
+Reference blend: Linear/Notion polish for flow and keyboard use; Tally/Zoho Books
+discipline for tables, money and totals.
+
+## 2. Density
+
+| Mode | Row height | Base body | Label | Control |
+|---|---|---|---|---|
+| Compact (default) | 36 px | 13 px | 11 px | 32 px |
+| Comfortable | 44 px | 14 px | 12 px | 36 px |
+
+- Desktop defaults to **compact**; the user can switch in Appearance.
+- Mobile densities are unchanged.
+- Text scale multiplies these values; layouts must reflow, not clip.
+
+## 3. Spacing and sizing
+
+Reuse `Space` tokens. Add desktop-only constants in `app_tokens.dart`:
+
+| Token | Value | Use |
+|---|---|---|
+| `desktopTopBar` | 56 | Top command bar height |
+| `desktopRailCompact` | 72 | Icon rail width |
+| `desktopRailExtended` | 236 | Extended rail width |
+| `desktopListMin` | 380 | List pane minimum |
+| `desktopListMax` | 520 | List pane maximum |
+| `desktopListDefault` | 440 | First-run list width |
+| `desktopAside` | 320 | Detail aside at ultra width |
+| `desktopRowCompact` | 36 | Grid row |
+| `desktopRowComfortable` | 44 | Grid row |
+| `desktopContentMax` | 1400 | Reading/form max width |
+| `desktopPaletteWidth` | 640 | Command palette |
+
+Radii stay `Radii.sm/md/lg/xl`. Desktop cards use `md` (12) and `lg` (16).
+
+## 4. Colour and surfaces
+
+Reuse `ColorScheme` + `AppPaletteColors`:
+
+- Window background: `surface`.
+- Rail/top bar: `surfaceContainerLow` with a 1 px `outlineVariant` divider.
+- List pane: `surface`.
+- Detail pane: `surfaceContainerLowest` (light) / `surfaceContainerLowest`
+  equivalent in dark; use the theme, never hard-code.
+- Sunken areas (table header, filter bar): `sunkenSurface`.
+- Selected row: `primaryContainer` at 55–70 % opacity with a 2 px leading
+  `primary` bar; text stays `onSurface`.
+- Hover row: `surfaceContainerHigh` (subtle, no border).
+- Focus: 2 px `primary` ring with 2 px offset; never remove the ring.
+- Success/warning/danger/info: existing semantic colours + icon + text, never
+  colour alone.
+
+AMOLED: pure black window and rail; cards use `surfaceContainer` so edges remain
+visible. Test contrast.
+
+## 5. Typography
+
+- Display/headings: PlusJakartaSans; body: Inter.
+- Desktop scale: 28/22/18/15/13/11 (display/title/large/body/labelSmall).
+- Money: tabular figures (`FontFeature.tabularFigures()`), right aligned.
+- Grid headers: 11 px, 600 weight, letter-spacing 0.3, `onSurfaceVariant`.
+- No all-caps body text; small caps only for table headers and section labels.
+
+## 6. Elevation and borders
+
+- Prefer 1 px hairline dividers over shadows.
+- Popovers/dialogs: elevation 3 with `surfaceContainerHigh`.
+- Sticky headers: 1 px bottom border + a subtle scroll shadow only when content
+  is scrolled.
+- No nested card-in-card unless it expresses real grouping.
+
+## 7. Components
+
+### 7.1 Desktop shell
+- Top bar 56 px, rail 72/236 px, content fills the rest.
+- Breadcrumbs truncate from the left, never wrap.
+- Global search looks like a field but opens the palette; `Ctrl+K` hint on the right.
+- Sync chip: icon + short state; amber pending, red attention, green synced.
+- Account menu: name, role, settings, lock, sign out.
+
+### 7.2 Left rail
+- Group labels (Workspace, Finance, Operations, System) in extended mode.
+- Icon + label; selected item has a filled pill and a leading 3 px accent.
+- Badge support for attention counts (complaints, conflicts).
+- Icon-only mode uses tooltips; selected state remains obvious.
+- Brand mark at top; sync state and profile at the bottom.
+
+### 7.3 Command palette
+- 640 px, top-aligned at ~12 % viewport height.
+- Search field with a leading search icon and a trailing `Esc` hint.
+- Group headers: Recent, Bills, Customers, Complaints, Expenses, Go to, Actions.
+- Result row: icon, primary text, secondary context, shortcut hint.
+- Selected row: `primaryContainer`; keyboard selection is always visible.
+- Empty state: "No matches" + suggested actions.
+- Loading: 3 skeleton rows (only if indexing ever becomes async).
+- Footer: `↑↓ navigate · ↵ open · esc close`.
+
+### 7.4 Data grid
+- Header: sunken background, 1 px bottom border, sort chevron, resize handle on hover.
+- First column pinned (bill no / name); horizontal scroll for the rest.
+- Row: hover background; selected background + leading accent; focus ring.
+- Cell padding 12 px horizontal; money right aligned; status as pill.
+- Row actions appear on hover/focus in a fixed trailing cell; they must not
+  shift columns.
+- Empty: icon + one-line explanation + primary action.
+- Loading: 6 skeleton rows with the same column widths.
+- Error: inline message + retry, never a blank grid.
+- Batch bar floats above the grid, shows count, actions and clear.
+
+### 7.5 Filter bar
+- Search field, date button, booked-by button, payment chips, saved view, columns.
+- One aligned row at wide widths; wraps to two rows below 1200 px.
+- Active filters are visible; "Clear all" appears only when something is active.
+- Filter buttons open anchored popovers, not full-screen sheets.
+
+### 7.6 Master–detail
+- Splitter: 4 px hit area, 1 px visual line, hover/drag accent, keyboard arrows.
+- Detail placeholder: brand mark, "Select a bill/customer", shortcut hint.
+- Detail header: title, status, secondary line, actions; sticky.
+- Tabs: underline style, keyboard arrow navigation, counts where useful.
+- Aside (ultra): summary, quick actions, health; collapses first.
+
+### 7.7 Composer sheet
+- Right sheet, 560–760 px, full height, radius on the leading edge only.
+- Section headers sticky within the form where useful.
+- Footer: totals summary (amount, commission, due, status) + Save/Save & new.
+- Validation: inline, field-level, summary at the footer; never a raw exception.
+- Dirty close: confirm dialog with Save / Discard / Cancel.
+- Focus starts at the first field; `Esc` respects dirty state.
+
+### 7.8 Dialogs and popovers
+- Dialogs: max 520 px, title, body, actions right aligned; destructive action
+  uses danger colour and a clear verb.
+- Popovers: 8 px radius, elevation 3, no more than 8 items before scrolling.
+- Menus: icon + label + shortcut, disabled items explain why on hover.
+
+### 7.9 Charts
+- Reuse fl_chart; increase height (240–320) and show axes/grid on desktop.
+- Hover tooltips on line/bar/pie; crosshair for trends.
+- Legend interactive (toggle series) where it helps.
+- `RepaintBoundary`; no animation longer than 240 ms.
+- Empty state: "No data for this period" + date hint.
+
+### 7.10 KPI cards
+- Label, value (tabular), delta with arrow + sign, caption.
+- Delta colour + icon + text; never colour alone.
+- One hero card allowed on Home; the rest are calm surfaces.
+
+### 7.11 Notification centre
+- Bell opens a 360 px popover: planned reminders, recent sync events, backup
+  health.
+- Each row: icon, title, time, action.
+- Empty: "You're all caught up."
+- Linux: include "Reminders fire while CourierDesk is open" note.
+
+### 7.12 Toasts/snackbars
+- Bottom-left, above the status area, 4 s, one action max.
+- Destructive actions never rely on undo alone.
+
+## 8. Interaction states
+
+Every interactive element defines:
+
+- default
+- hover
+- focus (visible ring)
+- pressed
+- selected
+- disabled (with reason in tooltip where relevant)
+
+No state may rely on colour alone. Disabled controls remain readable.
+
+## 9. Keyboard and focus
+
+- Tab order follows visual order.
+- Focus ring: 2 px primary, 2 px offset, radius follows the control.
+- `Esc` closes the topmost overlay and returns focus to the trigger.
+- Arrow keys move within grids, tabs, menus and the palette.
+- `Enter` activates; `Space` selects in grids.
+- No keyboard trap. Text fields keep their own undo/redo.
+- The shortcut help (`Ctrl+/`) is the canonical list.
+
+## 10. Motion
+
+- 120 ms for hover/pressed; 180 ms for overlays; 240 ms for chart reveal.
+- Slide-in sheet from the right (16 px + fade), palette fade/scale 0.98→1.
+- No page transition inside panes.
+- Reduced motion: instant state changes, no slides, no chart animation.
+
+## 11. Accessibility
+
+- WCAG AA contrast for text and essential icons.
+- Every icon-only button has a tooltip and a semantic label.
+- Grids expose row/column semantics; selected state is announced.
+- Text scale 2.0 at 900 px must not clip; test both orientations of the window.
+- Charts have a table alternative or a textual summary.
+- Keyboard-only paths exist for every action.
+
+## 12. Copy tone
+
+Short, specific, human. Verbs first. No exclamation marks. No jargon.
+Examples:
+
+- "Select a bill to see its details."
+- "No bills match these filters."
+- "Saved 3 bills as PDF."
+- "Sync will retry when you're back online."
+
+## 13. Do / don't
+
+| Do | Don't |
+|---|---|
+| Dense tables with clear hierarchy | Card everything |
+| One accent for selection/focus | Rainbow status colours |
+| Hairlines and spacing | Heavy shadows |
+| Keyboard hints beside actions | Hidden shortcuts |
+| Honest limitations | Implied background work |
+| Reuse tokens | Hard-coded values |
+
+## 14. Related documents
+
+- [`DESKTOP.md`](DESKTOP.md)
+- [`UX_UI.md`](UX_UI.md)
+- [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md)
+- [`TESTING.md`](TESTING.md)

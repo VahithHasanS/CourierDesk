@@ -328,3 +328,11 @@ synced like payments and preserved across bill deletion.
 Schema **v5** adds `sync_events` (id, at, kind, summary, pushed, pulled,
 duration_ms, ok) — the local sync activity history behind
 Settings → Cloud sync → Sync analysis. Newest 100 rows kept.
+
+## Desktop edition (v2.0.0)
+
+No schema change. Desktop reads and writes the same Drift database (schema v6)
+through the same DAOs and controllers. Desktop-only UI preferences (window
+bounds, splitter widths, column layout, density, saved views) are stored in
+local preferences, are not part of any synced entity, and must never be added
+to the backup or sync payload as business data.

@@ -20,6 +20,12 @@ This folder is the durable memory of CourierDesk. A fresh agent should read `AGE
 | [`RISKS.md`](RISKS.md) | Risk register and mitigations | Risks change |
 | [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) | Inputs still needed from the user | Added or resolved |
 | [`GLOSSARY.md`](GLOSSARY.md) | Domain vocabulary | Terms change |
+| [`DESKTOP.md`](DESKTOP.md) | Desktop edition product, UX and technical spec (v2.0.0) | Any desktop behaviour change |
+| [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | Executable desktop task board D0–D5 with acceptance and evidence | Every desktop task |
+| [`AGENT_PLAYBOOK.md`](AGENT_PLAYBOOK.md) | Mandatory working method, gates, evidence format, stop-and-ask rules | Process or tooling changes |
+| [`DESIGN_SYSTEM_DESKTOP.md`](DESIGN_SYSTEM_DESKTOP.md) | Desktop density, tokens, components, states, motion | Desktop UI changes |
+| [`BUILD.md`](BUILD.md) | Toolchains, enablement, build/run/package commands, troubleshooting | Environment or build changes |
+| [`evidence/`](evidence/) | Proof per task: commands, screenshots, QA notes | Every desktop task |
 | [`journal/`](journal/) | Append-only session history | Every session |
 | [`agents/`](agents/) | Role charters and handoff protocol | Role changes |
 
@@ -37,6 +43,9 @@ This folder is the durable memory of CourierDesk. A fresh agent should read `AGE
 | Bug fix | `CHANGELOG.md`, `TESTING.md`, `STATE.md` |
 | Release | `RELEASE.md`, `CHANGELOG.md`, `README.md`, `STATE.md` |
 | Question resolved | `OPEN_QUESTIONS.md`, `MEMORY.md`, `DECISIONS.md` if behaviour changed |
+| Desktop task | `STATE.md`, `DESKTOP_TASKS.md`, `evidence/desktop/`, journal |
+| Desktop feature | `DESKTOP.md`, `REQUIREMENTS.md`, `UX_UI.md`/`DESIGN_SYSTEM_DESKTOP.md`, `CHANGELOG.md` |
+| Toolchain / CI | `BUILD.md`, `MEMORY.md`, `ARCHITECTURE.md`, `STATE.md` |
 
 ## Conventions
 
@@ -44,4 +53,5 @@ This folder is the durable memory of CourierDesk. A fresh agent should read `AGE
 - Living documents carry `Last updated: YYYY-MM-DD HH:MM IST`.
 - Use relative links so the repository works offline.
 - Screenshots and generated artifacts belong under `docs/screenshots/` or `build/`, never inline in prose.
+- Desktop evidence lives in `docs/evidence/desktop/` and follows [`evidence/TEMPLATE.md`](evidence/TEMPLATE.md). No personal customer data in screenshots.
 - Do not rewrite history in `DECISIONS.md` or `journal/`; supersede with a new entry.

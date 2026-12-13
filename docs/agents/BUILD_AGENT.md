@@ -1,6 +1,6 @@
 # Build Agent Charter
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-13 12:45 IST
 
 ## Role
 
@@ -12,6 +12,14 @@ Senior Flutter engineer, product-minded builder and guardian of the architecture
 2. Read the requirement and the affected UX/architecture/data sections.
 3. Mark the task `IN PROGRESS` in `STATE.md`.
 4. Confirm the workspace is clean with `git status`.
+
+## Desktop edition work
+
+Follow `docs/AGENT_PLAYBOOK.md` and `docs/DESKTOP_TASKS.md` exactly: one task per
+commit, evidence file per task, mobile behaviour untouched. Desktop code lives
+behind the platform ports (`lib/core/platform/`) and the desktop shell/router;
+never import `dart:io`, `window_manager` or `local_auth` into shared domain code.
+Never change the schema, sync protocol or money rules as part of desktop work.
 
 ## During work
 
@@ -27,7 +35,8 @@ Senior Flutter engineer, product-minded builder and guardian of the architecture
 - `dart format .`
 - `flutter analyze`
 - Relevant tests, then the full suite when practical.
-- `tool/docs_check.sh`
+- `tool/verify.sh` (format + analyze + tests + docs); `tool/desktop_check.sh` for desktop tasks
+- `tool/docs_check.sh` directly if you only changed docs
 - Update `STATE.md`, `CHANGELOG.md`, journal.
 - Commit with a clear message.
 

@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-13 12:35 IST
 
 Architecture Decision Records. New decisions are appended, never rewritten. Format: context, decision, consequences.
 
@@ -251,3 +251,92 @@ is the money authority. Deletion cascades locally and syncs as a
 tombstone; activity rows are retained for audit. `bill_activity` is an
 append-only synced entity (schema v6 / server migration 0002), recorded
 by controllers at mutation time with human-readable diffs for edits.
+
+## ADR-026 — Desktop edition, separate shell and router, additive not a fork
+
+Accepted 2026-12-13. The desktop editions (Linux, Windows) share the same
+Dart codebase, Drift database, sync engine and business logic as Android.
+Desktop gets its own `DesktopShell` and its own router rather than
+modifying `AdaptiveShell`/`app/router.dart`, so a desktop regression
+cannot break the shipped mobile navigation. Screens, providers, insights
+and PDF services are reused, never re-implemented. Unifying routers is
+revisited only after v2.0.0.
+
+## ADR-027 — Desktop navigation: rail + command bar, desktop-first 8 destinations
+
+Accepted 2026-12-13. Desktop uses a custom left rail (extended ≥1400,
+icon-only below) plus a top command bar, not `NavigationRail` and not a
+bottom bar. Destinations: Home, Bills, Customers, Shipments, Money,
+Reports, Complaints, Settings. Mobile keeps its five-destination shell.
+Desktop has room for first-class Reports/Shipments; hiding them to match
+mobile would waste the form factor.
+
+## ADR-028 — Virtualised two-dimensional grid via `two_dimensional_scrollables`
+
+Accepted 2026-12-13 (implementation in D2). A single
+`DesktopDataGrid` wraps `two_dimensional_scrollables` for sticky headers,
+pinned first column, virtualised rows and horizontal scrolling. Building
+one grid component, rather than one per screen, keeps sorting, selection,
+keyboard navigation, column preferences and density consistent. 10k-row
+target; no nested `ListView` per row.
+
+## ADR-029 — Window management with native frame and clamped remembered bounds
+
+Accepted 2026-12-13 (implementation in D1). Use `window_manager` with the
+native title bar. Minimum 900×600, default 1280×800, remembered size,
+position and maximised state, clamped to a visible monitor on restore so a
+disconnected display cannot hide the window. A "reset window/layout"
+action exists in Settings. Custom frameless chrome is rejected for
+v2.0.0: it multiplies Linux WM edge cases for cosmetic gain.
+
+## ADR-030 — Platform capability ports instead of platform checks in shared code
+
+Accepted 2026-12-13 (implementation D1). Desktop-only capabilities
+(window, file save/share, notifications, secure storage availability,
+lock/biometrics, data folder) sit behind interfaces in
+`lib/core/platform/`. Shared domain code never imports `dart:io`,
+`window_manager` or `local_auth`. Web and tests get stubs. This keeps the
+existing "core never depends on a feature" rule and keeps `flutter test`
+and the Chrome preview working.
+
+## ADR-031 — Desktop keyboard and command palette are first-class
+
+Accepted 2026-12-13. Every frequent action has a shortcut and a visible
+affordance, plus a `Ctrl+K` command palette and `Ctrl+/` help sheet.
+Shortcuts are registered centrally and are text-field safe. Keyboard-only
+operation is an acceptance criterion, not a nice-to-have: the branch PC
+may be used without a mouse for long stretches.
+
+## ADR-032 — Desktop notification strategy: honest about Linux
+
+Accepted 2026-12-13 (implementation D4). Windows uses native scheduled
+notifications. On Linux the plugin supports only immediate `show()`, so
+CourierDesk runs an **in-app scheduler** while open plus an in-app
+notification centre, and says so in Settings and the release notes. No
+background service, no fake "delivered later" claims.
+
+## ADR-033 — Desktop app lock: PIN everywhere, Windows Hello on Windows
+
+Accepted 2026-12-13 (implementation D4). PIN is PBKDF2-hashed with a
+per-install salt, stored in secure storage (libsecret/DPAPI), with
+failed-attempt backoff and idle auto-lock. Windows Hello is offered where
+`local_auth` supports it; Linux has no trusted biometric plugin, so PIN
+only. This also corrects the pre-existing documentation claim that app
+lock and biometrics were already complete; the code is written in D4.
+
+## ADR-034 — Desktop packaging: .deb + AppImage, portable zip + Inno Setup
+
+Accepted 2026-12-13 (implementation D5). Linux ships a `.deb` and an
+AppImage built from the Flutter bundle; Windows ships a portable zip and
+an Inno Setup installer. Binaries are unsigned initially (documented
+SmartScreen warning); MSIX/code signing is a later purchase. Every
+artifact carries a SHA-256 and install/uninstall notes.
+
+## ADR-035 — Version 2.0.0 for the desktop edition; no schema or protocol change
+
+Accepted 2026-12-13. The desktop edition ships as **2.0.0+6** because it
+adds a platform and a major UX edition. Android is re-built and
+regression-tested at the same version. There is no database schema change
+and no sync protocol change: desktop uses the existing v6 schema and the
+existing server. Any future desktop feature that needs a schema or
+protocol change requires its own ADR and explicit owner approval.

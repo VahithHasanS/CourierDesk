@@ -10,6 +10,11 @@ Not a template. Not a dashboard of random cards. Every screen answers one questi
 
 ## Responsive model
 
+Desktop (≥900 px logical) uses a different shell — custom rail + top command
+bar + master–detail — specified in [`DESKTOP.md`](DESKTOP.md) and
+[`DESIGN_SYSTEM_DESKTOP.md`](DESIGN_SYSTEM_DESKTOP.md). The table below is the
+Android/mobile model and stays the source of truth below 900 px.
+
 | Breakpoint | Width | Layout |
 |---|---|---|
 | Compact | < 600 dp | Bottom navigation, centred FAB, single column, sheets for actions |
@@ -25,6 +30,7 @@ Rules:
 - Test at 320×568, 360×640, 390×844, 412×915, 600×960, 800×1280, 1024×1366 and 1280×800.
 - Test text scale 1.0, 1.3 and 2.0.
 - Tablet lists use a master–detail pane; the detail pane shows a designed placeholder when nothing is selected.
+- Desktop widths are tested separately: 900×600, 1024×700, 1280×800, 1440×900, 1920×1080, 2560×1440 at text scale 1.0/1.3/2.0. Desktop must not use the bottom navigation bar.
 
 ## Navigation
 

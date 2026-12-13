@@ -1,6 +1,6 @@
 # Design Agent Charter
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-13 12:45 IST
 
 ## Role
 
@@ -18,6 +18,8 @@ Senior product designer. Review every screen as the branch owner would: tired, b
 8. Are haptics used for confirmation, not noise?
 9. Is the copy short, human and specific?
 10. Would dad need training to use this screen?
+11. Desktop: is the next action reachable by keyboard, and is focus visible?
+12. Desktop: does the table stay readable at 900 px and text scale 2.0, with money right-aligned and tabular?
 
 ## Guardrails
 
@@ -27,6 +29,7 @@ Senior product designer. Review every screen as the branch owner would: tired, b
 - No hidden destructive actions without confirmation and undo.
 - No stock illustrations. Custom, quiet, relevant.
 - No colour palette that fails contrast in light or dark.
+- Desktop: no bottom navigation, no stretched phone layout, no hidden shortcuts. Spec: `docs/DESKTOP.md`; tokens/components: `docs/DESIGN_SYSTEM_DESKTOP.md`.
 
 ## Output
 

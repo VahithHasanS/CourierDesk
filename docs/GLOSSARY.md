@@ -27,3 +27,13 @@ Last updated: 2026-12-11 14:08 IST
 | Branch | PC-4; the single operating location in v1. |
 | Paise | One hundredth of a rupee; the storage unit for all money. |
 | IST | India Standard Time, Asia/Kolkata; the display timezone. |
+
+## Desktop terms
+
+- **Desktop shell** — custom rail + top command bar + panes; replaces the mobile bottom navigation above 900 px.
+- **Command palette** — `Ctrl+K` search and action launcher across bills, customers, complaints and navigation.
+- **Master–detail** — list pane plus detail pane, with selection on the left and content on the right.
+- **Desktop grid** — virtualised, keyboard-navigable table with sticky header and column preferences.
+- **Saved view** — named combination of filters, sort and columns, stored locally.
+- **Platform port** — interface in `lib/core/platform/` that isolates a desktop-only capability.
+- **Tier 1 / Tier 2** — committed v2.0.0 scope versus post-release backlog.

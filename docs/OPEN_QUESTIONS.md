@@ -29,6 +29,17 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 | Q-11 | Default notification preferences (dues, follow-ups, daily summary) | Reminder behaviour | Opt-in after onboarding |
 | Q-13 | Tamil translation timing | Localisation scope | English now, Tamil-ready |
 
+## Desktop edition
+
+- **Windows runtime QA date:** the owner's Windows PC is the only runtime
+  verification path; CI compiles only. Needed before tag `v2.0.0`.
+- **Code-signing certificate:** not available in v2.0.0 (unsigned binaries,
+  documented SmartScreen warning). Needed later for clean installs.
+- **Printer:** A5 output should be confirmed on the branch's actual printer
+  (also outstanding for mobile).
+- **Desktop branding:** window icon and installer artwork use the existing
+  CourierDesk mark; a real business logo is still missing (see Q-04).
+
 ## Resolved
 
 - Money flow: branch collects, keeps a percentage, remits weekly. (2026-12-11)

@@ -79,6 +79,21 @@ Status values: `TODO`, `IN PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`. The live task
 
 **Exit:** signed APK installs and runs on the branch phone with real data.
 
+## Phase 2.0 — Desktop edition (Linux + Windows, v2.0.0)
+
+Owner-approved 2026-12-13. Same codebase, same database, same sync protocol.
+Spec [`DESKTOP.md`](DESKTOP.md); tasks [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md).
+
+- D0 foundation: branch, Linux toolchain, baseline run, scripts, CI, handover docs.
+- D1 desktop shell, platform ports, router, command palette, shortcuts, theme.
+- D2 bills grids, saved views, batch actions, detail tabs, composer sheet, shipments.
+- D3 customers, complaints, money, reports, dashboard.
+- D4 settings, sync panel, auto-backup, notifications, app lock.
+- D5 performance, accessibility, packaging, QA matrix, tag `v2.0.0`.
+
+Exit: installers on Linux and Windows, full QA matrix recorded, Android
+regression green, no schema/protocol change.
+
 ## Future
 
 - Cloud sync and multi-device (opt-in). **Done in v1.2.0 pilot** — instabox backend, offline-first delta sync, conflicts, analysis; see docs/SYNC.md. Production hardening (always-on hosting, attachments) remains.

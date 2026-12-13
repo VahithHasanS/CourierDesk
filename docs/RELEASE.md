@@ -99,6 +99,44 @@ For a Play Store future: `flutter build appbundle --release`.
 - Known pilot limits: free-plan idle pause and runtime cooldowns can
   delay sync (first request wakes the box); see docs/SYNC.md.
 
+## Desktop release (v2.0.0)
+
+Linux and Windows ship from the same codebase as Android, at the same version
+(2.0.0+6). Toolchains and troubleshooting: [`BUILD.md`](BUILD.md).
+
+### Linux
+
+```sh
+flutter build linux --release
+# bundle: build/linux/x64/release/bundle
+tool/package_linux.sh        # D5: .deb + AppImage + checksums
+```
+
+Artifacts: `courierdesk_2.0.0_amd64.deb`, `CourierDesk-2.0.0-x86_64.AppImage`,
+plus SHA-256 sums. Install/uninstall and a "run from folder" path are
+documented in the release notes. App id: `in.pc4.courierdesk`.
+
+### Windows
+
+```powershell
+flutter build windows --release
+# runner: build\windows\x64\runner\Release
+tool\package_windows.ps1    # D5: portable zip + Inno Setup installer
+```
+
+Artifacts: `CourierDesk-2.0.0-windows-x64.zip` and
+`CourierDesk-2.0.0-setup.exe`, plus SHA-256 sums. Binaries are **unsigned**
+in v2.0.0: SmartScreen will warn, and that is documented rather than hidden.
+
+### Verification rules
+
+- Linux release is built and smoke-run on this machine.
+- Windows release is built on the owner's PC (and compiled by CI); runtime QA
+  is recorded on the Windows machine. Never call a CI compile "tested".
+- Android is rebuilt at 2.0.0+6 and regression-tested before tagging.
+- Tag `v2.0.0` only after the D5 QA matrix passes; `v1.2.0` stays available as
+  the rollback point.
+
 ## Play Store (future)
 
 Requires a developer account, privacy policy, store listing, screenshots, content rating, data safety declaration and a signed AAB. Because the app is offline and stores customer data locally, the privacy policy must be explicit. Do not publish until the user approves.

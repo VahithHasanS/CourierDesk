@@ -19,7 +19,7 @@ local.properties
 
 # Dart/Flutter packages
 /.dart_tool/
-/pubspec.lock
+# pubspec.lock is committed on purpose: reproducible builds across machines.
 
 # Shared preferences database
 *.db

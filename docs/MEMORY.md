@@ -1,6 +1,6 @@
 # Project Memory
 
-Last updated: 2026-12-11 14:05 IST
+Last updated: 2026-12-13 12:40 IST
 
 Durable facts about the business, the user and the environment. Keep this file short and true. Do not put transient task status here; that belongs in `STATE.md`.
 
@@ -46,7 +46,9 @@ Durable facts about the business, the user and the environment. Keep this file s
 - Chrome available at version 158.x.
 - 16 logical CPUs, 14 GB RAM, ~34 GB free disk at seed time.
 - Project path: `/home/vahith-hasan/Drives/D Drive/Projects/PC-4`.
-- Git repository initialised during Phase 0.
+- Git repository initialised during Phase 0. Branch `feat/desktop` carries the v2.0.0 desktop work; `v1.2.0` (ee43473) is the fallback.
+- GNOME **Wayland** session. `grim` fails (no `wlr-screencopy`), and the GNOME Shell screenshot D-Bus method is denied. Reliable UI evidence: run the app under `Xvfb :99` with `GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1` and capture with ImageMagick `import -window root`. State that a screenshot came from Xvfb.
+- `flutter config --list` is the way to read enabled platforms (plain `flutter config` prints help, not values).
 
 ## Hard-won lessons
 
@@ -79,8 +81,9 @@ Durable facts about the business, the user and the environment. Keep this file s
   (`/usr/lib/postgresql/16/bin/initdb` into /tmp, port 5433) + compiled
   `node dist/server.js`, or test inside the instabox (Docker works there).
 - `tool/docs_check.sh` scans markdown under `server/node_modules` (pino
-  README links fail): delete `server/node_modules` + `server/dist`
-  before running it (both are gitignored; the box rebuilds them).
+  README links fail). Fixed 2026-12-13: the link checker now skips
+  `node_modules`, `dist`, `vendor`, `.history` and `coverage`, so a server
+  build no longer breaks the docs gate.
 - `instabox push` of a *directory* from a git repo sends tracked files
   only — commit new server/infra files first, or push single files.
   The box has no `cron` package: use systemd timers (`infra/box-setup.sh`).
@@ -96,3 +99,25 @@ Durable facts about the business, the user and the environment. Keep this file s
   signed-out (`_safeRead`, guarded connectivity listen) by design.
 - Project path contains a space (`D Drive`): quote paths in shell commands.
 - Phone serial: RZCW72092ND (SM A146B). `adb` at `~/Android/Sdk/platform-tools/adb`.
+
+## Desktop toolchain (2026-12-13)
+
+- Linux desktop is enabled and healthy on this machine: `libgtk-3-dev`,
+  `libsecret-1-dev`, `libjsoncpp-dev`, `libnotify-dev`, `libcups2-dev`
+  (+ `libgnutls28-dev`, `libavahi-client-dev` for CUPS pkg-config),
+  `libsqlite3-dev`, `liblzma-dev`, `libstdc++-12-dev`, `libglu1-mesa`,
+  `xvfb`, `imagemagick`, `grim`, `gnome-screenshot`.
+- `flutter build linux --debug` works; the Android app launches on Linux
+  unchanged under Xvfb (Impeller OpenGLES on Mesa llvmpipe).
+- Windows desktop is enabled in Flutter config but **cannot be built here**:
+  Flutter does not cross-compile. Use the owner's Windows PC (VS 2022,
+  Desktop C++ workload) or the `windows-build` CI job.
+- Verification is one command: `tool/verify.sh` (format, analyze, tests,
+  docs) and `tool/desktop_check.sh` (adds the Linux build + headless smoke).
+- `pubspec.lock` is committed on purpose; do not re-add it to `.gitignore`.
+- Desktop handover docs: `docs/DESKTOP.md`, `docs/DESKTOP_TASKS.md`,
+  `docs/AGENT_PLAYBOOK.md`, `docs/BUILD.md`,
+  `docs/DESIGN_SYSTEM_DESKTOP.md`, `docs/evidence/`.
+- CI (`.github/workflows/ci.yml`) runs gate, Linux release build, Windows
+  release compile and Android debug build. It is inert until the repo is
+  pushed to GitHub (SSH auth still missing on this machine).

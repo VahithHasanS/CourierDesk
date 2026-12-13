@@ -130,11 +130,37 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 | FR-SYNC-06 | Sync status visibility. | Settings shows account, last sync, pending count, conflicts; Home header icon reflects state. |
 | FR-SYNC-07 | Reset epoch. | Typed RESET on one device clears the account everywhere without resurrection. |
 
+### Desktop edition (FR-DESK, v2.0.0)
+
+Full specification: [`DESKTOP.md`](DESKTOP.md). Desktop must not change any
+FR above; it adds a second way to use the same data.
+
+| ID | Requirement | Acceptance criteria |
+|---|---|---|
+| FR-DESK-01 | Desktop shell with custom rail, top command bar and master–detail panes. | Clean at 900–2560 px; rail extends ≥1400 and collapses below; mobile shell untouched. |
+| FR-DESK-02 | Remembered window (size, position, maximised) with clamped safe bounds. | Relaunch restores geometry; monitor loss cannot hide the window; reset action works. |
+| FR-DESK-03 | Keyboard-first operation: `Ctrl+K` palette, `Ctrl+/` help, documented shortcut map. | Every frequent action has a shortcut; shortcuts are text-field safe; help matches behaviour. |
+| FR-DESK-04 | Virtualised data grid with sort, resize, reorder, hide, sticky header, keyboard navigation. | 10,000 bills scroll smoothly; column preferences persist; no overflow at 900 px / 200 % text. |
+| FR-DESK-05 | Bills workspace: small/bulk tabs, filters, saved views, multi-select, batch print/export/WhatsApp/copy. | Batch actions affect only the selection; no batch money edits; disabled actions explain why. |
+| FR-DESK-06 | Bill detail with Overview/Payments/Documents/Activity tabs and sticky actions. | Ledger remains the authority; mobile detail renders identically; deep links select the row. |
+| FR-DESK-07 | Composer sheet with sticky totals, `Ctrl+Enter` save, Save & new, draft autosave, dirty-close confirm. | Create/edit fully keyboard-operable; validation inline; paid amount read-only in edit mode. |
+| FR-DESK-08 | Customers, complaints, shipments, money and reports as desktop workspaces with drill-down. | Numbers match Insights exactly; exports/prints work; charts responsive. |
+| FR-DESK-09 | Dashboard with KPIs, period comparison, attention list, sync/backup health. | Widget visibility persists; no overflow at any matrix size. |
+| FR-DESK-10 | Desktop settings: appearance, business, sync, data/backup, notifications, lock, diagnostics. | "Open data folder", reset layout, copy diagnostics; every existing setting reachable. |
+| FR-DESK-11 | Auto-backup with retention and drag-drop restore preview. | Runs while the app is open; retention honoured; restore validates before replacing. |
+| FR-DESK-12 | Notifications: Windows native scheduling; Linux in-app scheduler + notification centre. | Reminders fire as documented; quiet hours honoured; Linux limitation stated in UI. |
+| FR-DESK-13 | App lock: PBKDF2 PIN, failed-attempt backoff, idle auto-lock, optional Windows Hello. | Lock on launch and idle; cannot be bypassed; Linux offers PIN only. |
+| FR-DESK-14 | Packaging: Linux `.deb` + AppImage; Windows portable zip + Inno Setup installer. | Install, run, upgrade and uninstall on a clean machine; SHA-256 published. |
+| FR-DESK-15 | Same codebase, schema and sync protocol as Android. | No migration added; sync round-trip desktop↔phone verified; Android tests green. |
+
 ## Non-functional requirements
 
 | ID | Requirement |
 |---|---|
 | NFR-UX-01 | No overflow at 320 px width, text scale 2.0, either orientation, on any screen. |
+| NFR-UX-D01 | No overflow or clipped controls at 900 px width, text scale 2.0, desktop. |
+| NFR-A11Y-D01 | Every desktop action is reachable by keyboard; focus is always visible; WCAG AA contrast. |
+| NFR-PERF-D01 | Desktop cold start < 2 s; 10k-row filter < 100 ms; smooth scroll; charts repaint-isolated. |
 | NFR-UX-02 | Primary actions reachable with one thumb; 48 dp minimum targets. |
 | NFR-UX-03 | Every list/form has empty, loading, error, success and offline states. |
 | NFR-PERF-01 | Cold start under 3 seconds on a mid-range Android phone; lists scroll at 60 fps. |

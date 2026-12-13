@@ -190,3 +190,13 @@ Definitions used everywhere:
 - Every create/edit/amount/payment/tracking/document/delete appends a
   `bill_activity` row (synced, append-only) shown as the bill's
   Activity timeline. Deleting a bill keeps its activity as audit trail.
+
+## Desktop batch operations (v2.0.0)
+
+- Batch actions (print, export, WhatsApp, copy IDs) never change money. There is
+  no "set amount" or "mark paid" batch action.
+- Payments are recorded per bill through the ledger; a batch action may not
+  create, edit or delete payment rows.
+- Deleting bills stays per-bill with confirmation; batch delete is out of scope.
+- Amount-pending CREDIT bills remain excluded from gross, commission and
+  outstanding totals on every desktop surface, exactly as on mobile.

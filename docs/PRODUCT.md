@@ -57,6 +57,17 @@ The app must feel like a calm, premium tool — not an accounting spreadsheet an
 - Encrypted backup/restore and export.
 - Optional PIN + biometric app lock.
 
+## Desktop edition (v2.0.0, in progress)
+
+The same product on a laptop or shop PC. Not a stretched phone: a keyboard-first
+workspace with dense tables, batch actions, a command palette and wide reports
+for month-end work. Same data, same ledger, same sync; the phone stays the field
+device. Scope and limitations: [`DESKTOP.md`](DESKTOP.md).
+
+Desktop does not add a cloud provider, telemetry, multi-user roles or schema
+changes. Anything that would change money rules or the sync protocol requires a
+separate decision.
+
 ## Not in v1
 
 - Multi-branch tenancy UI and real-time collaboration (offline-first delta sync to the owner's own instabox server shipped in v1.2.0; see docs/SYNC.md).
