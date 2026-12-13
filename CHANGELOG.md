@@ -45,6 +45,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - The shell now routes a location that names a destination to its branch and pushes anything deeper (breadcrumbs, account menu), so no control opens a second copy of the shell.
 - 4 new tests (213 total): every destination opens its screen, Shipments opens its segment, deep links resolve without throwing, and the bulk composer kind is preserved.
 
+### Added — Desktop D1.5: master–detail scaffold
+
+- `MasterDetailScaffold` (`lib/core/widgets/desktop/`): one pane below 1000 px, list + detail above it and an optional aside at ultra width. The splitter resizes by mouse drag or keyboard (arrows, Shift/Ctrl for larger steps, Home/End, double-click reset) and is clamped so neither pane becomes unusable.
+- `UiPreferences` (`lib/core/preferences/`): layout-only preferences stored per screen (`desktop.split.<screen>`), ignoring corrupt values and kept separate from business data.
+- Bills and Customers now use the scaffold instead of hard-coded pane widths, and their “wide” decision uses the pane width (shell rail excluded) so the selection and the visible panes always agree. Closing the detail returns focus to the list.
+- 19 new tests (232 total): layout modes, drag/keyboard/persistence/clamping, focus handling, layout preferences, and an integration check that both screens render the scaffold.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

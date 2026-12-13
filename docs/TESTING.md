@@ -127,6 +127,12 @@ Desktop-specific automated tests (added in D1/D2):
   destination opens the Shipments segment, every pushed route resolves from a
   deep link without throwing, and `/bills/new?kind=bulk` keeps its kind
   (widget, D1.4).
+- Master–detail: layout modes (side by side, compact, aside at ultra width),
+  splitter drag and keyboard resize, clamping, persistence and restore, and
+  focus returning to the list when the detail closes (widget, D1.5).
+- Layout preferences: per-screen round-trip, corrupt values ignored,
+  non-finite values never written, `clearAll` leaves business data alone
+  (unit, D1.5).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).

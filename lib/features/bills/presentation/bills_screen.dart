@@ -14,6 +14,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_search_field.dart';
 import '../../../core/widgets/app_segmented.dart';
+import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
@@ -271,12 +272,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     for (final document in documents) {
       doneByBill[document.billId] = (doneByBill[document.billId] ?? 0) + 1;
     }
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
-
     return SafeArea(
       bottom: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // Same width the MasterDetailScaffold sees, so selection and the
+          // visible panes can never disagree (the shell's rail is excluded).
+          final wide = constraints.maxWidth >= 1000;
           final listPane = _ListPane(
             queryController: _searchController,
             query: _query,
@@ -325,21 +327,16 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               ? null
               : bills.where((bill) => bill.id == selectedId).firstOrNull;
 
-          return Row(
-            children: [
-              SizedBox(
-                width: constraints.maxWidth.clamp(0, 460).toDouble(),
-                child: listPane,
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: selected == null
-                    ? const BillDetailPlaceholder()
-                    : selected.isBulk
-                    ? BulkBillDetailView(bill: selected)
-                    : BillDetailView(bill: selected),
-              ),
-            ],
+          return MasterDetailScaffold(
+            storageKey: 'bills',
+            compactBreakpoint: 1000,
+            master: listPane,
+            detail: selected == null
+                ? null
+                : selected.isBulk
+                ? BulkBillDetailView(bill: selected)
+                : BillDetailView(bill: selected),
+            detailPlaceholder: const BillDetailPlaceholder(),
           );
         },
       ),

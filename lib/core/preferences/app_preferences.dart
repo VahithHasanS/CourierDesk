@@ -12,6 +12,10 @@ class AppPreferences {
 
   final SharedPreferences _prefs;
 
+  /// The raw store, for facades that own a separate slice of preferences
+  /// (`UiPreferences` keeps layout state out of this class).
+  SharedPreferences get sharedPreferences => _prefs;
+
   static const _kOnboarding = 'onboarding_completed';
   static const _kThemeMode = 'theme_mode';
   static const _kPalette = 'theme_palette';

@@ -14,6 +14,7 @@ import '../../../core/widgets/app_search_field.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/sync_status_strip.dart';
@@ -68,8 +69,24 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   Widget build(BuildContext context) {
     final customers = ref.watch(customersProvider);
     final filtered = _filtered(customers);
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
 
+    return LayoutBuilder(
+      builder: (context, constraints) => _buildBody(
+        context,
+        customers: customers,
+        filtered: filtered,
+        // Same width the MasterDetailScaffold sees (shell rail excluded).
+        wide: constraints.maxWidth >= 1000,
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required List<Customer> customers,
+    required List<Customer> filtered,
+    required bool wide,
+  }) {
     final pane = _CustomerListPane(
       queryController: _searchController,
       query: _query,
@@ -118,20 +135,18 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
 
     return SafeArea(
       bottom: false,
-      child: Row(
-        children: [
-          SizedBox(width: 430, child: pane),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: selected == null
-                ? const EmptyState(
-                    title: 'Select a customer',
-                    message: 'Choose a customer to see their bills, dues and history.',
-                    icon: Icons.people_alt_outlined,
-                  )
-                : CustomerDetailView(customer: selected),
-          ),
-        ],
+      child: MasterDetailScaffold(
+        storageKey: 'customers',
+        compactBreakpoint: 1000,
+        master: pane,
+        detail: selected == null
+            ? null
+            : CustomerDetailView(customer: selected),
+        detailPlaceholder: const EmptyState(
+          title: 'Select a customer',
+          message: 'Choose a customer to see their bills, dues and history.',
+          icon: Icons.people_alt_outlined,
+        ),
       ),
     );
   }

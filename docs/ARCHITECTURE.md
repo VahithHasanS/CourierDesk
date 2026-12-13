@@ -182,6 +182,7 @@ lib/core/platform/          platform capability ports (no dart:io in shared code
   window_service_io.dart    window_manager-backed service (conditional import via factory)
   window_service_stub.dart  web / no-dart:io fallback
   window_service_factory.dart conditional export of stub/io (never import window_service_io.dart)
+lib/core/preferences/     AppPreferences (business/theme) + UiPreferences (layout only)
   share_service.dart        native share where supported, Save/Reveal fallback
   file_save_service.dart    save dialogs + data-folder reveal
   notifications_port.dart   scheduled (Windows) vs in-app (Linux)
@@ -191,7 +192,7 @@ lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs
 lib/core/command_palette/   palette overlay + command model (fuzzy index in D1.6)
 lib/app/router_desktop.dart desktop routes (mobile router untouched)
 lib/app/theme/desktop_theme.dart  hover/focus/table/menu/dialog theming
-lib/core/widgets/desktop/   data grid, master–detail, splitter, palette
+lib/core/widgets/desktop/   master–detail scaffold + splitter (grid and palette widgets follow in D1.6/D2)
 lib/features/desktop/       desktop-specific compositions (dashboard, reports)
 ```
 

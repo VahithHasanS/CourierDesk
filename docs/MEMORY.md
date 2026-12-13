@@ -149,3 +149,7 @@ Durable facts about the business, the user and the environment. Keep this file s
   `appPlatformProvider`, and the mobile router is `buildMobileRouter` with
   unchanged routes. The shell maps a location that names a destination to its
   branch and pushes everything deeper.
+- Desktop layout (D1.5): `MasterDetailScaffold` is the shared list/detail
+  layout for Bills and Customers (one pane below 1000 px, splitter persisted in
+  `UiPreferences` under `desktop.split.<screen>`). The "wide" decision must use
+  the pane width, not the window width, because the shell rail takes 72–236 px.

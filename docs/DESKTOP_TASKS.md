@@ -201,7 +201,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: `routerProvider` selects `buildDesktopRouter` on desktop and the unchanged `buildMobileRouter` otherwise. The `/more/...` pushed routes were kept verbatim so existing pushes and deep links still resolve. Detail pages still open full-screen over the shell until D1.5/D2 move them into panes.
 
 ### D1.5 — Master–detail scaffold
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.5-master-detail.md`](evidence/desktop/d1.5-master-detail.md)
 - Size: M
 - Depends: D1.4
 - Goal: Reusable list/detail panes with a persisted splitter.
@@ -214,6 +214,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   4. Focus returns to the list on close.
 - Acceptance: works for Bills and Customers; width persists; compact mode pushes detail.
 - Evidence: widget tests + screenshots.
+- Done note: one scaffold for both screens with a mouse + keyboard splitter (arrows, Shift/Ctrl, Home/End, double-click reset), clamped to keep the detail ≥420 px. Width is persisted per screen in `UiPreferences` and was verified across a relaunch by measuring the divider in Xvfb screenshots (680 → 775 → 775).
 
 ### D1.6 — Command palette
 - Status: TODO

@@ -10,6 +10,7 @@ import 'package:courierdesk/core/platform/app_platform.dart';
 import 'package:courierdesk/core/platform/platform_providers.dart';
 import 'package:courierdesk/core/preferences/app_preferences.dart';
 import 'package:courierdesk/core/providers/app_providers.dart';
+import 'package:courierdesk/core/widgets/desktop/master_detail_scaffold.dart';
 import 'package:courierdesk/features/bills/presentation/bill_composer_screen.dart';
 import 'package:courierdesk/features/bills/presentation/bills_screen.dart';
 import 'package:flutter/material.dart';
@@ -319,6 +320,21 @@ void main() {
       final bills = tester.widget<BillsScreen>(find.byType(BillsScreen));
       expect(bills.initialView, BillsView.shipments);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Bills and Customers use the master-detail scaffold', (
+      tester,
+    ) async {
+      await pumpApp(tester, size: const Size(1280, 800));
+      for (final destination in ['Bills', 'Customers']) {
+        await tapRailDestination(tester, destination);
+        expect(
+          find.byType(MasterDetailScaffold),
+          findsOneWidget,
+          reason: '$destination should split list and detail',
+        );
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('deep links resolve pushed routes', (tester) async {
