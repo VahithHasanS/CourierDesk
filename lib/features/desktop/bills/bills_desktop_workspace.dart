@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
@@ -625,8 +626,12 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
     showBillComposerSheet(context, kind: kind);
   }
 
+  bool _isCompact(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 1000;
+
   void _openDetail(BuildContext context, Bill bill) {
     ref.read(selectedBillIdProvider.notifier).select(bill.id);
+    if (_isCompact(context)) context.push('/bills/${bill.id}');
   }
 
   List<Bill> _selectedBills(List<Bill> bills) => [

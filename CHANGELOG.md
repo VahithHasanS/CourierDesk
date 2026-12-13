@@ -139,6 +139,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - D2 (Bills desktop) closed: desktop data grid, Bills workspace, saved views, batch actions, tabbed bill detail, composer sheet, shipments workspace, plus performance tests and a Bills workspace golden. `tool/verify.sh` (327 tests, docs clean) and `tool/desktop_check.sh` (Linux debug build + headless smoke) both pass. Evidence: `docs/evidence/desktop/`.
 
+### Added — Desktop D3.1: customers workspace
+
+- Desktop Customers workspace (`lib/features/desktop/customers/`): customers with dues summary, search over name/phone/city, account and "only dues" filters, New customer, a sortable customers grid (bookings, outstanding, last booking) with WhatsApp/copy-phone actions, and the existing customer analytics detail beside it.
+- Compact widths (< 1000 px) in the Bills, Customers and Shipments workspaces now open the detail page when a row is selected, matching mobile instead of doing nothing.
+- 6 new tests (333 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

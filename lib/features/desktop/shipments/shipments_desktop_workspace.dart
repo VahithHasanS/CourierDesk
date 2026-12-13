@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
@@ -51,6 +52,9 @@ class _ShipmentsDesktopWorkspaceState
       ].join(' ').toLowerCase().contains(term);
     }).toList();
   }
+
+  bool _isCompact(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 1000;
 
   @override
   Widget build(BuildContext context) {
@@ -194,9 +198,13 @@ class _ShipmentsDesktopWorkspaceState
               rows: filtered,
               rowKey: (bill) => bill.id,
               selectedKeys: selectedId == null ? const {} : {selectedId},
-              onSelectionChanged: (keys) => ref
-                  .read(selectedBillIdProvider.notifier)
-                  .select(keys.isEmpty ? null : keys.last),
+              onSelectionChanged: (keys) {
+                final id = keys.isEmpty ? null : keys.last;
+                ref.read(selectedBillIdProvider.notifier).select(id);
+                if (id != null && _isCompact(context)) {
+                  context.push('/bills/$id');
+                }
+              },
               actions: [
                 DesktopGridAction(
                   id: 'update',

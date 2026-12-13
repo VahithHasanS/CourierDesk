@@ -390,12 +390,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 ## D3 — Customers, Money, Reports, Dashboard
 
 ### D3.1 — Customers desktop
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d3.1-customers-desktop.md`](evidence/desktop/d3.1-customers-desktop.md)
 - Size: L
 - Depends: D2.1
 - Goal: Grid + detail + analytics.
 - Acceptance: matches Insights; date range/stages; actions.
 - Evidence: screenshots + tests.
+- Done note: the detail is the mobile `CustomerDetailView` (same analytics, date range and stage counts), so the numbers cannot diverge. Compact widths open the detail page because there is no pane below 1000 px.
 
 ### D3.2 — Complaints desktop
 - Status: TODO
