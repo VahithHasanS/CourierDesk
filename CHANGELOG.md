@@ -67,6 +67,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - `confirmDeleteBill` gained a `popOnSuccess` flag so the desktop shell can reuse it without popping the shell.
 - 14 new tests (264 total): registry integrity and hints, help open/close, destination digits, composer, Delete without a selection, and Delete ignored while typing.
 
+### Added — Desktop D1.8: desktop theme and density
+
+- Desktop theme layer (`lib/app/theme/desktop_theme.dart`): a `DesktopTheme` extension with hover/pressed/selected surfaces, the focus-ring colour, table header and row divider colours, 36/44 px grid rows, 32/36 px controls, a dense 28/22/18/15/13/11 type scale and tabular figures, plus desktop component themes for scrollbars, tooltips, menus, dialogs, data tables, dividers, text selection and list tiles.
+- Applied only on desktop platforms, on top of the shared palette builder; the mobile theme is unchanged.
+- Contrast is now checked automatically for all 21 palette × light/dark × AMOLED combinations (WCAG AA; worst body text 6.43:1, worst UI 4.23:1), so a new palette cannot ship unreadable.
+- 3 new tests (267 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

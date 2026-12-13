@@ -29,3 +29,4 @@ screenshots and manual QA notes.
 | D1.5 master–detail scaffold | [`d1.5-master-detail.md`](d1.5-master-detail.md) | 2026-12-13 | PASS on Linux (Xvfb): 232 tests, splitter persisted across relaunch |
 | D1.6 command palette | [`d1.6-command-palette.md`](d1.6-command-palette.md) | 2026-12-13 | PASS on Linux (Xvfb): 250 tests, ranking pinned |
 | D1.7 shortcuts and help | [`d1.7-shortcuts-help.md`](d1.7-shortcuts-help.md) | 2026-12-13 | PASS on Linux (Xvfb): 264 tests, registry conflict-free |
+| D1.8 theme and density | [`d1.8-theme-density.md`](d1.8-theme-density.md) | 2026-12-13 | PASS on Linux (Xvfb): 267 tests, contrast AA for all 21 theme combos |

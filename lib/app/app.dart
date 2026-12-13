@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/platform/platform_providers.dart';
 import '../core/settings/theme_controller.dart';
 import '../core/settings/theme_settings.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
+import 'theme/desktop_theme.dart';
 
 /// Root widget. Every visual decision comes from [ThemeSettings] so the theme
 /// studio can change the whole app live without a restart.
@@ -18,6 +20,18 @@ class CourierDeskApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(themeControllerProvider);
     final router = ref.watch(routerProvider);
+    final desktop = ref.watch(appPlatformProvider).isDesktop;
+
+    // Desktop refines the shared palette with its own component chrome and
+    // dense type scale; mobile keeps exactly the shipped theme.
+    ThemeData themed(Brightness brightness, Color? dynamicSeed) {
+      final base = buildAppTheme(
+        settings,
+        brightness,
+        dynamicSeed: dynamicSeed,
+      );
+      return desktop ? withDesktopTheme(base, density: settings.density) : base;
+    }
 
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
@@ -30,16 +44,8 @@ class CourierDeskApp extends ConsumerWidget {
             AppThemeMode.light => ThemeMode.light,
             AppThemeMode.dark => ThemeMode.dark,
           },
-          theme: buildAppTheme(
-            settings,
-            Brightness.light,
-            dynamicSeed: lightDynamic?.primary,
-          ),
-          darkTheme: buildAppTheme(
-            settings,
-            Brightness.dark,
-            dynamicSeed: darkDynamic?.primary,
-          ),
+          theme: themed(Brightness.light, lightDynamic?.primary),
+          darkTheme: themed(Brightness.dark, darkDynamic?.primary),
           locale: const Locale('en', 'IN'),
           supportedLocales: const [Locale('en', 'IN'), Locale('ta', 'IN')],
           localizationsDelegates: const [

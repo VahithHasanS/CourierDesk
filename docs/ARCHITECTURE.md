@@ -191,7 +191,7 @@ lib/core/preferences/     AppPreferences (business/theme) + UiPreferences (layou
 lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs, shortcuts + help sheet
 lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile router untouched)
-lib/app/theme/desktop_theme.dart  hover/focus/table/menu/dialog theming
+lib/app/theme/desktop_theme.dart  desktop interaction states, component chrome, dense type + tabular figures
 lib/core/widgets/desktop/   master–detail scaffold + splitter (grid and palette widgets follow in D1.6/D2)
 lib/features/desktop/       desktop-specific compositions (dashboard, reports)
 ```

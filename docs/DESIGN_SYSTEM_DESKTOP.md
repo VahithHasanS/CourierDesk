@@ -235,7 +235,17 @@ Examples:
 | Honest limitations | Implied background work |
 | Reuse tokens | Hard-coded values |
 
-## 14. Related documents
+## 14. Implementation notes
+
+- `DesktopTheme` (`lib/app/theme/desktop_theme.dart`) carries this document's
+  interaction states, row/control heights, type scale and tabular figures; it
+  is a `ThemeExtension` layered over the shared palette, never a fork of it.
+- Contrast is enforced by `test/desktop/desktop_contrast_test.dart` for every
+  palette in light, dark and AMOLED (WCAG AA: 4.5:1 text, 3:1 UI).
+- Compact density is available today through the Appearance setting; making it
+  the desktop default is a D4 settings decision.
+
+## 15. Related documents
 
 - [`DESKTOP.md`](DESKTOP.md)
 - [`UX_UI.md`](UX_UI.md)

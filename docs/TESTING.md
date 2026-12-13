@@ -145,6 +145,9 @@ Desktop-specific automated tests (added in D1/D2):
   destination, `Ctrl+N` opens the composer, Delete without a selection only
   explains itself, and Delete is ignored while a text field has focus
   (widget, D1.7).
+- Desktop contrast: WCAG AA for text (4.5:1) and UI (3:1) across every palette,
+  light and dark, with and without AMOLED; plus the desktop extension wiring
+  and the dense type scale (unit, D1.8).
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 - Command-palette matcher ranking (unit).

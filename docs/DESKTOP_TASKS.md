@@ -245,7 +245,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: one registry feeds both the key bindings and the `Ctrl+/` sheet, so they cannot drift; a conflict test fails the build if two actions ever share keys. Delete yields to focused text fields. Print/edit/delete act on the bill selected in the Bills workspace and explain themselves when nothing is selected.
 
 ### D1.8 — Desktop theme and density
-- Status: TODO
+- Status: DONE (2026-12-13) — [`evidence/desktop/d1.8-theme-density.md`](evidence/desktop/d1.8-theme-density.md)
 - Size: M
 - Depends: D1.3
 - Goal: Desktop-specific tokens without forking the palette.
@@ -256,6 +256,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   3. Tabular numerals; 12/13/14 type scale.
 - Acceptance: light/dark/AMOLED + three palettes; focus ring visible; contrast checked.
 - Evidence: screenshots + contrast notes.
+- Done note: the desktop layer is additive over the shared palette. Contrast is now an automated test over **all** 21 palette × brightness × AMOLED combinations (worst body text 6.43:1, worst UI 4.23:1), not a spot check. Compact as the desktop default is left to D4 so the shipped mobile default does not change.
 
 ### D1.9 — D1 tests and mobile regression
 - Status: TODO
