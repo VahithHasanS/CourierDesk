@@ -174,6 +174,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - D3 (Customers, Complaints, Money, Reports, Dashboard desktop workspaces) closed: Customers with analytics detail, Complaints with follow-up transitions and reminder re-planning, Money (dues, payments, expenses, settlement), Reports with drill-down and CSV/PDF export, Dashboard with persisted section visibility, plus a Customers workspace golden. `tool/verify.sh` (354 tests, docs clean) and `tool/desktop_check.sh` (Linux debug build + headless smoke) both pass. Evidence: `docs/evidence/desktop/`.
 
+### Added — Desktop D4.1: settings workspace
+
+- Desktop settings shell (`lib/features/desktop/settings/`) with eight categories: the six existing settings screens hosted unchanged (Appearance, Business profile, Cloud sync, Backup & import, Reminders, About) plus desktop-only Window & layout (reset window, reset every layout memory, open data folder) and Diagnostics (platform, paths, counts, sync state, copyable).
+- The Settings branch of the desktop router hosts it; mobile keeps its More hub.
+- 6 new tests (360 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

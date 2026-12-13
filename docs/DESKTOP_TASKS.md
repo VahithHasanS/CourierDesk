@@ -445,12 +445,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 ## D4 — Settings, sync, backup, notifications, lock
 
 ### D4.1 — Settings desktop
-- Status: TODO
+- Status: DONE (2026-12-14) — [`evidence/desktop/d4.1-settings-desktop.md`](evidence/desktop/d4.1-settings-desktop.md)
 - Size: M
 - Depends: D1.3
 - Goal: Category shell, data folder, diagnostics, reset layout.
 - Acceptance: every existing setting reachable; diagnostics copyable.
 - Evidence: screenshots.
+- Done note: the six existing settings screens are hosted unchanged in the shell, and the two desktop-only pages add window/layout reset, the data folder and copyable diagnostics.
 
 ### D4.2 — Sync UI desktop
 - Status: TODO

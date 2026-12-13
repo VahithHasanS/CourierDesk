@@ -164,6 +164,9 @@ Durable facts about the business, the user and the environment. Keep this file s
   by the double-tap timeout (detect double clicks by timing instead).
 - The composer has an `embedded` mode for the desktop sheet; never change the
   mobile full-screen presentation to match it (the sheet is opt-in).
+- All desktop layout memory lives in `UiPreferences` (splitter/grid widths,
+  saved views, dashboard sections, composer drafts, window bounds); the
+  Settings → Reset layout action clears all of it.
 - Dashboard section visibility is a local preference (`desktop.dashboard.hidden`),
   never synced.
 - Desktop workspaces below 1000 px have no detail pane: selection must push

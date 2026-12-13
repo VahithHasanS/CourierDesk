@@ -72,19 +72,12 @@ void main() {
     expect(prefs.loadWindowBounds(), isNotNull);
 
     await openMore(tester);
-    await tester.scrollUntilVisible(
-      find.text('Window and layout'),
-      120,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Window and layout'), findsOneWidget);
-
-    await tester.tap(find.text('Window and layout'));
+    await tester.tap(find.text('Window & layout'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Reset window layout?'), findsOneWidget);
+    expect(find.text('Reset window'), findsOneWidget);
 
-    await tester.tap(find.text('Reset'));
+    await tester.tap(find.text('Reset window'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -98,14 +91,14 @@ void main() {
     await pump(tester, platform: AppPlatform.linux, windowService: service);
 
     await openMore(tester);
-    await tester.scrollUntilVisible(
-      find.text('Window and layout'),
-      120,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Window and layout'));
+    await tester.tap(find.text('Window & layout'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('Reset layout'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Reset layout?'), findsOneWidget);
 
     await tester.tap(find.text('Keep'));
     await tester.pump();

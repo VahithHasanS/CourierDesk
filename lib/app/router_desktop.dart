@@ -14,6 +14,7 @@ import '../features/desktop/dashboard/dashboard_desktop_workspace.dart';
 import '../features/desktop/customers/customers_desktop_workspace.dart';
 import '../features/desktop/money/money_desktop_workspace.dart';
 import '../features/desktop/reports/reports_desktop_workspace.dart';
+import '../features/desktop/settings/settings_desktop_workspace.dart';
 import '../features/desktop/shipments/shipments_desktop_workspace.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
@@ -22,7 +23,6 @@ import '../features/settings/presentation/appearance_screen.dart';
 import '../features/settings/presentation/business_screen.dart';
 import '../features/settings/presentation/cloud_sync_screen.dart';
 import '../features/settings/presentation/data_screen.dart';
-import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/notifications_screen.dart';
 import 'shell/desktop/desktop_destination.dart';
 import 'shell/desktop/desktop_shell.dart';
@@ -140,7 +140,7 @@ GoRouter buildDesktopRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/settings',
-                builder: (context, state) => const MoreScreen(),
+                builder: (context, state) => const SettingsDesktopWorkspace(),
               ),
             ],
           ),

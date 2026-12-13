@@ -299,7 +299,7 @@ void main() {
         ('Reports', 'Reports'),
         ('Shipments', 'Shipments'),
         ('Complaints', 'Complaints'),
-        ('Settings', 'More'),
+        ('Settings', 'Settings'),
       ]) {
         await tapRailDestination(tester, destination);
         expect(
