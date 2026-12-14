@@ -164,6 +164,10 @@ Durable facts about the business, the user and the environment. Keep this file s
   by the double-tap timeout (detect double clicks by timing instead).
 - The composer has an `embedded` mode for the desktop sheet; never change the
   mobile full-screen presentation to match it (the sheet is opt-in).
+- Backups live in `<documents>/backups` as plain JSON. Automatic files carry
+  `_auto_` in the name and are the only ones retention may delete. Auto-backup
+  runs only while the app is open (24 h interval). `desktop_drop` is blocked
+  until the Flutter upgrade (dbus conflict with connectivity_plus).
 - All desktop layout memory lives in `UiPreferences` (splitter/grid widths,
   saved views, dashboard sections, composer drafts, window bounds); the
   Settings → Reset layout action clears all of it.

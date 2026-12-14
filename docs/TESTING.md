@@ -157,6 +157,7 @@ Desktop-specific automated tests (D1/D2 implemented; each later task adds its ow
 - Performance: the pure Bills filter over 10 000 bills stays under the 100 ms budget, the filter is exact, and the workspace mounts and scrolls 10 000 bills without materialising rows (unit + widget, D2.8).
 - Composer sheet: opens at 45 % of the window, `Ctrl+Enter` validates an empty form and saves a filled one, the dirty-close confirmation keeps editing or discards, and a draft autosaves and restores (widget, D2.6).
 - Sync activity panel: the signed-out state with empty conflicts/events and the "sign in first" response to Sync now, plus 900 px at text scale 2.0 (widget, D4.2).
+- Auto-backup: due logic, a due backup written and pruned to retention with manual exports kept, nothing when disabled or not due, and a failing payload not throwing (unit, D4.3); the page's empty state, back-up-now, restore preview and apply, invalid file and persisted toggle (widget, D4.3).
 - Settings shell: every category listed, reset layout/window clearing the right preferences and calling the window service, data-folder reveal through the platform port, diagnostics content and copy, and 900 px at text scale 2.0 (widget, D4.1).
 - Dashboard: KPI totals from Insights, the attention list, section hiding persisted across a remount, and 900 px at text scale 2.0 (widget, D3.5).
 - Reports workspace: period scoping of totals and table, period chips and the custom picker, a breakdown slice drilling the table, CSV export of the drilled rows, and 900 px at text scale 2.0 (widget, D3.4).

@@ -18,6 +18,7 @@ import '../../settings/presentation/business_screen.dart';
 import '../../settings/presentation/cloud_sync_screen.dart';
 import '../../settings/presentation/data_screen.dart';
 import '../../settings/presentation/notifications_screen.dart';
+import 'auto_backup_page.dart';
 import 'sync_activity_page.dart';
 
 /// Categories of the desktop settings shell.
@@ -27,6 +28,7 @@ enum SettingsCategory {
   sync('Cloud sync', Icons.cloud_sync_outlined),
   syncActivity('Sync activity', Icons.sync_rounded),
   data('Backup & import', Icons.backup_outlined),
+  autoBackup('Auto-backup', Icons.save_outlined),
   reminders('Reminders', Icons.notifications_none_rounded),
   window('Window & layout', Icons.desktop_windows_outlined),
   diagnostics('Diagnostics', Icons.monitor_heart_outlined),
@@ -143,6 +145,7 @@ class _SettingsDesktopWorkspaceState
             SettingsCategory.sync => const CloudSyncScreen(),
             SettingsCategory.syncActivity => const SyncActivityPage(),
             SettingsCategory.data => const DataScreen(),
+            SettingsCategory.autoBackup => const AutoBackupPage(),
             SettingsCategory.reminders => const NotificationsScreen(),
             SettingsCategory.window => const WindowLayoutPage(),
             SettingsCategory.diagnostics => const DiagnosticsPage(),

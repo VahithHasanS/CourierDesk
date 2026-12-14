@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/backup/auto_backup.dart';
 import 'core/database/open_app_database.dart';
 import 'core/demo/demo_providers.dart';
 import 'core/demo/models.dart';
@@ -80,7 +81,7 @@ Future<void> main() async {
         initialPaymentsProvider.overrideWithValue(initialPayments),
         initialBulkDocumentsProvider.overrideWithValue(initialBulkDocuments),
       ],
-      child: const CourierDeskApp(),
+      child: const AutoBackupHost(child: CourierDeskApp()),
     ),
   );
 }

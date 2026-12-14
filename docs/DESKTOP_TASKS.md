@@ -463,12 +463,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the panel (status, pending by entity, conflicts, events, sync now) is implemented and tested; the protocol is untouched. The live round-trip needs the owner's phone and pilot account, so it stays an owner QA step.
 
 ### D4.3 — Auto-backup and drag-drop restore
-- Status: TODO
+- Status: DONE (2026-12-14) except drag-and-drop, blocked — [`evidence/desktop/d4.3-auto-backup.md`](evidence/desktop/d4.3-auto-backup.md)
 - Size: M
 - Depends: D4.1
 - Goal: Scheduled local backups with retention; drag-drop import.
 - Acceptance: schedule runs while app open; restore preview; retention works.
 - Evidence: backup files + tests.
+- Done note: auto-backup runs at startup and every 30 min while open (24 h interval), retention prunes only automatic files, and restore always previews. Drag-and-drop is blocked by a dependency conflict (desktop_drop needs dbus 0.7 or Flutter 3.47.7); the file picker is used instead.
 
 ### D4.4 — Desktop notifications
 - Status: TODO

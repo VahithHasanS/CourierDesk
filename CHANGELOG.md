@@ -186,6 +186,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - It reads the existing sync engine only; the protocol and server are unchanged.
 - 2 new tests (362 total); the live desktop↔phone round-trip remains an owner QA step.
 
+### Added — Desktop D4.3: automatic backups
+
+- Shared backup service (`lib/core/backup/backup_service.dart`): payload building, writing, listing, retention pruning, tolerant parsing and applying; the mobile data screen now delegates to it instead of keeping its own copy of the rules.
+- Automatic local backups on desktop: at startup and every 30 minutes while the app is open, a backup is written when the last one is 24 hours old, retention keeps the newest N automatic files (manual exports are never pruned), and the run time is recorded. Backups cannot run while the app is closed and the UI says so.
+- Settings → Auto-backup: toggle, retention choice, Back up now, Restore from file, the backup file list with per-file restore, and a preview before anything is replaced.
+- Drag-and-drop restore is blocked by a dependency conflict (`desktop_drop` needs `dbus` 0.7 or Flutter 3.47.7) and documented; restore works through the file picker.
+- 9 new tests (371 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

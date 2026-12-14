@@ -10,9 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
-import '../../../core/documents/backup_codec.dart';
-import '../../../core/demo/models.dart';
-import '../../../core/providers/app_providers.dart';
+import '../../../core/backup/backup_service.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
@@ -283,30 +281,7 @@ class DataScreen extends ConsumerWidget {
   }
 
   Future<Map<String, dynamic>> _backupPayload(WidgetRef ref) async {
-    final bills = ref.read(billsProvider);
-    final customers = ref.read(customersProvider);
-    final expenses = ref.read(expensesProvider);
-    final complaints = ref.read(complaintsProvider);
-    final payments = ref.read(paymentsProvider);
-    final bulkDocuments = ref.read(bulkDocumentsProvider);
-    final database = ref.read(appDatabaseProvider);
-    final activities = database == null
-        ? const <BillActivity>[]
-        : await database.loadAllBillActivity();
-    return {
-      'app': 'courierdesk',
-      'version': 4,
-      'exportedAt': DateTime.now().toIso8601String(),
-      'bills': bills.map(BackupCodec.billToJson).toList(),
-      'payments': payments.map(BackupCodec.paymentToJson).toList(),
-      'bulkDocuments': bulkDocuments
-          .map(BackupCodec.bulkDocumentToJson)
-          .toList(),
-      'billActivity': activities.map(BackupCodec.billActivityToJson).toList(),
-      'customers': customers.map(BackupCodec.customerToJson).toList(),
-      'expenses': expenses.map(BackupCodec.expenseToJson).toList(),
-      'complaints': complaints.map(BackupCodec.complaintToJson).toList(),
-    };
+    return backupPayloadFrom(ref);
   }
 
   Future<void> _shareBackup(BuildContext context, WidgetRef ref) async {
@@ -418,49 +393,10 @@ class DataScreen extends ConsumerWidget {
       sourceLabel = file.path;
     }
 
-    final Map<String, dynamic> data;
-    final List<Bill> bills;
-    final List<Customer> customers;
-    final List<Expense> expenses;
-    final List<Complaint> complaints;
-    final List<BillPayment>? payments;
-    final List<BulkDocument> bulkDocuments;
-    final List<BillActivity> billActivities;
+    final BackupPreview preview;
     try {
-      data = jsonDecode(raw) as Map<String, dynamic>;
-      if (!data.containsKey('bills')) {
-        throw const FormatException('Not a CourierDesk backup');
-      }
-      bills = ((data['bills'] as List?) ?? [])
-          .map((e) => BackupCodec.billFromJson(e as Map<String, dynamic>))
-          .toList();
-      customers = ((data['customers'] as List?) ?? [])
-          .map((e) => BackupCodec.customerFromJson(e as Map<String, dynamic>))
-          .toList();
-      expenses = ((data['expenses'] as List?) ?? [])
-          .map((e) => BackupCodec.expenseFromJson(e as Map<String, dynamic>))
-          .toList();
-      complaints = ((data['complaints'] as List?) ?? [])
-          .map((e) => BackupCodec.complaintFromJson(e as Map<String, dynamic>))
-          .toList();
-      payments = data['payments'] is List
-          ? ((data['payments'] as List).cast<dynamic>())
-                .map(
-                  (e) => BackupCodec.paymentFromJson(e as Map<String, dynamic>),
-                )
-                .toList()
-          : null;
-      bulkDocuments = ((data['bulkDocuments'] as List?) ?? [])
-          .map(
-            (e) => BackupCodec.bulkDocumentFromJson(e as Map<String, dynamic>),
-          )
-          .toList();
-      billActivities = ((data['billActivity'] as List?) ?? [])
-          .map(
-            (e) => BackupCodec.billActivityFromJson(e as Map<String, dynamic>),
-          )
-          .toList();
-    } catch (_) {
+      preview = parseBackup(raw);
+    } on Object {
       if (!context.mounted) return;
       await showDialog<void>(
         context: context,
@@ -488,13 +424,7 @@ class DataScreen extends ConsumerWidget {
         title: const Text('Restore backup?'),
         content: Text(
           'This replaces ALL current records with $sourceLabel '
-          '(${data['exportedAt'] ?? 'unknown date'}):\n\n'
-          '${bills.length} bills, '
-          '${payments?.length ?? bills.where((b) => b.paidPaise > 0).length} payments, '
-          '${bulkDocuments.length} bulk documents, '
-          '${billActivities.length} activity entries, '
-          '${customers.length} customers, '
-          '${expenses.length} expenses, ${complaints.length} complaints.',
+          '(${preview.exportedAt}):\n\n${preview.summary}',
         ),
         actions: [
           TextButton(
@@ -509,20 +439,7 @@ class DataScreen extends ConsumerWidget {
       ),
     );
     if (confirmed != true) return;
-    ref.read(billsProvider.notifier).replaceAll(bills);
-    if (payments != null) {
-      ref.read(paymentsProvider.notifier).replaceAll(payments);
-    }
-    ref.read(customersProvider.notifier).replaceAll(customers);
-    ref.read(expensesProvider.notifier).replaceAll(expenses);
-    ref.read(complaintsProvider.notifier).replaceAll(complaints);
-    ref.read(bulkDocumentsProvider.notifier).replaceAll(bulkDocuments);
-    final database = ref.read(appDatabaseProvider);
-    if (database != null) {
-      await database.replaceAllBillActivity(billActivities);
-    }
-    ref.read(selectedBillIdProvider.notifier).select(null);
-    ref.read(selectedCustomerIdProvider.notifier).select(null);
+    await applyBackup(ref, preview);
     Haptics.success();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)

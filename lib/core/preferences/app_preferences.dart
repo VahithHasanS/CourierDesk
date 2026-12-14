@@ -26,12 +26,33 @@ class AppPreferences {
   static const _kReduceMotion = 'theme_reduce_motion';
   static const _kCommissionBp = 'commission_rate_bp';
   static const _kBusinessName = 'business_name';
+  static const _kAutoBackupEnabled = 'auto_backup_enabled';
+  static const _kAutoBackupRetention = 'auto_backup_retention';
+  static const _kAutoBackupLastAt = 'auto_backup_last_at';
   static const _kBillsGridView = 'bills_grid_view';
   static const _kCustomersGridView = 'customers_grid_view';
 
   /// SharedPreferences key for remembered desktop window geometry. Public so
   /// tests and future desktop settings can read/write it deliberately.
   static const windowBoundsKey = 'desktop.window_bounds';
+
+  /// Automatic local backups (desktop; runs while the app is open).
+  bool get autoBackupEnabled => _prefs.getBool(_kAutoBackupEnabled) ?? true;
+
+  Future<void> setAutoBackupEnabled(bool value) =>
+      _prefs.setBool(_kAutoBackupEnabled, value);
+
+  /// How many automatic backups to keep.
+  int get autoBackupRetention => _prefs.getInt(_kAutoBackupRetention) ?? 10;
+
+  Future<void> setAutoBackupRetention(int value) =>
+      _prefs.setInt(_kAutoBackupRetention, value);
+
+  DateTime? get autoBackupLastAt =>
+      DateTime.tryParse(_prefs.getString(_kAutoBackupLastAt) ?? '');
+
+  Future<void> setAutoBackupLastAt(DateTime value) =>
+      _prefs.setString(_kAutoBackupLastAt, value.toIso8601String());
 
   bool get billsGridView => _prefs.getBool(_kBillsGridView) ?? false;
 
