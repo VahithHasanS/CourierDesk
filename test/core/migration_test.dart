@@ -222,4 +222,47 @@ CREATE TABLE bill_payments_table (
     expect(loaded.lines.single.billNo, 'CD-1');
     expect(loaded.lines.single.paidPaise, 100000);
   });
+
+  test('v7 complaints gain tracking_id (v8)', () async {
+    final dir = await Directory.systemTemp.createTemp('courierdesk_mig8_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v7.db');
+
+    final raw = sqlite3.sqlite3.open(file.path);
+    raw.execute('PRAGMA user_version = 7');
+    raw.execute('''
+CREATE TABLE complaints_table (
+  id TEXT NOT NULL PRIMARY KEY,
+  customer_name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  priority TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  bill_no TEXT,
+  follow_up_at INTEGER,
+  sync_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  updated_at INTEGER
+)''');
+    final stamp = DateTime(2026, 12, 10).millisecondsSinceEpoch ~/ 1000;
+    raw.execute(
+      "INSERT INTO complaints_table VALUES "
+      "('cm1','Ravi','Delay','Late','medium','open',$stamp,"
+      "'CD-2612-0001',NULL,0,NULL,NULL)",
+    );
+    raw.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final loaded = await db.loadComplaints();
+    expect(loaded, hasLength(1));
+    expect(loaded.single.trackingId, isNull);
+    expect(loaded.single.billNo, 'CD-2612-0001');
+
+    final withTracking = loaded.single.copyWith(trackingId: 'NKL637001');
+    await db.upsertComplaint(withTracking);
+    expect((await db.loadComplaints()).single.trackingId, 'NKL637001');
+  });
 }

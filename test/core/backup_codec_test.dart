@@ -123,6 +123,7 @@ void main() {
         status: ComplaintStatus.open,
         createdAt: DateTime(2026, 12, 3),
         billNo: 'CD-2612-0001',
+        trackingId: 'NKL637001',
         followUpAt: DateTime(2026, 12, 5),
       );
       final cm = BackupCodec.complaintFromJson(
@@ -130,6 +131,7 @@ void main() {
       );
       expect(cm.priority, ComplaintPriority.high);
       expect(cm.billNo, 'CD-2612-0001');
+      expect(cm.trackingId, 'NKL637001');
       expect(cm.followUpAt, complaint.followUpAt);
     });
 

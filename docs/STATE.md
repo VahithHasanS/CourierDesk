@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 22:29 IST
+Last updated: 2026-12-14 22:47 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -103,6 +103,7 @@ Exit criteria:
 | P3-UI-MOB | Phase 3 mobile UI + complaint upgrades | COMPLETE | Money Remit segment + RemittanceView; Bills Invoices segment + InvoicesMobileView (picker/preview/issue/detail print+share); complaint sheet customer autocomplete + raise-from-bill (mobile detail ×2 + desktop pane) | build |
 | P3-UI-DESK | Phase 3 desktop UI: Remittance + Invoices destinations | COMPLETE | 10 rail destinations (Ctrl+1..9,0), two branches; period preview + create/print/delete; customer picker + invoice preview/issue/print; statements service + A5 PDFs unit-tested; live screenshots verified | build |
 | P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke + production box deploy verified; UI next | build |
+| P3-TRACK | Complaint tracking ID (manual + raise-from-bill) | COMPLETE | model + Drift v8 column, codec, sheet field + prefill, desktop Tracking column + detail line, mobile tile subtitle; server field + migration 0004 | build |
 | P2-DASH | Phase 2: Dashboard banner, KPI deltas, activity feed | COMPLETE | Commission banner (mobile parity, pushes /more/business), deltas on all flow KPIs, real merged activity feed as hideable section | build |
 | P2-COMPL | Phase 2: Complaints strip + richer rows | COMPLETE | Total/Open/Follow-up due/High priority/Logged this month strip; Overdue/Today follow-up cells; Description column; pane widened | build |
 | P2-SHIP | Phase 2: Shipments funnel + SLA strip + Age column | COMPLETE | Moving/Out/Delivered/Oldest/Stuck strip, By-stage funnel panel (yields on short/high-scale windows), Age grid column with 7d danger tone | build |

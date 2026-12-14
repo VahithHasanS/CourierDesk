@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Added — Complaint Tracking ID
+
+- Complaints now carry the small-bill Tracking ID: a field in the complaint sheet (manual entry), auto-filled when raising a complaint from a bill, shown in the desktop grid/detail and the mobile list subtitle. Schema v8 + server migration 0004; older backups restore with no tracking ID.
+
 ### Added — Mobile Remittance & Invoices, complaint upgrades (Phase 3 complete)
 
 - Phone Money gains a Remit segment with the same period preview/create/print flow, and Bills gains an Invoices segment (customer picker, period presets, preview, issue, detail sheet with Print/Share PDF/Delete).

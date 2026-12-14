@@ -135,9 +135,9 @@ class _ComplaintsDesktopWorkspaceState
           child: MasterDetailScaffold(
             storageKey: 'complaints-workspace',
             masterMin: 560,
-            masterMax: 920,
-            masterInitial: 880,
-            detailMin: 400,
+            masterMax: 980,
+            masterInitial: 940,
+            detailMin: 360,
             master: DesktopDataGrid<Complaint>(
               storageKey: 'complaints',
               rows: filtered,
@@ -152,9 +152,9 @@ class _ComplaintsDesktopWorkspaceState
               columns: [
                 DesktopGridColumn(
                   id: 'date',
-                  minWidth: 104,
+                  minWidth: 96,
                   label: 'Date',
-                  width: 110,
+                  width: 100,
                   sortKey: (complaint) => complaint.createdAt,
                   cell: (context, complaint) =>
                       Text(Dates.date(complaint.createdAt)),
@@ -162,24 +162,24 @@ class _ComplaintsDesktopWorkspaceState
                 DesktopGridColumn(
                   id: 'customer',
                   label: 'Customer',
-                  width: 140,
-                  minWidth: 104,
+                  width: 115,
+                  minWidth: 100,
                   sortKey: (complaint) => complaint.customerName,
                   cell: (context, complaint) => Text(complaint.customerName),
                 ),
                 DesktopGridColumn(
                   id: 'category',
                   label: 'Category',
-                  width: 110,
-                  minWidth: 96,
+                  width: 100,
+                  minWidth: 88,
                   sortKey: (complaint) => complaint.category,
                   cell: (context, complaint) => Text(complaint.category),
                 ),
                 DesktopGridColumn(
                   id: 'description',
                   label: 'Description',
-                  width: 180,
-                  minWidth: 120,
+                  width: 120,
+                  minWidth: 100,
                   sortKey: (complaint) => complaint.description,
                   cell: (context, complaint) => Text(
                     complaint.description.isEmpty ? '—' : complaint.description,
@@ -191,7 +191,7 @@ class _ComplaintsDesktopWorkspaceState
                   id: 'priority',
                   minWidth: 104,
                   label: 'Priority',
-                  width: 100,
+                  width: 104,
                   sortKey: (complaint) => complaint.priority.index,
                   cell: (context, complaint) =>
                       StatusPill.priority(complaint.priority, dense: true),
@@ -200,7 +200,7 @@ class _ComplaintsDesktopWorkspaceState
                   id: 'status',
                   minWidth: 104,
                   label: 'Status',
-                  width: 130,
+                  width: 110,
                   sortKey: (complaint) => complaint.status.index,
                   cell: (context, complaint) =>
                       StatusPill.complaint(complaint.status, dense: true),
@@ -240,6 +240,15 @@ class _ComplaintsDesktopWorkspaceState
                   width: 120,
                   sortKey: (complaint) => complaint.billNo ?? '',
                   cell: (context, complaint) => Text(complaint.billNo ?? '—'),
+                ),
+                DesktopGridColumn(
+                  id: 'tracking',
+                  label: 'Tracking',
+                  width: 120,
+                  minWidth: 110,
+                  sortKey: (complaint) => complaint.trackingId ?? '',
+                  cell: (context, complaint) =>
+                      Text(complaint.trackingId ?? '—'),
                 ),
               ],
               emptyTitle: _query.isEmpty && _status == null
@@ -345,6 +354,8 @@ class _ComplaintDetail extends StatelessWidget {
                   complaint.category,
                   'logged ${Dates.date(complaint.createdAt)}',
                   if (complaint.billNo != null) 'bill ${complaint.billNo}',
+                  if (complaint.trackingId != null)
+                    'tracking ${complaint.trackingId}',
                 ].join(' · '),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,

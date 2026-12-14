@@ -214,7 +214,12 @@ void main() {
       // Prefilled from the bill: customer (consignee), bill no, facts seed.
       expect(find.text('Consignee b1'), findsOneWidget);
       final fields = find.byType(TextFormField);
-      expect(fields, findsNWidgets(3));
+      expect(fields, findsNWidgets(4));
+      // Tracking field (3rd) prefilled from the bill.
+      expect(
+        tester.widget<TextFormField>(fields.at(2)).controller!.text,
+        'NKL637001',
+      );
       expect(find.textContaining('AWB123'), findsWidgets);
       expect(find.textContaining('NKL637001'), findsWidgets);
 
@@ -225,6 +230,9 @@ void main() {
       await tester.tap(find.text('Meena S').last);
       await tester.pumpAndSettle();
 
+      // Manual override of the tracking id is saved as typed.
+      await tester.enterText(fields.at(2), 'NKL000111');
+      await tester.pump();
       await tester.enterText(fields.last, 'Parcel arrived late');
       await tester.pump();
       await tester.tap(find.text('Save complaint'));
@@ -234,6 +242,7 @@ void main() {
       expect(saved, hasLength(1));
       expect(saved.single.customerName, 'Meena S');
       expect(saved.single.billNo, 'CD-b1');
+      expect(saved.single.trackingId, 'NKL000111');
     });
   });
 }

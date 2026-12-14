@@ -4036,6 +4036,17 @@ class $ComplaintsTableTable extends ComplaintsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _trackingIdMeta = const VerificationMeta(
+    'trackingId',
+  );
+  @override
+  late final GeneratedColumn<String> trackingId = GeneratedColumn<String>(
+    'tracking_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _followUpAtMeta = const VerificationMeta(
     'followUpAt',
   );
@@ -4091,6 +4102,7 @@ class $ComplaintsTableTable extends ComplaintsTable
     status,
     createdAt,
     billNo,
+    trackingId,
     followUpAt,
     syncVersion,
     deletedAt,
@@ -4173,6 +4185,12 @@ class $ComplaintsTableTable extends ComplaintsTable
         billNo.isAcceptableOrUnknown(data['bill_no']!, _billNoMeta),
       );
     }
+    if (data.containsKey('tracking_id')) {
+      context.handle(
+        _trackingIdMeta,
+        trackingId.isAcceptableOrUnknown(data['tracking_id']!, _trackingIdMeta),
+      );
+    }
     if (data.containsKey('follow_up_at')) {
       context.handle(
         _followUpAtMeta,
@@ -4244,6 +4262,10 @@ class $ComplaintsTableTable extends ComplaintsTable
         DriftSqlType.string,
         data['${effectivePrefix}bill_no'],
       ),
+      trackingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracking_id'],
+      ),
       followUpAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}follow_up_at'],
@@ -4278,6 +4300,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
   final String status;
   final DateTime createdAt;
   final String? billNo;
+  final String? trackingId;
   final DateTime? followUpAt;
   final int syncVersion;
   final DateTime? deletedAt;
@@ -4291,6 +4314,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     required this.status,
     required this.createdAt,
     this.billNo,
+    this.trackingId,
     this.followUpAt,
     required this.syncVersion,
     this.deletedAt,
@@ -4308,6 +4332,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || billNo != null) {
       map['bill_no'] = Variable<String>(billNo);
+    }
+    if (!nullToAbsent || trackingId != null) {
+      map['tracking_id'] = Variable<String>(trackingId);
     }
     if (!nullToAbsent || followUpAt != null) {
       map['follow_up_at'] = Variable<DateTime>(followUpAt);
@@ -4334,6 +4361,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       billNo: billNo == null && nullToAbsent
           ? const Value.absent()
           : Value(billNo),
+      trackingId: trackingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackingId),
       followUpAt: followUpAt == null && nullToAbsent
           ? const Value.absent()
           : Value(followUpAt),
@@ -4361,6 +4391,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       billNo: serializer.fromJson<String?>(json['billNo']),
+      trackingId: serializer.fromJson<String?>(json['trackingId']),
       followUpAt: serializer.fromJson<DateTime?>(json['followUpAt']),
       syncVersion: serializer.fromJson<int>(json['syncVersion']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -4379,6 +4410,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'billNo': serializer.toJson<String?>(billNo),
+      'trackingId': serializer.toJson<String?>(trackingId),
       'followUpAt': serializer.toJson<DateTime?>(followUpAt),
       'syncVersion': serializer.toJson<int>(syncVersion),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -4395,6 +4427,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     String? status,
     DateTime? createdAt,
     Value<String?> billNo = const Value.absent(),
+    Value<String?> trackingId = const Value.absent(),
     Value<DateTime?> followUpAt = const Value.absent(),
     int? syncVersion,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -4408,6 +4441,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
     billNo: billNo.present ? billNo.value : this.billNo,
+    trackingId: trackingId.present ? trackingId.value : this.trackingId,
     followUpAt: followUpAt.present ? followUpAt.value : this.followUpAt,
     syncVersion: syncVersion ?? this.syncVersion,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -4427,6 +4461,9 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       billNo: data.billNo.present ? data.billNo.value : this.billNo,
+      trackingId: data.trackingId.present
+          ? data.trackingId.value
+          : this.trackingId,
       followUpAt: data.followUpAt.present
           ? data.followUpAt.value
           : this.followUpAt,
@@ -4449,6 +4486,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('billNo: $billNo, ')
+          ..write('trackingId: $trackingId, ')
           ..write('followUpAt: $followUpAt, ')
           ..write('syncVersion: $syncVersion, ')
           ..write('deletedAt: $deletedAt, ')
@@ -4467,6 +4505,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
     status,
     createdAt,
     billNo,
+    trackingId,
     followUpAt,
     syncVersion,
     deletedAt,
@@ -4484,6 +4523,7 @@ class ComplaintRow extends DataClass implements Insertable<ComplaintRow> {
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.billNo == this.billNo &&
+          other.trackingId == this.trackingId &&
           other.followUpAt == this.followUpAt &&
           other.syncVersion == this.syncVersion &&
           other.deletedAt == this.deletedAt &&
@@ -4499,6 +4539,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
   final Value<String> status;
   final Value<DateTime> createdAt;
   final Value<String?> billNo;
+  final Value<String?> trackingId;
   final Value<DateTime?> followUpAt;
   final Value<int> syncVersion;
   final Value<DateTime?> deletedAt;
@@ -4513,6 +4554,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.billNo = const Value.absent(),
+    this.trackingId = const Value.absent(),
     this.followUpAt = const Value.absent(),
     this.syncVersion = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -4528,6 +4570,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     required String status,
     required DateTime createdAt,
     this.billNo = const Value.absent(),
+    this.trackingId = const Value.absent(),
     this.followUpAt = const Value.absent(),
     this.syncVersion = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -4549,6 +4592,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     Expression<String>? status,
     Expression<DateTime>? createdAt,
     Expression<String>? billNo,
+    Expression<String>? trackingId,
     Expression<DateTime>? followUpAt,
     Expression<int>? syncVersion,
     Expression<DateTime>? deletedAt,
@@ -4564,6 +4608,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (billNo != null) 'bill_no': billNo,
+      if (trackingId != null) 'tracking_id': trackingId,
       if (followUpAt != null) 'follow_up_at': followUpAt,
       if (syncVersion != null) 'sync_version': syncVersion,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -4581,6 +4626,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     Value<String>? status,
     Value<DateTime>? createdAt,
     Value<String?>? billNo,
+    Value<String?>? trackingId,
     Value<DateTime?>? followUpAt,
     Value<int>? syncVersion,
     Value<DateTime?>? deletedAt,
@@ -4596,6 +4642,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       billNo: billNo ?? this.billNo,
+      trackingId: trackingId ?? this.trackingId,
       followUpAt: followUpAt ?? this.followUpAt,
       syncVersion: syncVersion ?? this.syncVersion,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -4631,6 +4678,9 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
     if (billNo.present) {
       map['bill_no'] = Variable<String>(billNo.value);
     }
+    if (trackingId.present) {
+      map['tracking_id'] = Variable<String>(trackingId.value);
+    }
     if (followUpAt.present) {
       map['follow_up_at'] = Variable<DateTime>(followUpAt.value);
     }
@@ -4660,6 +4710,7 @@ class ComplaintsTableCompanion extends UpdateCompanion<ComplaintRow> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('billNo: $billNo, ')
+          ..write('trackingId: $trackingId, ')
           ..write('followUpAt: $followUpAt, ')
           ..write('syncVersion: $syncVersion, ')
           ..write('deletedAt: $deletedAt, ')
@@ -10892,6 +10943,7 @@ typedef $$ComplaintsTableTableCreateCompanionBuilder =
       required String status,
       required DateTime createdAt,
       Value<String?> billNo,
+      Value<String?> trackingId,
       Value<DateTime?> followUpAt,
       Value<int> syncVersion,
       Value<DateTime?> deletedAt,
@@ -10908,6 +10960,7 @@ typedef $$ComplaintsTableTableUpdateCompanionBuilder =
       Value<String> status,
       Value<DateTime> createdAt,
       Value<String?> billNo,
+      Value<String?> trackingId,
       Value<DateTime?> followUpAt,
       Value<int> syncVersion,
       Value<DateTime?> deletedAt,
@@ -10961,6 +11014,11 @@ class $$ComplaintsTableTableFilterComposer
 
   ColumnFilters<String> get billNo => $composableBuilder(
     column: $table.billNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11034,6 +11092,11 @@ class $$ComplaintsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get followUpAt => $composableBuilder(
     column: $table.followUpAt,
     builder: (column) => ColumnOrderings(column),
@@ -11091,6 +11154,11 @@ class $$ComplaintsTableTableAnnotationComposer
 
   GeneratedColumn<String> get billNo =>
       $composableBuilder(column: $table.billNo, builder: (column) => column);
+
+  GeneratedColumn<String> get trackingId => $composableBuilder(
+    column: $table.trackingId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get followUpAt => $composableBuilder(
     column: $table.followUpAt,
@@ -11150,6 +11218,7 @@ class $$ComplaintsTableTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> billNo = const Value.absent(),
+                Value<String?> trackingId = const Value.absent(),
                 Value<DateTime?> followUpAt = const Value.absent(),
                 Value<int> syncVersion = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -11164,6 +11233,7 @@ class $$ComplaintsTableTableTableManager
                 status: status,
                 createdAt: createdAt,
                 billNo: billNo,
+                trackingId: trackingId,
                 followUpAt: followUpAt,
                 syncVersion: syncVersion,
                 deletedAt: deletedAt,
@@ -11180,6 +11250,7 @@ class $$ComplaintsTableTableTableManager
                 required String status,
                 required DateTime createdAt,
                 Value<String?> billNo = const Value.absent(),
+                Value<String?> trackingId = const Value.absent(),
                 Value<DateTime?> followUpAt = const Value.absent(),
                 Value<int> syncVersion = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -11194,6 +11265,7 @@ class $$ComplaintsTableTableTableManager
                 status: status,
                 createdAt: createdAt,
                 billNo: billNo,
+                trackingId: trackingId,
                 followUpAt: followUpAt,
                 syncVersion: syncVersion,
                 deletedAt: deletedAt,

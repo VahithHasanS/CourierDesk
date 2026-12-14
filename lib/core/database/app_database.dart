@@ -130,6 +130,7 @@ class ComplaintsTable extends Table {
   TextColumn get status => text()();
   DateTimeColumn get createdAt => dateTime()();
   TextColumn get billNo => text().nullable()();
+  TextColumn get trackingId => text().nullable()();
   DateTimeColumn get followUpAt => dateTime().nullable()();
   // Cloud sync (schema v4): server change sequence, tombstone, local edit.
   IntColumn get syncVersion => integer().withDefault(const Constant(0))();
@@ -292,7 +293,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -380,6 +381,16 @@ class AppDatabase extends _$AppDatabase {
         // snapshots. Existing data is untouched; both tables start empty.
         await m.createTable(remittancesTable);
         await m.createTable(invoicesTable);
+      }
+      if (from < 8) {
+        // v8 (complaint tracking): complaints gain the small-bill
+        // Tracking ID so a complaint can name the tracked parcel.
+        // Guarded like v4: legacy partial DBs may lack the table.
+        final info = await customSelect('PRAGMA table_info(complaints_table)')
+            .get();
+        if (info.isNotEmpty) {
+          await m.addColumn(complaintsTable, complaintsTable.trackingId);
+        }
       }
     },
     // Future schema bumps: add onUpgrade steps here and increment
@@ -901,6 +912,7 @@ class AppDatabase extends _$AppDatabase {
         status: c.status.name,
         createdAt: c.createdAt,
         billNo: Value(c.billNo),
+        trackingId: Value(c.trackingId),
         followUpAt: Value(c.followUpAt),
         syncVersion: Value(c.syncVersion),
         deletedAt: Value(c.deletedAt),
@@ -922,6 +934,7 @@ class AppDatabase extends _$AppDatabase {
     ),
     createdAt: r.createdAt,
     billNo: r.billNo,
+    trackingId: r.trackingId,
     followUpAt: r.followUpAt,
     syncVersion: r.syncVersion,
     deletedAt: r.deletedAt,

@@ -142,7 +142,7 @@ export const ENTITY_CONFIG: Record<EntityName, EntityConfig> = {
       'customerName', 'category', 'description', 'priority', 'status',
       // billNo maps to bill_no_ref to avoid clashing with bills.bill_no
       // in generic code; complaints table column is bill_no.
-      'createdAt', 'billNo', 'followUpAt',
+      'createdAt', 'billNo', 'trackingId', 'followUpAt',
     ],
   },
 };
@@ -295,6 +295,7 @@ const complaintSchema = z
     status: reqStr.max(50),
     createdAt: isoDate,
     billNo: optStr,
+    trackingId: optStr,
     followUpAt: isoDate.nullish(),
   })
   .passthrough();

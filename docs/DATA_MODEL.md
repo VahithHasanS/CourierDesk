@@ -341,6 +341,12 @@ Backup format **v5** adds `remittances` + `invoices` arrays; v1–v4 restore
 with empty lists. Both tables join RESET wipe, epoch-reset wipe and restore
 replace-all.
 
+Schema **v8** adds `complaints.tracking_id` (nullable): the small-bill
+Tracking ID a complaint refers to. Filled manually in the complaint sheet
+or auto-filled by raise-from-bill; mobile tile subtitle and the desktop
+grid/detail surface it. Server migration 0004 adds the column; backup
+carries `trackingId` (older files restore as null).
+
 ## Desktop edition (v2.0.0)
 
 Desktop reads and writes the same Drift database (schema v7 since ADR-036)

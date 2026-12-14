@@ -463,6 +463,7 @@ class Complaint {
     required this.status,
     required this.createdAt,
     this.billNo,
+    this.trackingId,
     this.followUpAt,
     this.syncVersion = 0,
     this.deletedAt,
@@ -477,6 +478,10 @@ class Complaint {
   final ComplaintStatus status;
   final DateTime createdAt;
   final String? billNo;
+
+  /// Small-bill Tracking ID (schema v8) when the complaint is about a
+  /// tracked parcel; shown in the grid and carried by raise-from-bill.
+  final String? trackingId;
   final DateTime? followUpAt;
 
   /// Cloud-sync bookkeeping (schema v4), see [Bill.syncVersion].
@@ -487,6 +492,7 @@ class Complaint {
   Complaint copyWith({
     ComplaintStatus? status,
     ComplaintPriority? priority,
+    String? trackingId,
     DateTime? followUpAt,
     bool clearFollowUp = false,
     int? syncVersion,
@@ -503,6 +509,7 @@ class Complaint {
       status: status ?? this.status,
       createdAt: createdAt,
       billNo: billNo,
+      trackingId: trackingId ?? this.trackingId,
       followUpAt: clearFollowUp ? null : (followUpAt ?? this.followUpAt),
       syncVersion: syncVersion ?? this.syncVersion,
       deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),

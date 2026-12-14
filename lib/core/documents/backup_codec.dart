@@ -156,6 +156,7 @@ abstract final class BackupCodec {
     'status': c.status.name,
     'createdAt': c.createdAt.toIso8601String(),
     'billNo': c.billNo,
+    'trackingId': c.trackingId,
     'followUpAt': c.followUpAt?.toIso8601String(),
   };
 
@@ -174,6 +175,7 @@ abstract final class BackupCodec {
     ),
     createdAt: DateTime.parse(j['createdAt'] as String),
     billNo: j['billNo'] as String?,
+    trackingId: j['trackingId'] as String?,
     followUpAt: j['followUpAt'] == null
         ? null
         : DateTime.parse(j['followUpAt'] as String),

@@ -26,6 +26,7 @@ void main() {
     String category = 'Delay',
     String description = 'Parcel delayed',
     String? billNo,
+    String? trackingId,
   }) => Complaint(
     id: id,
     customerName: customer,
@@ -36,6 +37,7 @@ void main() {
     createdAt: createdAt ?? DateTime(2026, 12, 10),
     followUpAt: followUpAt,
     billNo: billNo,
+    trackingId: trackingId,
   );
 
   Future<ProviderContainer> pump(
@@ -284,6 +286,22 @@ void main() {
       expect(find.text('Today'), findsOneWidget);
       expect(find.text('Parcel arrived damaged'), findsOneWidget);
     });
+  });
+
+  testWidgets('tracking id shows in the grid column', (tester) async {
+    await pump(
+      tester,
+      complaints: [
+        complaint(
+          id: 't1',
+          customer: 'Tracked Tara',
+          trackingId: 'NKL637001',
+          billNo: 'CD-2612-0042',
+        ),
+      ],
+    );
+    expect(find.text('Tracking'), findsOneWidget);
+    expect(find.text('NKL637001'), findsWidgets);
   });
 
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {

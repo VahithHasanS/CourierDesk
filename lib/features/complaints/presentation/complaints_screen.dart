@@ -297,6 +297,7 @@ class _ComplaintCard extends ConsumerWidget {
                       [
                         complaint.category,
                         if (complaint.billNo != null) complaint.billNo!,
+                        if (complaint.trackingId != null) complaint.trackingId!,
                         Dates.relative(complaint.createdAt),
                       ].join(' · '),
                       maxLines: 1,
@@ -430,6 +431,7 @@ Future<void> showComplaintSheetForBill(
     ref,
     initialCustomerName: bill.toName,
     initialBillNo: bill.billNo,
+    initialTrackingId: bill.trackingId,
     initialDescription:
         'Complaint about bill ${bill.billNo} (${facts.join(' · ')}). ',
   );
@@ -440,11 +442,13 @@ Future<void> showComplaintSheet(
   WidgetRef ref, {
   String? initialCustomerName,
   String? initialBillNo,
+  String? initialTrackingId,
   String? initialDescription,
 }) async {
   final customers = ref.read(customersProvider);
   var customerNameValue = initialCustomerName ?? '';
   final billNo = TextEditingController(text: initialBillNo ?? '');
+  final tracking = TextEditingController(text: initialTrackingId ?? '');
   final description = TextEditingController(text: initialDescription ?? '');
   final formKey = GlobalKey<FormState>();
   final messenger = ScaffoldMessenger.of(context);
@@ -456,7 +460,7 @@ Future<void> showComplaintSheet(
     isScrollControlled: true,
     builder: (sheetContext) {
       return _DisposesControllers(
-        controllers: [billNo, description],
+        controllers: [billNo, tracking, description],
         child: StatefulBuilder(
           builder: (context, setState) {
             final theme = Theme.of(context);
@@ -556,6 +560,14 @@ Future<void> showComplaintSheet(
                           hintText: 'Optional',
                         ),
                       ),
+                      const SizedBox(height: Space.sm),
+                      TextFormField(
+                        controller: tracking,
+                        decoration: const InputDecoration(
+                          labelText: 'Tracking ID',
+                          hintText: 'Optional — e.g. NKL637001',
+                        ),
+                      ),
                       const SizedBox(height: Space.md),
                       Text(
                         'Category',
@@ -631,6 +643,9 @@ Future<void> showComplaintSheet(
                                   billNo: billNo.text.trim().isEmpty
                                       ? null
                                       : billNo.text.trim(),
+                                  trackingId: tracking.text.trim().isEmpty
+                                      ? null
+                                      : tracking.text.trim(),
                                   category: category,
                                   description: description.text.trim(),
                                   priority: priority,
