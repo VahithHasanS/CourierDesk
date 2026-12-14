@@ -16,6 +16,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - The mobile Bills pane (small and bulk) now scrolls as one surface: title, stats, search, tabs and filters scroll away together and the bill list gets the full screen height instead of a small fixed viewport. Layout, order and design are otherwise unchanged.
 
+### Added — Windows packages (D5.4)
+
+- `tool/build_windows_packages.ps1` produces the portable zip and compiles the Inno Setup installer (per-user install, shortcuts, uninstaller) from `tool/windows/courierdesk.iss`; CI's windows job now builds and uploads both. The Windows executable icon is the new parcel mark. Installer compilation is verified by CI; install/launch QA runs on the owner's Windows PC.
+
 ### Added — Linux packages (D5.3)
 
 - `tool/build_linux_packages.sh` produces an installable `.deb` (bundle under `/opt/courierdesk`, desktop entry, hicolor icons, minimal Depends) and a portable AppImage. CourierDesk also gets a real icon at last — a parcel mark on brand green (`assets/icons/icon-1024.png`) — replacing the stock Flutter logo in the Linux packages and the Android launcher icons.

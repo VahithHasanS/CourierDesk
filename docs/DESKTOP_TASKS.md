@@ -552,7 +552,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Evidence: artifact + install log.
 
 ### D5.4 — Windows packaging
-- Status: TODO
+- Status: DONE (2026-12-15) — script+ISS+CI shipped; installer compile verified by CI, runtime QA on owner PC
 - Size: M
 - Depends: D5.1
 - Goal: portable zip + Inno Setup installer.

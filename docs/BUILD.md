@@ -135,8 +135,7 @@ Output: `build\windows\x64\runner\Release\`.
 
 ### 3.3 Package
 
-- Portable zip: zip the `Release` folder.
-- Installer: Inno Setup script in `tool/windows/installer.iss` (added in D5).
+- Portable zip + installer: `tool/build_windows_packages.ps1` (see 3.4).
 - MSIX: only with a code-signing certificate; see `RELEASE.md`.
 
 ## 4. Android regression
@@ -235,3 +234,16 @@ flutter build linux --debug   # regenerates generated_plugin_registrant
 `SKIP_BUILD=1` repackages the existing release bundle. Requires
 ImageMagick (`convert`) and `dpkg-deb`. Verification record:
 `docs/evidence/desktop/d5.3-linux-packaging.md`.
+
+### 3.4 Packaging script (D5.4)
+
+`tool/build_windows_packages.ps1` builds the release bundle, zips it as
+`CourierDesk-<version>-portable.zip`, and compiles
+`tool/windows/courierdesk.iss` (Inno Setup 6) into
+`CourierDesk-Setup-<version>.exe` when ISCC is available — per-user
+install (no admin), shortcuts, uninstaller. CI's windows job runs the
+same script (`-SkipBuild` after its release build) and uploads both
+artifacts. The exe icon is the parcel mark
+(`windows/runner/resources/app_icon.ico`, generated from
+`assets/icons/icon-1024.png`). Runtime install QA is on the owner's
+Windows PC; see `docs/evidence/desktop/d5.4-windows-packaging.md`.

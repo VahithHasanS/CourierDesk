@@ -129,17 +129,21 @@ jobs:
       - name: Build (release)
         run: flutter build windows --release
 
-      - name: Package zip
+      - name: Install Inno Setup
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
-            -DestinationPath artifacts/courierdesk-windows-x64.zip
+        run: choco install innosetup -y --no-progress
+
+      # Portable zip + installer from the release build above (D5.4).
+      - name: Package (zip + installer)
+        shell: pwsh
+        run: ./tool/build_windows_packages.ps1 -SkipBuild
 
       - uses: actions/upload-artifact@v4
         with:
           name: courierdesk-windows-release
-          path: artifacts/*.zip
+          path: |
+            build/windows-packages/*.zip
+            build/windows-packages/*.exe
           if-no-files-found: error
 
   android-debug:
