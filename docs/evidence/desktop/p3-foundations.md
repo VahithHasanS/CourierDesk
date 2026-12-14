@@ -36,5 +36,7 @@ Date: 2026-12-14 · Branch `feat/desktop` · ADR-036 (supersedes ADR-035 for the
 
 - No UI yet (next slice): rail destinations, mobile tabs, statement/invoice
   PDFs, complaint autocomplete + raise-from-bill.
-- Production server (box-663e0b) migration 0003 deployment is a separate
-  step; until it runs, clients queue these entities offline-first.
+- Production deployed 2026-12-14 21:52 IST: files pushed to box-663e0b
+  (previous `sync.ts` kept as `sync.ts.bak-pre0003`), `infra-api` rebuilt,
+  migration 0003 applied at startup, and a live push/pull/delete round-trip
+  verified through the published URL (test row tombstoned).

@@ -100,7 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
-| P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke round-trip OK; UI next | build |
+| P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke + production box deploy verified; UI next | build |
 | P2-DASH | Phase 2: Dashboard banner, KPI deltas, activity feed | COMPLETE | Commission banner (mobile parity, pushes /more/business), deltas on all flow KPIs, real merged activity feed as hideable section | build |
 | P2-COMPL | Phase 2: Complaints strip + richer rows | COMPLETE | Total/Open/Follow-up due/High priority/Logged this month strip; Overdue/Today follow-up cells; Description column; pane widened | build |
 | P2-SHIP | Phase 2: Shipments funnel + SLA strip + Age column | COMPLETE | Moving/Out/Delivered/Oldest/Stuck strip, By-stage funnel panel (yields on short/high-scale windows), Age grid column with 7d danger tone | build |
@@ -462,7 +462,7 @@ Exit criteria:
 
 1. **Phase 0 close-out** — DONE at the API level 2026-12-14 19:00 IST: `/healthz`, login, sync status (`latestSeq 70`), pull and logout all 200 after the cooldown. Remaining device check (owner): connect SM A146B, confirm phone sign-in + green sync pill and the desktop `sync_events` show `sync_cooldown`/`sync_success` — no code change expected.
 2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
-3. **Phase 3 UI — Remittance + Invoices + Complaints upgrades** (owner-approved, folded into v2.0.0): foundations DONE (schema v7, backup v5, sync + server 0003 locally verified); remaining: desktop rail destinations + workspaces, mobile Money/Bills tabs, statement/invoice PDFs, deploy server migration 0003 to box-663e0b, complaints customer autocomplete and raise-from-bill.
+3. **Phase 3 UI — Remittance + Invoices + Complaints upgrades** (owner-approved, folded into v2.0.0): foundations DONE (schema v7, backup v5, sync + server 0003 locally verified); remaining: desktop rail destinations + workspaces, mobile Money/Bills tabs, statement/invoice PDFs, complaints customer autocomplete and raise-from-bill.
 4. **Phase 4 — Roles & login** (owner-approved): server `requireAdmin` + admin/users/reset routes, client Users screen, admin-approval forgot-password code, first-admin seed; staff locked out of user management, commission and business profile.
 5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).
 6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
