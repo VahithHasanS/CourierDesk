@@ -415,361 +415,342 @@ class _ListPane extends StatelessWidget {
         ? Space.xl
         : Space.md;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontal,
-            Space.md,
-            horizontal,
-            Space.xs,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+    // The whole pane scrolls as one surface: header blocks and the bill
+    // list are slivers of a single CustomScrollView, so the list is not
+    // confined to a small fixed viewport. Visual order/spacing unchanged.
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  Space.md,
+                  horizontal,
+                  Space.xs,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      'Bills',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bills',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                          Text(
+                            billKind == BillKind.bulk
+                                ? '${bills.length} bulk bill${bills.length == 1 ? '' : 's'} · '
+                                      '${bills.fold<int>(0, (sum, bill) => sum + bill.bookingCount)} documents · '
+                                      '${Money.format(totalDue)} due'
+                                : view == BillsView.invoices
+                                ? 'Issued customer invoices'
+                                : '${bills.length} ${view == BillsView.bookings ? (bills.length == 1 ? 'booking' : 'bookings') : (bills.length == 1 ? 'shipment' : 'shipments')} · '
+                                      '${Money.format(totalDue)} due',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      billKind == BillKind.bulk
-                          ? '${bills.length} bulk bill${bills.length == 1 ? '' : 's'} · '
-                                '${bills.fold<int>(0, (sum, bill) => sum + bill.bookingCount)} documents · '
-                                '${Money.format(totalDue)} due'
-                          : view == BillsView.invoices
-                          ? 'Issued customer invoices'
-                          : '${bills.length} ${view == BillsView.bookings ? (bills.length == 1 ? 'booking' : 'bookings') : (bills.length == 1 ? 'shipment' : 'shipments')} · '
-                                '${Money.format(totalDue)} due',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    IconButton(
+                      tooltip: billKind == BillKind.bulk
+                          ? 'New bulk bill'
+                          : 'New bill',
+                      onPressed: () {
+                        Haptics.tap();
+                        context.push(
+                          billKind == BillKind.bulk
+                              ? '/bills/new?kind=bulk'
+                              : '/bills/new',
+                        );
+                      },
+                      style: IconButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
                       ),
+                      icon: const Icon(Icons.add_rounded, size: 20),
                     ),
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: billKind == BillKind.bulk
-                    ? 'New bulk bill'
-                    : 'New bill',
-                onPressed: () {
-                  Haptics.tap();
-                  context.push(
-                    billKind == BillKind.bulk
-                        ? '/bills/new?kind=bulk'
-                        : '/bills/new',
-                  );
-                },
-                style: IconButton.styleFrom(
-                  backgroundColor: theme.colorScheme.primary,
-                  foregroundColor: theme.colorScheme.onPrimary,
-                ),
-                icon: const Icon(Icons.add_rounded, size: 20),
-              ),
-            ],
-          ),
-        ),
-        if (view != BillsView.invoices)
-          _BillsStatsStrip(bills: statsBills, horizontal: horizontal),
-        SyncStatusStrip(horizontal: horizontal),
-        const SizedBox(height: Space.sm),
-        if (view != BillsView.invoices)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AppSearchField(
-                    hintText: 'Name, phone, bill or AWB',
-                    controller: queryController,
-                    onChanged: onQueryChanged,
-                    trailing: query.isEmpty
-                        ? null
-                        : IconButton(
-                            onPressed: onClearQuery,
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                          ),
-                  ),
-                ),
-                const SizedBox(width: Space.xs),
-                ViewModeToggle(grid: gridView, onChanged: onGridChanged),
-              ],
-            ),
-          ),
-        const SizedBox(height: Space.sm),
-        // Small/Bulk segment tabs — padded like every other container.
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontal),
-          child: AppSegmented<BillKind>(
-            selected: billKind,
-            onChanged: onBillKindChanged,
-            segments: const [
-              AppSegment(
-                value: BillKind.small,
-                label: 'Small bills',
-                icon: Icons.receipt_long_outlined,
-              ),
-              AppSegment(
-                value: BillKind.bulk,
-                label: 'Bulk bills',
-                icon: Icons.stacked_line_chart,
-              ),
-            ],
-          ),
-        ),
-        if (billKind == BillKind.small) ...[
-          const SizedBox(height: Space.xs),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
-            child: AppSegmented<BillsView>(
-              selected: view,
-              onChanged: onViewChanged,
-              segments: const [
-                AppSegment(
-                  value: BillsView.bookings,
-                  label: 'Bookings',
-                  icon: Icons.receipt_long_outlined,
-                ),
-                AppSegment(
-                  value: BillsView.shipments,
-                  label: 'Shipments',
-                  icon: Icons.local_shipping_outlined,
-                ),
-                AppSegment(
-                  value: BillsView.invoices,
-                  label: 'Invoices',
-                  icon: Icons.description_outlined,
-                ),
-              ],
-            ),
-          ),
-        ],
-        if (billKind == BillKind.bulk) ...[
-          const SizedBox(height: Space.xs),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Space.md),
-            child: Text(
-              'Bulk bills cover many documents per bill',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11),
-            ),
-          ),
-        ],
-        const SizedBox(height: Space.xs),
-        // Date + Booked-by filters as two aligned buttons in one row.
-        // Each opens a bottom-sheet picker; active filters tint primary.
-        // Hidden on the Invoices segment (it has its own period picker).
-        if (view != BillsView.invoices)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _FilterButton(
-                    icon: Icons.calendar_month_rounded,
-                    label: 'Date',
-                    value: dateLabel,
-                    active: dateActive,
-                    onTap: onDateTap,
-                  ),
-                ),
-                const SizedBox(width: Space.xs),
-                Expanded(
-                  child: _FilterButton(
-                    icon: Icons.badge_outlined,
-                    label: 'Booked by',
-                    value: sourceFilter ?? 'All',
-                    active: sourceFilter != null,
-                    onTap: onSourceTap,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        const SizedBox(height: Space.xs),
-        if (view != BillsView.invoices)
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: horizontal),
-              children: [
-                if (billKind == BillKind.bulk)
-                  for (final filter in BulkFilter.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: Space.xs),
-                      child: ChoiceChip(
-                        label: Text(switch (filter) {
-                          BulkFilter.all => 'All',
-                          BulkFilter.inProgress => 'In progress',
-                          BulkFilter.completed => 'Completed',
-                          BulkFilter.amountPending => 'Amount Pending',
-                        }),
-                        selected: bulkFilter == filter,
-                        onSelected: (_) {
-                          Haptics.tap();
-                          onBulkFilterChanged(filter);
-                        },
-                      ),
-                    )
-                else if (view == BillsView.bookings)
-                  for (final filter in BookingFilter.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: Space.xs),
-                      child: ChoiceChip(
-                        label: Text(switch (filter) {
-                          BookingFilter.all => 'All',
-                          BookingFilter.unpaid => 'Unpaid',
-                          BookingFilter.pending => 'Pending',
-                          BookingFilter.paid => 'Paid',
-                        }),
-                        selected: bookingFilter == filter,
-                        onSelected: (_) {
-                          Haptics.tap();
-                          onBookingFilterChanged(filter);
-                        },
-                      ),
-                    )
-                else
-                  for (final filter in ShipmentFilter.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: Space.xs),
-                      child: ChoiceChip(
-                        label: Text(switch (filter) {
-                          ShipmentFilter.all => 'All',
-                          ShipmentFilter.moving => 'Moving',
-                          ShipmentFilter.delivered => 'Delivered',
-                          ShipmentFilter.issue => 'RTO / Cancelled',
-                        }),
-                        selected: shipmentFilter == filter,
-                        onSelected: (_) {
-                          Haptics.tap();
-                          onShipmentFilterChanged(filter);
-                        },
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        const SizedBox(height: Space.xxs),
-        Expanded(
-          child: view == BillsView.invoices
-              ? const InvoicesMobileView()
-              : bills.isEmpty
-              ? EmptyState(
-                  title: query.isEmpty
-                      ? 'No bills here yet'
-                      : 'Nothing matches “$query”',
-                  message: query.isEmpty
-                      ? 'Book the first parcel and it will appear here with live dues and tracking.'
-                      : 'Try a shorter name, a phone number, a bill number or an AWB.',
-                  icon: Icons.receipt_long_outlined,
-                  actionLabel: query.isEmpty
-                      ? (billKind == BillKind.bulk
-                            ? 'New bulk bill'
-                            : 'New bill')
-                      : null,
-                  onAction: query.isEmpty
-                      ? () => context.push(
-                          billKind == BillKind.bulk
-                              ? '/bills/new?kind=bulk'
-                              : '/bills/new',
-                        )
-                      : null,
-                )
-              : AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  transitionBuilder: (child, animation) {
-                    final slide =
-                        Tween<Offset>(
-                          begin: const Offset(0, 0.04),
-                          end: Offset.zero,
-                        ).animate(
-                          CurvedAnimation(
-                            parent: animation,
-                            curve: Curves.easeOut,
-                          ),
-                        );
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(position: slide, child: child),
-                    );
-                  },
-                  child: gridView
-                      ? GridView.builder(
-                          key: const ValueKey('bills-grid'),
-                          padding: EdgeInsets.fromLTRB(
-                            horizontal,
-                            Space.xs,
-                            horizontal,
-                            120,
-                          ),
-                          gridDelegate:
-                              SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 240,
-                                mainAxisExtent: MediaQuery.textScalerOf(context)
-                                    .scale(176),
-                                crossAxisSpacing: Space.xs,
-                                mainAxisSpacing: Space.xs,
-                              ),
-                          itemCount: bills.length,
-                          itemBuilder: (context, index) {
-                            final bill = bills[index];
-                            return _BillGridTile(
-                              bill: bill,
-                              selected: selectedId == bill.id,
-                              showShipment:
-                                  billKind == BillKind.small &&
-                                  view == BillsView.shipments,
-                              completedDocuments: doneByBill[bill.id] ?? 0,
-                              onTap: () => onSelect(bill),
-                            );
-                          },
-                        )
-                      : ListView.separated(
-                          key: const ValueKey('bills-list'),
-                          padding: EdgeInsets.fromLTRB(
-                            horizontal,
-                            Space.xs,
-                            horizontal,
-                            120,
-                          ),
-                          itemCount: bills.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: Space.xs),
-                          itemBuilder: (context, index) {
-                            final bill = bills[index];
-                            return _BillTile(
-                              bill: bill,
-                              selected: selectedId == bill.id,
-                              showShipment:
-                                  billKind == BillKind.small &&
-                                  view == BillsView.shipments,
-                              completedDocuments: doneByBill[bill.id] ?? 0,
-                              onTap: () => onSelect(bill),
-                            );
-                          },
+              if (view != BillsView.invoices)
+                _BillsStatsStrip(bills: statsBills, horizontal: horizontal),
+              SyncStatusStrip(horizontal: horizontal),
+              const SizedBox(height: Space.sm),
+              if (view != BillsView.invoices)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontal),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AppSearchField(
+                          hintText: 'Name, phone, bill or AWB',
+                          controller: queryController,
+                          onChanged: onQueryChanged,
+                          trailing: query.isEmpty
+                              ? null
+                              : IconButton(
+                                  onPressed: onClearQuery,
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                ),
                         ),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      ViewModeToggle(grid: gridView, onChanged: onGridChanged),
+                    ],
+                  ),
                 ),
+              const SizedBox(height: Space.sm),
+              // Small/Bulk segment tabs — padded like every other container.
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontal),
+                child: AppSegmented<BillKind>(
+                  selected: billKind,
+                  onChanged: onBillKindChanged,
+                  segments: const [
+                    AppSegment(
+                      value: BillKind.small,
+                      label: 'Small bills',
+                      icon: Icons.receipt_long_outlined,
+                    ),
+                    AppSegment(
+                      value: BillKind.bulk,
+                      label: 'Bulk bills',
+                      icon: Icons.stacked_line_chart,
+                    ),
+                  ],
+                ),
+              ),
+              if (billKind == BillKind.small) ...[
+                const SizedBox(height: Space.xs),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontal),
+                  child: AppSegmented<BillsView>(
+                    selected: view,
+                    onChanged: onViewChanged,
+                    segments: const [
+                      AppSegment(
+                        value: BillsView.bookings,
+                        label: 'Bookings',
+                        icon: Icons.receipt_long_outlined,
+                      ),
+                      AppSegment(
+                        value: BillsView.shipments,
+                        label: 'Shipments',
+                        icon: Icons.local_shipping_outlined,
+                      ),
+                      AppSegment(
+                        value: BillsView.invoices,
+                        label: 'Invoices',
+                        icon: Icons.description_outlined,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (billKind == BillKind.bulk) ...[
+                const SizedBox(height: Space.xs),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: Space.md),
+                  child: Text(
+                    'Bulk bills cover many documents per bill',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11),
+                  ),
+                ),
+              ],
+              const SizedBox(height: Space.xs),
+              // Date + Booked-by filters as two aligned buttons in one row.
+              // Each opens a bottom-sheet picker; active filters tint primary.
+              // Hidden on the Invoices segment (it has its own period picker).
+              if (view != BillsView.invoices)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontal),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _FilterButton(
+                          icon: Icons.calendar_month_rounded,
+                          label: 'Date',
+                          value: dateLabel,
+                          active: dateActive,
+                          onTap: onDateTap,
+                        ),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Expanded(
+                        child: _FilterButton(
+                          icon: Icons.badge_outlined,
+                          label: 'Booked by',
+                          value: sourceFilter ?? 'All',
+                          active: sourceFilter != null,
+                          onTap: onSourceTap,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: Space.xs),
+              if (view != BillsView.invoices)
+                SizedBox(
+                  height: 44,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: horizontal),
+                    children: [
+                      if (billKind == BillKind.bulk)
+                        for (final filter in BulkFilter.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: Space.xs),
+                            child: ChoiceChip(
+                              label: Text(switch (filter) {
+                                BulkFilter.all => 'All',
+                                BulkFilter.inProgress => 'In progress',
+                                BulkFilter.completed => 'Completed',
+                                BulkFilter.amountPending => 'Amount Pending',
+                              }),
+                              selected: bulkFilter == filter,
+                              onSelected: (_) {
+                                Haptics.tap();
+                                onBulkFilterChanged(filter);
+                              },
+                            ),
+                          )
+                      else if (view == BillsView.bookings)
+                        for (final filter in BookingFilter.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: Space.xs),
+                            child: ChoiceChip(
+                              label: Text(switch (filter) {
+                                BookingFilter.all => 'All',
+                                BookingFilter.unpaid => 'Unpaid',
+                                BookingFilter.pending => 'Pending',
+                                BookingFilter.paid => 'Paid',
+                              }),
+                              selected: bookingFilter == filter,
+                              onSelected: (_) {
+                                Haptics.tap();
+                                onBookingFilterChanged(filter);
+                              },
+                            ),
+                          )
+                      else
+                        for (final filter in ShipmentFilter.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: Space.xs),
+                            child: ChoiceChip(
+                              label: Text(switch (filter) {
+                                ShipmentFilter.all => 'All',
+                                ShipmentFilter.moving => 'Moving',
+                                ShipmentFilter.delivered => 'Delivered',
+                                ShipmentFilter.issue => 'RTO / Cancelled',
+                              }),
+                              selected: shipmentFilter == filter,
+                              onSelected: (_) {
+                                Haptics.tap();
+                                onShipmentFilterChanged(filter);
+                              },
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: Space.xxs),
+            ],
+          ),
         ),
+        if (view == BillsView.invoices)
+          const SliverFillRemaining(child: InvoicesMobileView())
+        else if (bills.isEmpty)
+          SliverFillRemaining(
+            child: EmptyState(
+              title: query.isEmpty
+                  ? 'No bills here yet'
+                  : 'Nothing matches “$query”',
+              message: query.isEmpty
+                  ? 'Book the first parcel and it will appear here with live dues and tracking.'
+                  : 'Try a shorter name, a phone number, a bill number or an AWB.',
+              icon: Icons.receipt_long_outlined,
+              actionLabel: query.isEmpty
+                  ? (billKind == BillKind.bulk ? 'New bulk bill' : 'New bill')
+                  : null,
+              onAction: query.isEmpty
+                  ? () => context.push(
+                      billKind == BillKind.bulk
+                          ? '/bills/new?kind=bulk'
+                          : '/bills/new',
+                    )
+                  : null,
+            ),
+          )
+        else if (gridView)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(horizontal, Space.xs, horizontal, 120),
+            sliver: SliverGrid(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 240,
+                mainAxisExtent: MediaQuery.textScalerOf(context).scale(176),
+                crossAxisSpacing: Space.xs,
+                mainAxisSpacing: Space.xs,
+              ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final bill = bills[index];
+                return _BillGridTile(
+                  bill: bill,
+                  selected: selectedId == bill.id,
+                  showShipment:
+                      billKind == BillKind.small && view == BillsView.shipments,
+                  completedDocuments: doneByBill[bill.id] ?? 0,
+                  onTap: () => onSelect(bill),
+                );
+              }, childCount: bills.length),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(horizontal, Space.xs, horizontal, 120),
+            sliver: SliverList.separated(
+              itemCount: bills.length,
+              separatorBuilder: (_, _) => const SizedBox(height: Space.xs),
+              itemBuilder: (context, index) {
+                final bill = bills[index];
+                return _BillTile(
+                  bill: bill,
+                  selected: selectedId == bill.id,
+                  showShipment:
+                      billKind == BillKind.small && view == BillsView.shipments,
+                  completedDocuments: doneByBill[bill.id] ?? 0,
+                  onTap: () => onSelect(bill),
+                );
+              },
+            ),
+          ),
         if (query.isNotEmpty && view != BillsView.invoices)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.xs),
-            child: Text(
-              'Searching “$query”',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Text(
+                'Searching “$query”',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
