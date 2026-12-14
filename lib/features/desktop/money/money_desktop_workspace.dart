@@ -19,7 +19,7 @@ import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../features/bills/presentation/bill_detail_screen.dart'
     show showPaymentSheet;
 import '../../money/presentation/money_screen.dart' show showExpenseSheet;
-import 'money_breakdown_panel.dart';
+import '../../../core/widgets/desktop/desktop_breakdown_panel.dart';
 
 /// Desktop Money workspace: dues, payments, expenses and the settlement
 /// summary, each as a full-width grid with its own statement/export action.
@@ -334,7 +334,7 @@ class _PaymentsTab extends ConsumerWidget {
     }
     final methodEntries = [
       for (final e in byMethod.entries)
-        MoneyBreakdownEntry(label: e.key, amountPaise: e.value),
+        DesktopBreakdownEntry(label: e.key, amountPaise: e.value),
     ]..sort((a, b) => b.amountPaise.compareTo(a.amountPaise));
     final month = ref.watch(monthMetricsProvider);
     final collectionRate = (month.collectionRate * 100).round();
@@ -371,7 +371,7 @@ class _PaymentsTab extends ConsumerWidget {
             ),
           ],
         ),
-        MoneyBreakdownPanel(
+        DesktopBreakdownPanel(
           title: 'Collected by method',
           entries: methodEntries,
         ),
@@ -506,7 +506,7 @@ class _ExpensesTab extends ConsumerWidget {
     }
     final categoryEntries = [
       for (final e in byCategory.entries)
-        MoneyBreakdownEntry(label: e.key.label, amountPaise: e.value),
+        DesktopBreakdownEntry(label: e.key.label, amountPaise: e.value),
     ]..sort((a, b) => b.amountPaise.compareTo(a.amountPaise));
     final month = ref.watch(monthMetricsProvider);
 
@@ -545,7 +545,7 @@ class _ExpensesTab extends ConsumerWidget {
             ),
           ],
         ),
-        MoneyBreakdownPanel(
+        DesktopBreakdownPanel(
           title: 'Spent by category',
           entries: categoryEntries,
         ),

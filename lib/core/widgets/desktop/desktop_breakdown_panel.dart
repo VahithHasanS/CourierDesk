@@ -4,29 +4,39 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../app/theme/desktop_theme.dart';
 import '../../../core/utils/money.dart';
 
-/// One slice of a [MoneyBreakdownPanel]: a method/category and its total.
-class MoneyBreakdownEntry {
-  const MoneyBreakdownEntry({required this.label, required this.amountPaise});
+/// One slice of a [DesktopBreakdownPanel]: a method/category and its total.
+class DesktopBreakdownEntry {
+  const DesktopBreakdownEntry({required this.label, required this.amountPaise});
 
   final String label;
   final int amountPaise;
 }
 
-/// Compact visual breakdown for Money tabs: each entry as label, share bar,
+/// Compact visual breakdown for desktop tabs: each entry as label, share bar,
 /// amount and percentage, in the same panel family as the stats strips.
 ///
 /// Replaces the old one-line toolbar joins that ellipsised into unreadable
 /// strings. Entries render in the order given (callers sort descending).
 /// One semantics summary speaks the whole breakdown; rows are visual only.
-class MoneyBreakdownPanel extends StatelessWidget {
-  const MoneyBreakdownPanel({
+class DesktopBreakdownPanel extends StatelessWidget {
+  const DesktopBreakdownPanel({
     super.key,
     required this.title,
     required this.entries,
+    this.margin,
+    this.borderRadius,
   });
 
   final String title;
-  final List<MoneyBreakdownEntry> entries;
+  final List<DesktopBreakdownEntry> entries;
+
+  /// Panel margin; defaults to the standalone-strip inset. Pass
+  /// [EdgeInsets.zero] when the panel sits inside another row/panel.
+  final EdgeInsetsGeometry? margin;
+
+  /// Corner radius; defaults to the strip radius. Cards that sit beside
+  /// Reports panels pass the larger card radius so a row reads as one set.
+  final double? borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -45,14 +55,16 @@ class MoneyBreakdownPanel extends StatelessWidget {
           '$title: ${entries.map((e) => '${e.label} ${Money.format(e.amountPaise)} (${share(e.amountPaise)})').join(', ')}',
       child: ExcludeSemantics(
         child: Container(
-          margin: const EdgeInsets.fromLTRB(Space.sm, Space.md, Space.sm, 0),
+          margin:
+              margin ??
+              const EdgeInsets.fromLTRB(Space.sm, Space.md, Space.sm, 0),
           padding: const EdgeInsets.symmetric(
             horizontal: Space.md,
             vertical: Space.sm,
           ),
           decoration: BoxDecoration(
             color: desktop.panelSurface,
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(borderRadius ?? Radii.md),
             border: Border.all(color: desktop.panelBorder),
           ),
           child: Column(
@@ -85,7 +97,7 @@ class MoneyBreakdownPanel extends StatelessWidget {
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 140,
+                        width: 96,
                         child: Text(
                           entry.label,
                           maxLines: 1,
@@ -93,7 +105,7 @@ class MoneyBreakdownPanel extends StatelessWidget {
                           style: theme.textTheme.bodySmall,
                         ),
                       ),
-                      const SizedBox(width: Space.sm),
+                      const SizedBox(width: Space.xs),
                       Expanded(
                         child: LinearProgressIndicator(
                           value: total == 0 ? 0 : entry.amountPaise / total,
@@ -103,13 +115,14 @@ class MoneyBreakdownPanel extends StatelessWidget {
                           color: scheme.primary,
                         ),
                       ),
-                      const SizedBox(width: Space.sm),
+                      const SizedBox(width: Space.xs),
                       SizedBox(
-                        width: 110,
+                        width: 88,
                         child: Text(
                           Money.format(entry.amountPaise),
                           textAlign: TextAlign.right,
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                             fontFeatures: const [FontFeature.tabularFigures()],

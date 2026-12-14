@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
@@ -14,6 +16,7 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_breakdown_panel.dart';
 import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 
@@ -201,8 +204,6 @@ class _ReportsDesktopWorkspaceState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final range = _range();
-    // The chart strip grows with the text, but the table keeps its share.
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     final all = ref.watch(billsProvider);
     final expenses = ref.watch(expensesProvider);
     final scoped = all
@@ -227,6 +228,30 @@ class _ReportsDesktopWorkspaceState
       from: range.from,
       to: range.to,
     );
+    // Mobile-parity visuals: daily trend (same day-count mapping as the
+    // phone), dues aging as of the period end, and top owing customers.
+    final trend = Insights.dailyTrend(
+      scoped,
+      days: switch (_period) {
+        _Period.today || _Period.week => 7,
+        _Period.month => 14,
+        _Period.year => 12,
+        _Period.custom => 14,
+      },
+    );
+    final agingEntries = [
+      for (final bucket in Insights.aging(
+        all,
+        asOf: range.to,
+      ).where((b) => b.amountPaise > 0))
+        DesktopBreakdownEntry(
+          label: bucket.label,
+          amountPaise: bucket.amountPaise,
+        ),
+    ];
+    final owing = Insights.topCustomers(ref.watch(customersProvider))
+        .where((c) => c.outstandingPaise > 0)
+        .toList();
     final drill = _drill;
     final drillBills = drill == null
         ? scoped
@@ -335,50 +360,94 @@ class _ReportsDesktopWorkspaceState
                           ],
                         ),
                       ),
-                      SizedBox(
-                        height: 210 * scale,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Space.md,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _Breakdown(
-                                title: 'Booked by',
-                                slices: sources,
-                                selected: _drill?.group == 'source'
-                                    ? _drill?.key
-                                    : null,
-                                onSelect: (key) => setState(
-                                  () => _drill = (group: 'source', key: key),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Space.md,
+                          0,
+                          Space.md,
+                          Space.md,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: _TrendPanel(points: trend),
                                 ),
-                              ),
-                              const SizedBox(width: Space.sm),
-                              _Breakdown(
-                                title: 'Account type',
-                                slices: accounts,
-                                selected: _drill?.group == 'account'
-                                    ? _drill?.key
-                                    : null,
-                                onSelect: (key) => setState(
-                                  () => _drill = (group: 'account', key: key),
+                                const SizedBox(width: Space.sm),
+                                Expanded(
+                                  flex: 2,
+                                  child: DesktopBreakdownPanel(
+                                    title: 'Dues aging',
+                                    entries: agingEntries,
+                                    margin: EdgeInsets.zero,
+                                    borderRadius: Radii.lg,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: Space.sm),
-                              _Breakdown(
-                                title: 'Payment method',
-                                slices: methods,
-                                selected: _drill?.group == 'method'
-                                    ? _drill?.key
-                                    : null,
-                                onSelect: (key) => setState(
-                                  () => _drill = (group: 'method', key: key),
-                                ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                            const SizedBox(height: Space.sm),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final cols = constraints.maxWidth >= 1150
+                                    ? 4
+                                    : constraints.maxWidth >= 700
+                                    ? 2
+                                    : 1;
+                                final cardWidth =
+                                    (constraints.maxWidth -
+                                        Space.sm * (cols - 1)) /
+                                    cols;
+                                final cards = [
+                                  _Breakdown(
+                                    title: 'Booked by',
+                                    slices: sources,
+                                    selected: _drill?.group == 'source'
+                                        ? _drill?.key
+                                        : null,
+                                    onSelect: (key) => setState(
+                                      () =>
+                                          _drill = (group: 'source', key: key),
+                                    ),
+                                  ),
+                                  _Breakdown(
+                                    title: 'Account type',
+                                    slices: accounts,
+                                    selected: _drill?.group == 'account'
+                                        ? _drill?.key
+                                        : null,
+                                    onSelect: (key) => setState(
+                                      () =>
+                                          _drill = (group: 'account', key: key),
+                                    ),
+                                  ),
+                                  _Breakdown(
+                                    title: 'Payment method',
+                                    slices: methods,
+                                    selected: _drill?.group == 'method'
+                                        ? _drill?.key
+                                        : null,
+                                    onSelect: (key) => setState(
+                                      () =>
+                                          _drill = (group: 'method', key: key),
+                                    ),
+                                  ),
+                                  _TopOwingCard(customers: owing),
+                                ];
+                                return Wrap(
+                                  spacing: Space.sm,
+                                  runSpacing: Space.sm,
+                                  children: [
+                                    for (final card in cards)
+                                      SizedBox(width: cardWidth, child: card),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -583,7 +652,6 @@ class _Breakdown extends StatelessWidget {
     ];
     final total = slices.fold<int>(0, (sum, s) => sum + s.amountPaise);
     return Container(
-      width: 260,
       padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
@@ -625,31 +693,74 @@ class _Breakdown extends StatelessWidget {
                           : null,
                       borderRadius: BorderRadius.circular(Radii.sm),
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: palette[index % palette.length],
-                            shape: BoxShape.circle,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: palette[index % palette.length],
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                slice.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+                            Text(
+                              total > 0
+                                  ? Money.format(slice.amountPaise)
+                                  : '${slice.count}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            slice.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ),
-                        Text(
-                          total > 0
-                              ? Money.format(slice.amountPaise)
-                              : '${slice.count}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                        const SizedBox(height: 3),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: LinearProgressIndicator(
+                                  value: total == 0
+                                      ? 0
+                                      : slice.amountPaise / total,
+                                  minHeight: 4,
+                                  borderRadius: BorderRadius.circular(
+                                    Radii.pill,
+                                  ),
+                                  backgroundColor:
+                                      scheme.surfaceContainerHighest,
+                                  color: palette[index % palette.length],
+                                ),
+                              ),
+                              const SizedBox(width: Space.xs),
+                              Text(
+                                total > 0
+                                    ? '${slice.count} booking${slice.count == 1 ? '' : 's'} · ${(slice.amountPaise * 100 / total).round()}%'
+                                    : '${slice.count} booking${slice.count == 1 ? '' : 's'}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 10,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -658,6 +769,234 @@ class _Breakdown extends StatelessWidget {
                 ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Daily booked-value bar chart (mobile parity): the same
+/// [Insights.dailyTrend] points and day-count mapping as the phone, in a
+/// desktop card. One semantics summary speaks the figures; the chart
+/// itself is excluded.
+class _TrendPanel extends StatelessWidget {
+  const _TrendPanel({required this.points});
+
+  final List<TrendPoint> points;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final max = points.fold<int>(
+      1,
+      (m, p) => p.valuePaise > m ? p.valuePaise : m,
+    );
+    final total = points.fold<int>(0, (sum, p) => sum + p.valuePaise);
+    final peak = points.where((p) => p.valuePaise == max).firstOrNull;
+    return Semantics(
+      container: true,
+      label:
+          'Daily bookings chart: total ${Money.format(total)} over '
+          '${points.length} days'
+          '${peak == null ? '' : ', highest ${Money.format(max)} on ${peak.label}'}',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.all(Space.md),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Daily bookings',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    Money.format(total),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              SizedBox(
+                height: 150,
+                child: BarChart(
+                  BarChartData(
+                    alignment: BarChartAlignment.spaceAround,
+                    maxY: max.toDouble(),
+                    borderData: FlBorderData(show: false),
+                    gridData: FlGridData(
+                      drawVerticalLine: false,
+                      horizontalInterval: max / 3,
+                      getDrawingHorizontalLine: (_) => FlLine(
+                        color: scheme.outlineVariant,
+                        strokeWidth: 0.5,
+                      ),
+                    ),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: const AxisTitles(),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 18,
+                          getTitlesWidget: (value, meta) {
+                            final index = value.toInt();
+                            if (index < 0 || index >= points.length) {
+                              return const SizedBox.shrink();
+                            }
+                            if (index.isOdd) return const SizedBox.shrink();
+                            return Text(
+                              points[index].label,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 9,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    barTouchData: BarTouchData(
+                      touchTooltipData: BarTouchTooltipData(
+                        getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                            BarTooltipItem(
+                              Money.format(rod.toY.round()),
+                              theme.textTheme.labelSmall!.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                      ),
+                    ),
+                    barGroups: [
+                      for (var i = 0; i < points.length; i++)
+                        BarChartGroupData(
+                          x: i,
+                          barRods: [
+                            BarChartRodData(
+                              toY: points[i].valuePaise.toDouble(),
+                              width: 14,
+                              color: scheme.primary,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(3),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Top owing customers (mobile parity via [Insights.topCustomers]):
+/// ranked dues list; tapping a row opens the customer on desktop too.
+class _TopOwingCard extends StatelessWidget {
+  const _TopOwingCard({required this.customers});
+
+  /// Already filtered to customers with dues, highest first.
+  final List<Customer> customers;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Top owing customers',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          if (customers.isEmpty)
+            Text(
+              'No customer dues. Every account is settled.',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            )
+          else
+            for (final (index, customer) in customers.indexed)
+              InkWell(
+                borderRadius: BorderRadius.circular(Radii.sm),
+                onTap: () => context.push('/customers/${customer.id}'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 5,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer.withValues(alpha: 0.6),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${index + 1}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Expanded(
+                        child: Text(
+                          customer.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        Money.format(customer.outstandingPaise),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.error,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
       ),
     );
   }

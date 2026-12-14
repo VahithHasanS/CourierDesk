@@ -8,7 +8,7 @@ import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/features/desktop/money/money_desktop_workspace.dart';
 import 'package:courierdesk/core/widgets/desktop/desktop_stats_strip.dart';
-import 'package:courierdesk/features/desktop/money/money_breakdown_panel.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_breakdown_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,7 +159,7 @@ void main() {
       find.descendant(of: strip, matching: find.text('Collection rate')),
       findsOneWidget,
     );
-    final panel = find.byType(MoneyBreakdownPanel);
+    final panel = find.byType(DesktopBreakdownPanel);
     expect(
       find.descendant(of: panel, matching: find.text('Collected by method')),
       findsOneWidget,
@@ -203,7 +203,7 @@ void main() {
       find.descendant(of: strip, matching: find.text(Money.format(25000))),
       findsNWidgets(2),
     );
-    final panel = find.byType(MoneyBreakdownPanel);
+    final panel = find.byType(DesktopBreakdownPanel);
     expect(
       find.descendant(of: panel, matching: find.text('Spent by category')),
       findsOneWidget,

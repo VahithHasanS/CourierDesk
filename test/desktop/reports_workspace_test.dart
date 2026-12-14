@@ -11,6 +11,7 @@ import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/features/desktop/reports/reports_desktop_workspace.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_breakdown_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,7 @@ void main() {
     FileSaveService? fileSaveService,
     Size size = const Size(1500, 950),
     double textScale = 1,
+    List<Customer>? customers,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final appPrefs = AppPreferences(await SharedPreferences.getInstance());
@@ -72,6 +74,8 @@ void main() {
           appPreferencesProvider.overrideWithValue(appPrefs),
           if (fileSaveService != null)
             fileSaveServiceProvider.overrideWithValue(fileSaveService),
+          if (customers != null)
+            initialCustomersProvider.overrideWithValue(customers),
           initialBillsProvider.overrideWithValue([
             bill(
               id: 'b1',
@@ -144,6 +148,10 @@ void main() {
     tester,
   ) async {
     await pump(tester);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('breakdown-Booked by-Branch')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('breakdown-Booked by-Branch')));
     await tester.pump();
 
@@ -162,6 +170,10 @@ void main() {
   testWidgets('export writes the drilled rows as CSV', (tester) async {
     final service = _FakeFileSaveService();
     await pump(tester, fileSaveService: service);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('breakdown-Booked by-Branch')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('breakdown-Booked by-Branch')));
     await tester.pump();
     await tester.tap(find.text('Export CSV'));
@@ -172,6 +184,71 @@ void main() {
     expect(lines.first, startsWith('Bill no,Date,Customer'));
     expect(lines, hasLength(2), reason: 'header + the one Branch bill');
     expect(lines.last, contains('CD-1'));
+  });
+
+  testWidgets('visuals: trend, dues aging, shares and top owing', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      customers: [
+        Customer(
+          id: 'c9',
+          name: 'Owing One',
+          phone: '9000000009',
+          city: 'Salem',
+          account: 'CREDIT',
+          outstandingPaise: 42000,
+          billCount: 2,
+          lastBooking: DateTime.now(),
+        ),
+        Customer(
+          id: 'c8',
+          name: 'Settled Sai',
+          phone: '9000000008',
+          city: 'Salem',
+          account: 'CASH',
+          outstandingPaise: 0,
+          billCount: 1,
+          lastBooking: DateTime.now(),
+        ),
+      ],
+    );
+
+    // Daily trend panel (mobile parity chart).
+    expect(find.text('Daily bookings'), findsOneWidget);
+
+    // Dues aging as of the period end: b1+b2 booked on the 5th are 27 days
+    // old on the 1st of next month (16–30 bucket, ₹1,500); b3 is 60+.
+    final aging = find.byType(DesktopBreakdownPanel);
+    expect(
+      find.descendant(of: aging, matching: find.text('Dues aging')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: aging, matching: find.text('16–30 days')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: aging, matching: find.text(Money.format(150000))),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: aging, matching: find.text('60+ days')),
+      findsOneWidget,
+    );
+
+    // Breakdown captions carry count + share (Branch and CASH are both
+    // ₹1,000 of ₹1,500 this month).
+    expect(find.text('1 booking · 67%'), findsNWidgets(2));
+    // Route (source) and CREDIT (account) are the other ₹500 slices.
+    expect(find.text('1 booking · 33%'), findsNWidgets(2));
+
+    // Top owing customers: only customers with dues, highest first.
+    expect(find.text('Top owing customers'), findsOneWidget);
+    expect(find.text('Owing One'), findsOneWidget);
+    expect(find.text('Settled Sai'), findsNothing);
+    expect(find.text(Money.format(42000)), findsOneWidget);
   });
 
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {

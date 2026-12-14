@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 19:37 IST
+Last updated: 2026-12-14 19:48 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -100,6 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| P2-REPORTS | Phase 2: Reports visuals parity (trend, aging, shares, top owing) | COMPLETE | Daily bookings bar chart, Dues aging breakdown panel, slice share bars + booking counts, Top owing customers card; responsive 4/2/1 card grid; drill-down unchanged | build |
 | P2-MONEY | Phase 2: Money analytics parity (all four tabs) | COMPLETE | Dues aging-bucket strip, Payments collection-rate strip + method breakdown bars, Expenses strip + category bars, Settlement week strip (payable/commission/booked/pending); same metrics providers as mobile | build |
 | P2-CUST | Phase 2: Customers booked-in date filter + stats strip | COMPLETE | All/This month/Last 30/Custom range by booking date; Customers/With dues/Credit/Bookings/Outstanding/Avg due strip (account+dues+date scope); shared DesktopStatsStrip + DesktopFilterMenuButton extracted, Bills rewired | build |
 | P2-BILLS | Phase 2: Bills stats strip parity with mobile (small + bulk) | COMPLETE | Bills/Bookings/Gross/Collected/Due strip, kind+date+source scope, bulk documents-done cell; unit + widget tests; golden + live screenshot inspected | build |
@@ -429,6 +430,10 @@ Exit criteria:
 
 - Dues: aging-bucket strip (mobile bucket labels via `Insights.aging`). Payments: collected/this-month/collection-rate strip + `MoneyBreakdownPanel` share bars by method. Expenses: strip + category bars. Settlement: week strip (payable/commission/booked/pending) over the existing cards; `—` when no rate is set.
 - Old ellipsised one-line toolbar joins are gone. Evidence: [p2-money-analytics.md](evidence/desktop/p2-money-analytics.md) (live screenshots of three tabs + expenses verified).
+
+### Phase 2 — Reports visuals parity
+
+- Daily bookings chart (mobile day-count mapping), Dues aging panel, breakdown slice share bars with booking counts, Top owing customers card; layout is a responsive card grid instead of the old horizontal scroll strip. `DesktopBreakdownPanel` promoted to core (Money rewired). Evidence: [p2-reports-visuals.md](evidence/desktop/p2-reports-visuals.md).
 
 ## Next up (ordered)
 
