@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 20:05 IST
+Last updated: 2026-12-14 20:12 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -100,6 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| P2-DASH | Phase 2: Dashboard banner, KPI deltas, activity feed | COMPLETE | Commission banner (mobile parity, pushes /more/business), deltas on all flow KPIs, real merged activity feed as hideable section | build |
 | P2-COMPL | Phase 2: Complaints strip + richer rows | COMPLETE | Total/Open/Follow-up due/High priority/Logged this month strip; Overdue/Today follow-up cells; Description column; pane widened | build |
 | P2-SHIP | Phase 2: Shipments funnel + SLA strip + Age column | COMPLETE | Moving/Out/Delivered/Oldest/Stuck strip, By-stage funnel panel (yields on short/high-scale windows), Age grid column with 7d danger tone | build |
 | P2-REPORTS | Phase 2: Reports visuals parity (trend, aging, shares, top owing) | COMPLETE | Daily bookings bar chart, Dues aging breakdown panel, slice share bars + booking counts, Top owing customers card; responsive 4/2/1 card grid; drill-down unchanged | build |
@@ -445,12 +446,17 @@ Exit criteria:
 
 - Stats strip (Total/Open/Follow-up due/High priority/Logged this month), Today/Overdue-Nd follow-up cells with danger tone, Description column. Evidence: [p2-complaints-stats.md](evidence/desktop/p2-complaints-stats.md).
 
+### Phase 2 — Dashboard upgrade (Phase 2 complete)
+
+- Commission banner when no rate is set, month-over-month deltas on Collected/Commission KPIs, and a real recent-activity feed (mobile's is an empty stub) as a hideable section. Evidence: [p2-dashboard-upgrade.md](evidence/desktop/p2-dashboard-upgrade.md).
+- **Phase 2 is COMPLETE** (Bills, Customers, Money, Reports, Shipments, Complaints, Dashboard — all screenshot-verified).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
 1. **Phase 0 close-out** — DONE at the API level 2026-12-14 19:00 IST: `/healthz`, login, sync status (`latestSeq 70`), pull and logout all 200 after the cooldown. Remaining device check (owner): connect SM A146B, confirm phone sign-in + green sync pill and the desktop `sync_events` show `sync_cooldown`/`sync_success` — no code change expected.
-2. **Phase 2 — per-screen analytics** (owner-requested): Bills stats strip + bulk progress for small and bulk; Customers one-row filters + date range + statistics; Money charts at mobile level; Reports charts; Shipments funnel/SLA; Complaints richer stats; Dashboard commission banner/deltas/activity feed. Screenshot-verify each screen.
+2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
 3. **Phase 3 — Remittance + Invoices + Complaints upgrades** (owner-approved, folded into v2.0.0): schema v6, BackupCodec v4, server entities, desktop rail destinations + mobile Money/Bills tabs; complaints customer autocomplete and raise-from-bill.
 4. **Phase 4 — Roles & login** (owner-approved): server `requireAdmin` + admin/users/reset routes, client Users screen, admin-approval forgot-password code, first-admin seed; staff locked out of user management, commission and business profile.
 5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).

@@ -141,6 +141,82 @@ void main() {
     expect(find.text('Needs attention'), findsOneWidget);
   });
 
+  group('activity feed, banner and deltas', () {
+    test('feed merges events newest-first and respects the limit', () {
+      final now = DateTime(2026, 12, 20, 12);
+      Bill dated(String id, int hoursAgo, {bool pending = false}) => bill(
+        id: id,
+        billNo: 'CD-$id',
+        actual: 100000,
+        actualKnown: !pending,
+        date: now.subtract(Duration(hours: hoursAgo)),
+      );
+      final items = recentDashboardActivity(
+        bills: [dated('b1', 5), dated('b2', 1, pending: true)],
+        payments: [
+          BillPayment(
+            id: 'p1',
+            billId: 'b1',
+            amountPaise: 40000,
+            method: 'UPI',
+            paidAt: now.subtract(const Duration(hours: 2)),
+          ),
+        ],
+        complaints: [
+          Complaint(
+            id: 'c1',
+            customerName: 'Ravi',
+            category: 'Delay',
+            description: 'Late',
+            priority: ComplaintPriority.medium,
+            status: ComplaintStatus.open,
+            createdAt: now.subtract(const Duration(hours: 3)),
+          ),
+        ],
+        expenses: [
+          Expense(
+            id: 'e1',
+            category: ExpenseCategory.fuel,
+            amountPaise: 25000,
+            spentAt: now.subtract(const Duration(hours: 4)),
+            method: 'Cash',
+          ),
+        ],
+        limit: 3,
+      );
+
+      expect(items, hasLength(3));
+      expect(items[0].title, 'Bill CD-b2 booked');
+      expect(items[0].detail, contains('amount pending'));
+      expect(items[1].kind, ActivityKind.payment);
+      expect(items[1].detail, contains('CD-b1'));
+      expect(items[2].kind, ActivityKind.complaint);
+    });
+
+    testWidgets('activity rows render and deltas caption the KPIs', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.text('Recent activity'), findsOneWidget);
+      expect(find.text('Bill CD-1 booked'), findsWidgets);
+      // Previous month is empty in the harness: deltas read "New…".
+      expect(
+        find.textContaining('New this month · 3 bookings'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('At 25%'), findsOneWidget);
+      // Rate is set in the harness: no banner.
+      expect(find.text('Set your commission rate'), findsNothing);
+    });
+
+    testWidgets('no rate shows the commission banner', (tester) async {
+      await pump(tester, extraPrefs: {'commission_rate_bp': 0});
+      expect(find.text('Set your commission rate'), findsOneWidget);
+      expect(find.text('Set up now'), findsOneWidget);
+      expect(find.textContaining('Rate not set'), findsOneWidget);
+    });
+  });
+
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {
     await pump(tester, size: const Size(900, 700));
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;

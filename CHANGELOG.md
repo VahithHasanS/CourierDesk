@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Changed — Desktop Dashboard upgrade (Phase 2 complete)
+
+- The Dashboard shows the commission banner when no branch rate is set (with a Set up now action), month-over-month deltas on the Collected and Commission tiles, and a real Recent activity feed merging bookings, payments, complaints and expenses newest-first — hideable from Customise like the other sections. This completes the Phase 2 per-screen analytics pass (Bills, Customers, Money, Reports, Shipments, Complaints, Dashboard).
+
 ### Changed — Desktop Complaints insights (Phase 2)
 
 - Complaints gains a totals strip (Total, Open, Follow-up due, High priority, Logged this month), follow-up cells that read `Today` or `Overdue Nd` in the danger colour while a complaint is unresolved, and a Description column so rows are readable without opening the detail. The status chips and search remain in the same single toolbar row.

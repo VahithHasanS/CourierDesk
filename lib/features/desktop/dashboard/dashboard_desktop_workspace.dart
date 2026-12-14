@@ -21,6 +21,7 @@ enum DashboardSection {
   trend('Revenue trend'),
   attention('Needs attention'),
   health('Health'),
+  activity('Recent activity'),
   quickActions('Quick actions');
 
   const DashboardSection(this.label);
@@ -118,6 +119,7 @@ class _DashboardDesktopWorkspaceState
     final expenses = ref.watch(expensesProvider);
     final payments = ref.watch(paymentsProvider);
     final openComplaints = ref.watch(openComplaintsProvider);
+    final complaints = ref.watch(complaintsProvider);
     final sync = ref.watch(syncEngineProvider);
     final hidden = _hidden;
 
@@ -142,6 +144,12 @@ class _DashboardDesktopWorkspaceState
     final overdue = bills.where((bill) => bill.duePaise > 0).toList()
       ..sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
     final pending = bills.where((bill) => !bill.actualKnown).length;
+    final activity = recentDashboardActivity(
+      bills: bills,
+      payments: payments,
+      complaints: complaints,
+      expenses: expenses,
+    );
     final collectedToday = payments
         .where(
           (payment) =>
@@ -231,6 +239,10 @@ class _DashboardDesktopWorkspaceState
                   ],
                 ),
               ),
+              if (!setup.hasCommission) ...[
+                const SizedBox(height: Space.lg),
+                const _CommissionBanner(),
+              ],
               const SizedBox(height: Space.lg),
               section(
                 DashboardSection.kpis,
@@ -248,7 +260,9 @@ class _DashboardDesktopWorkspaceState
                     _Kpi(
                       label: 'Collected',
                       value: Money.format(metrics.collectedPaise),
-                      caption: '${metrics.bookingCount} bookings',
+                      caption:
+                          '${_delta(metrics.collectedPaise, previous.collectedPaise)}'
+                          ' · ${metrics.bookingCount} bookings',
                       icon: Icons.payments_outlined,
                     ),
                     _Kpi(
@@ -261,9 +275,10 @@ class _DashboardDesktopWorkspaceState
                     _Kpi(
                       label: 'Commission',
                       value: Money.format(metrics.commissionPaise),
-                      caption: setup.commissionRateBp == null
+                      caption: !setup.hasCommission
                           ? 'Rate not set'
-                          : 'At ${(setup.commissionRateBp! / 100).toStringAsFixed(0)}%',
+                          : '${_delta(metrics.commissionPaise, previous.commissionPaise)}'
+                                ' · At ${(setup.commissionRateBp! / 100).toStringAsFixed(0)}%',
                       icon: Icons.percent_rounded,
                     ),
                   ],
@@ -305,6 +320,11 @@ class _DashboardDesktopWorkspaceState
                     ],
                   );
                 },
+              ),
+              const SizedBox(height: Space.lg),
+              section(
+                DashboardSection.activity,
+                _ActivityCard(items: activity),
               ),
               const SizedBox(height: Space.lg),
               section(
@@ -788,6 +808,247 @@ class _Panel extends StatelessWidget {
           child,
         ],
       ),
+    );
+  }
+}
+
+/// Prompt to set the branch commission rate (mobile parity): figures that
+/// depend on the rate stay honest — never guessed — until it is set.
+class _CommissionBanner extends StatelessWidget {
+  const _CommissionBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.palette;
+    return Semantics(
+      container: true,
+      label:
+          'Set your commission rate. Commission and payable figures stay '
+          'blank until the branch rate is set.',
+      child: Container(
+        padding: const EdgeInsets.all(Space.md),
+        decoration: BoxDecoration(
+          color: colors.warningSurface,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: colors.warning.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.warning.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(Radii.sm + 2),
+              ),
+              child: Icon(
+                Icons.percent_rounded,
+                color: colors.warning,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Set your commission rate',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Reports stay honest until you tell us the branch '
+                    'percentage. We will never guess it.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  TextButton.icon(
+                    onPressed: () => context.push('/more/business'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.warning,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 36),
+                    ),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 15),
+                    label: const Text('Set up now'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One merged recent event for the dashboard activity feed.
+class DashboardActivityItem {
+  const DashboardActivityItem({
+    required this.kind,
+    required this.title,
+    required this.detail,
+    required this.at,
+  });
+
+  final ActivityKind kind;
+  final String title;
+  final String detail;
+  final DateTime at;
+}
+
+/// The branch's most recent events across bills, payments, complaints and
+/// expenses, newest first. Pure and top-level so the merge order and limit
+/// are unit-testable without pumping the dashboard.
+List<DashboardActivityItem> recentDashboardActivity({
+  required List<Bill> bills,
+  required List<BillPayment> payments,
+  required List<Complaint> complaints,
+  required List<Expense> expenses,
+  int limit = 8,
+}) {
+  final byId = {for (final bill in bills) bill.id: bill};
+  final items = <DashboardActivityItem>[
+    for (final bill in bills)
+      DashboardActivityItem(
+        kind: ActivityKind.bill,
+        title: 'Bill ${bill.billNo} booked',
+        detail:
+            '${bill.toName} · '
+            '${bill.actualKnown ? Money.format(bill.actualPaise) : 'amount pending'}',
+        at: bill.bookingDate,
+      ),
+    for (final payment in payments)
+      DashboardActivityItem(
+        kind: ActivityKind.payment,
+        title: 'Payment received',
+        detail:
+            '${Money.format(payment.amountPaise)} · ${payment.method}'
+            '${byId[payment.billId] == null ? '' : ' · ${byId[payment.billId]!.billNo}'}',
+        at: payment.paidAt,
+      ),
+    for (final complaint in complaints)
+      DashboardActivityItem(
+        kind: ActivityKind.complaint,
+        title: 'Complaint logged',
+        detail: '${complaint.customerName} · ${complaint.category}',
+        at: complaint.createdAt,
+      ),
+    for (final expense in expenses)
+      DashboardActivityItem(
+        kind: ActivityKind.expense,
+        title: 'Expense recorded',
+        detail:
+            '${Money.format(expense.amountPaise)} · ${expense.category.label}',
+        at: expense.spentAt,
+      ),
+  ]..sort((a, b) => b.at.compareTo(a.at));
+  return items.take(limit).toList();
+}
+
+/// Recent-activity card: merged bills/payments/complaints/expenses feed.
+class _ActivityCard extends StatelessWidget {
+  const _ActivityCard({required this.items});
+
+  final List<DashboardActivityItem> items;
+
+  IconData _icon(ActivityKind kind) => switch (kind) {
+    ActivityKind.bill => Icons.receipt_long_outlined,
+    ActivityKind.payment => Icons.payments_outlined,
+    ActivityKind.shipment => Icons.local_shipping_outlined,
+    ActivityKind.complaint => Icons.support_agent_outlined,
+    ActivityKind.expense => Icons.account_balance_wallet_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.palette;
+    Color tint(ActivityKind kind) => switch (kind) {
+      ActivityKind.bill => scheme.primary,
+      ActivityKind.payment => colors.success,
+      ActivityKind.shipment => colors.info,
+      ActivityKind.complaint => colors.warning,
+      ActivityKind.expense => colors.danger,
+    };
+    return _Panel(
+      title: 'Recent activity',
+      child: items.isEmpty
+          ? Text(
+              'No recent activity yet. Bookings, payments, complaints and '
+              'expenses will appear here.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            )
+          : Column(
+              children: [
+                for (final (index, item) in items.indexed) ...[
+                  if (index > 0)
+                    Divider(height: 1, color: scheme.outlineVariant),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: tint(item.kind).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(Radii.sm),
+                          ),
+                          child: Icon(
+                            _icon(item.kind),
+                            size: 17,
+                            color: tint(item.kind),
+                          ),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                item.detail,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        Text(
+                          Dates.relative(item.at),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }
