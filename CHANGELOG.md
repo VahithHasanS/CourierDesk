@@ -16,6 +16,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - The mobile Bills pane (small and bulk) now scrolls as one surface: title, stats, search, tabs and filters scroll away together and the bill list gets the full screen height instead of a small fixed viewport. Layout, order and design are otherwise unchanged.
 
+### Changed — Accessibility pass (D5.2)
+
+- Desktop focus is more visible (tinted M3 focus overlay alongside the custom focus rings), the composer sheet and command palette now honour reduced-motion (no slide/scale when animations are disabled), and a 320px/200% audit bug in Users & access (role pills overflowing) is fixed. Contrast (all palettes, AA), keyboard map, semantics summaries and text-scale overflow suites are green across the new screens.
+
 ### Added — Roles & login (Phase 4 complete)
 
 - Branch accounts now have roles. The owner (admin) manages logins from a new Users & access screen (mobile Cloud sync and desktop Settings): create/disable staff accounts and reset passwords directly. Staff sign in normally but cannot open user management and see Business profile + commission read-only. Forgot password works without email: request a code, the admin approves it in Users & access and hands over the 6-digit code (15 minutes, one use), then set a new password in-app. Server-enforced throughout (migrations 0004+0005 already live).

@@ -28,7 +28,11 @@ Future<void> showBillComposerSheet(
     barrierDismissible: true,
     barrierLabel: 'Close bill form',
     barrierColor: Colors.black.withValues(alpha: 0.45),
-    transitionDuration: const Duration(milliseconds: 180),
+    // Honour the app-wide reduced-motion setting (and the OS flag it
+    // feeds): no slide/fade when animations are disabled.
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
     pageBuilder: (context, animation, secondaryAnimation) {
       return Align(
         alignment: Alignment.centerRight,

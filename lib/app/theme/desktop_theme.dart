@@ -235,6 +235,10 @@ ThemeData withDesktopTheme(ThemeData base, {required AppDensity density}) {
     textTheme: desktop.applyTo(base.textTheme),
     primaryTextTheme: desktop.applyTo(base.primaryTextTheme),
     scaffoldBackgroundColor: scheme.surface,
+    // Keyboard focus must be visible at a glance on desktop (the token
+    // focusRing drives custom rings; this tints the M3 focus overlay for
+    // stock buttons/fields too).
+    focusColor: scheme.primary.withValues(alpha: 0.18),
     cardTheme: base.cardTheme.copyWith(
       elevation: 0,
       margin: EdgeInsets.zero,

@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 23:45 IST
+Last updated: 2026-12-14 23:52 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -478,7 +478,7 @@ Exit criteria:
 2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
 3. **Phase 3 — Remittance + Invoices + Complaints upgrades** — COMPLETE 2026-12-14 (foundations + desktop + mobile + server deploy + complaint Tracking ID; see Done).
 4. **Phase 4 — Roles & login** — COMPLETE 2026-12-14 (server + client; seeded owner is the first admin). On-device re-check pending: phone dropped off USB before the Phase-4 build install — reconnect USB debugging and confirm 'Users & access' appears (legacy session learns its role via /me at startup).
-5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).
+5. **D5.2 Accessibility** — COMPLETE 2026-12-14 (see evidence/desktop/d5.2-accessibility.md).
 6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
 7. **D5.4** Windows packaging (portable zip + Inno Setup installer).
 8. **D5.5** QA matrix (full manual + automated matrix).

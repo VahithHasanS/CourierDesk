@@ -66,15 +66,19 @@ void main() {
     Widget screen,
     SyncUiState state, {
     bool desktopTheme = false,
+    Size size = const Size(1100, 900),
+    double textScale = 1,
   }) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
       'commission_rate_bp': 2500,
     });
     final preferences = await SharedPreferences.getInstance();
-    tester.view.physicalSize = const Size(1100, 900);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     final engine = _FakeEngine(state);
     await tester.pumpWidget(
@@ -178,6 +182,68 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('owner@pc4.test'), findsNothing);
+    });
+  });
+
+  group('overflow at small sizes', () {
+    testWidgets('Users screen clean at 320px/2.0 and desktop 900px/2.0', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        const UsersScreen(),
+        adminState,
+        size: const Size(320, 568),
+        textScale: 2,
+      );
+      expect(find.text('owner@pc4.test'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('users at desktop 900x700 text 2.0', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'onboarding_completed': true,
+        'commission_rate_bp': 2500,
+      });
+      final preferences = await SharedPreferences.getInstance();
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final engine = _FakeEngine(adminState);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appPreferencesProvider.overrideWithValue(
+              AppPreferences(preferences),
+            ),
+            syncEngineProvider.overrideWith(() => engine),
+          ],
+          child: MaterialApp(
+            theme: withDesktopTheme(
+              buildAppTheme(
+                const ThemeSettings(density: AppDensity.compact),
+                Brightness.light,
+              ),
+              density: AppDensity.compact,
+            ),
+            home: const Scaffold(body: UsersScreen()),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('owner@pc4.test'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('cloud sync forgot card clean at 320px/2.0', (tester) async {
+      await pumpScreen(tester, const CloudSyncScreen(), const SyncUiState());
+      await tester.ensureVisible(find.text('Forgot your password?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Request reset code'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

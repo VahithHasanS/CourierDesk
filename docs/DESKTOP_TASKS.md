@@ -536,7 +536,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   (before/after goldens + Xvfb screenshots).
 
 ### D5.2 — Accessibility pass
-- Status: IN PROGRESS
+- Status: DONE (2026-12-14) — see evidence; reduced-motion routes + focus tint + Users overflow fix landed with it
 - Size: M
 - Depends: D3.6
 - Goal: keyboard-only, focus, contrast, semantics, text scale.

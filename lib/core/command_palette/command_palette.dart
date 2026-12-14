@@ -19,7 +19,9 @@ Future<void> showCommandPalette(
     barrierDismissible: true,
     barrierLabel: 'Close command palette',
     barrierColor: Colors.black.withValues(alpha: 0.45),
-    transitionDuration: const Duration(milliseconds: 180),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
     pageBuilder: (context, animation, secondaryAnimation) {
       return Align(
         alignment: const Alignment(0, -0.76),

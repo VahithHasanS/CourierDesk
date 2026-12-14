@@ -410,7 +410,10 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                subtitle: Row(
+                                subtitle: Wrap(
+                                  spacing: Space.xs,
+                                  runSpacing: Space.xxs,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     StatusPill(
                                       label: user.isAdmin ? 'Admin' : 'Staff',
@@ -419,14 +422,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                                           : PillTone.neutral,
                                       dense: true,
                                     ),
-                                    if (user.disabled) ...[
-                                      const SizedBox(width: Space.xs),
+                                    if (user.disabled)
                                       const StatusPill(
                                         label: 'Disabled',
                                         tone: PillTone.danger,
                                         dense: true,
                                       ),
-                                    ],
                                   ],
                                 ),
                                 trailing: PopupMenuButton<String>(
