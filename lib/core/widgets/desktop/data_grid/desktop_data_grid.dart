@@ -88,6 +88,12 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
   int? _hoveredRow;
   double? _dragWidth;
 
+  /// Pane width from the enclosing [LayoutBuilder]; drives column fitting.
+  double? _fitAvailable;
+
+  /// Widths scaled to the current pane for this layout pass.
+  List<double>? _fittedWidths;
+
   /// Last row click, for manual double-click detection (see [_handleRowTap]).
   DateTime? _lastRowTapAt;
   String? _lastRowTapKey;
@@ -144,11 +150,83 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
       .where((column) => !_layout.hidden.contains(column.id))
       .toList();
 
-  double _columnWidth(DesktopGridColumn<T> column) =>
+  double _baseColumnWidth(DesktopGridColumn<T> column) =>
       (_layout.widths[column.id] ?? column.width).clamp(
         column.minWidth,
         column.maxWidth,
       );
+
+  double _columnWidth(DesktopGridColumn<T> column) {
+    final fitted = _fittedWidths;
+    if (fitted != null) {
+      final index = _visibleColumns.indexOf(column);
+      if (index >= 0 && index < fitted.length) return fitted[index];
+    }
+    return _baseColumnWidth(column);
+  }
+
+  /// Scales the columns to the pane so no column is ever cut off at the edge.
+  ///
+  /// The user's widths stay the base (relative choices survive). Columns are
+  /// grown to fill an under-used pane, shrunk to fit an over-wide one — first
+  /// down to a header floor (so labels like "Outstanding" never turn into
+  /// "Out…"), then, only if the pane still cannot hold them, down to each
+  /// column's header floor. When the floors do not fit the grid keeps the
+  /// user's widths and scrolls instead of ellipsising its own headers.
+  List<double>? _fitColumns(
+    List<DesktopGridColumn<T>> columns,
+    double actionsWidth,
+  ) {
+    final available = _fitAvailable;
+    if (available == null || columns.isEmpty) return null;
+    final target = available - actionsWidth;
+    final minimums = [for (final column in columns) column.minWidth];
+    if (target < minimums.fold<double>(0, (sum, width) => sum + width)) {
+      return null;
+    }
+    final widths = [for (final column in columns) _baseColumnWidth(column)];
+    return _fitPass(widths, columns, target);
+  }
+
+  /// One proportional pass: moves every column toward [target] within its
+  /// slack, so the user's proportions survive and no column is starved. The
+  /// floor is the header width, never less — a column that would ellipsise its
+  /// own label stays out of the fit and the grid scrolls instead.
+  List<double> _fitPass(
+    List<double> widths,
+    List<DesktopGridColumn<T>> columns,
+    double target,
+  ) {
+    for (var pass = 0; pass < 4; pass++) {
+      final diff = target - widths.fold<double>(0, (sum, width) => sum + width);
+      if (diff.abs() < 0.5) break;
+      var slackTotal = 0.0;
+      final slack = <double>[];
+      for (var i = 0; i < widths.length; i++) {
+        final column = columns[i];
+        final value = diff > 0
+            ? column.maxWidth - widths[i]
+            : widths[i] - _headerFloor(column);
+        final clamped = value < 0 ? 0.0 : value;
+        slack.add(clamped);
+        slackTotal += clamped;
+      }
+      if (slackTotal <= 0) break;
+      for (var i = 0; i < widths.length; i++) {
+        if (slack[i] <= 0) continue;
+        final column = columns[i];
+        widths[i] = (widths[i] + diff * (slack[i] / slackTotal)).clamp(
+          _headerFloor(column),
+          column.maxWidth,
+        );
+      }
+    }
+    return widths;
+  }
+
+  /// Widest a column may go before its header would ellipsise.
+  double _headerFloor(DesktopGridColumn<T> column) =>
+      (column.label.length * 7.0 + 36).clamp(column.minWidth, column.maxWidth);
 
   void _updateLayout(DesktopGridLayout next) {
     setState(() => _layout = next);
@@ -365,12 +443,27 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _fitAvailable = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : null;
+        return _buildGrid(context);
+      },
+    );
+  }
+
+  Widget _buildGrid(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final desktop = DesktopTheme.of(context);
     final columns = _visibleColumns;
     final rows = _sortedRows;
     final hasActions = widget.actions.isNotEmpty;
+    _fittedWidths = _fitColumns(
+      columns,
+      hasActions ? 44.0 * widget.actions.length : 0,
+    );
     final columnCount = columns.length + (hasActions ? 1 : 0);
     final rowExtent = _rowExtent(context);
     final headerExtent = _headerExtent(context);
@@ -464,26 +557,62 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
       },
     );
 
-    return Semantics(
-      label: 'Data grid',
-      child: Focus(
-        focusNode: _focusNode,
-        onKeyEvent: _onKey,
-        child: Stack(
-          children: [
-            Positioned.fill(child: table),
-            if (!ready && !widget.loading)
-              Positioned(
-                top: headerExtent,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Material(
-                  color: scheme.surface,
-                  child: _statePanel(context),
-                ),
-              ),
-          ],
+    // In fit mode the columns exactly fill the viewport, so a permanently
+    // visible horizontal scrollbar would be a bar with nothing to scroll.
+    // Show it only when the fit refused and the table really can pan.
+    final fitsHorizontally = _fittedWidths != null;
+    final scrolled = Scrollbar(
+      controller: _horizontal,
+      thumbVisibility: !fitsHorizontally,
+      notificationPredicate: (notification) => notification.depth == 0,
+      child: Scrollbar(
+        controller: _vertical,
+        thumbVisibility: true,
+        notificationPredicate: (notification) => notification.depth == 0,
+        child: table,
+      ),
+    );
+
+    // The grid is a panel, not a floating table: hairline border, the shared
+    // panel radius and a soft shadow give it a place in the page instead of
+    // looking like raw rows on white.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: desktop.panelBorder),
+        boxShadow: [
+          BoxShadow(
+            color: desktop.shadow.withValues(alpha: 0.5),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.md - 1),
+        child: Semantics(
+          label: 'Data grid',
+          child: Focus(
+            focusNode: _focusNode,
+            onKeyEvent: _onKey,
+            child: Stack(
+              children: [
+                Positioned.fill(child: scrolled),
+                if (!ready && !widget.loading)
+                  Positioned(
+                    top: headerExtent,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Material(
+                      color: desktop.panelSurface,
+                      child: _statePanel(context),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

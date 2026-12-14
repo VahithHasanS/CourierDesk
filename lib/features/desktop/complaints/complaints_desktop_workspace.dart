@@ -9,6 +9,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -118,7 +119,7 @@ class _ComplaintsDesktopWorkspaceState
                 for (final status in ComplaintStatus.values)
                   (status.label, status),
               ])
-                _Chip(
+                DesktopFilterChip(
                   label: value == null
                       ? label
                       : '$label · ${all.where((c) => c.status == value).length}',
@@ -131,9 +132,9 @@ class _ComplaintsDesktopWorkspaceState
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'complaints-workspace',
-            masterMin: 420,
-            masterMax: 620,
-            masterInitial: 500,
+            masterMin: 560,
+            masterMax: 820,
+            masterInitial: 760,
             detailMin: 400,
             master: DesktopDataGrid<Complaint>(
               storageKey: 'complaints',
@@ -149,6 +150,7 @@ class _ComplaintsDesktopWorkspaceState
               columns: [
                 DesktopGridColumn(
                   id: 'date',
+                  minWidth: 104,
                   label: 'Date',
                   width: 110,
                   sortKey: (complaint) => complaint.createdAt,
@@ -171,6 +173,7 @@ class _ComplaintsDesktopWorkspaceState
                 ),
                 DesktopGridColumn(
                   id: 'priority',
+                  minWidth: 104,
                   label: 'Priority',
                   width: 100,
                   sortKey: (complaint) => complaint.priority.index,
@@ -179,6 +182,7 @@ class _ComplaintsDesktopWorkspaceState
                 ),
                 DesktopGridColumn(
                   id: 'status',
+                  minWidth: 104,
                   label: 'Status',
                   width: 130,
                   sortKey: (complaint) => complaint.status.index,
@@ -199,6 +203,7 @@ class _ComplaintsDesktopWorkspaceState
                 ),
                 DesktopGridColumn(
                   id: 'billNo',
+                  minWidth: 128,
                   label: 'Bill',
                   width: 120,
                   sortKey: (complaint) => complaint.billNo ?? '',
@@ -366,49 +371,6 @@ class _ComplaintDetail extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.pill),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.primaryContainer.withValues(alpha: 0.7)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
           ),
         ),
       ),

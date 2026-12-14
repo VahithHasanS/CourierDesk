@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:courierdesk/app/theme/app_theme.dart';
 import 'package:courierdesk/app/theme/desktop_theme.dart';
 import 'package:courierdesk/core/demo/demo_providers.dart';
@@ -9,10 +7,11 @@ import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/features/desktop/bills/bills_desktop_workspace.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'golden_fonts.dart';
 
 /// Golden of the Bills workspace at 1440×900.
 ///
@@ -21,17 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// and inspect the image before committing it (Linux only: font rasterisation
 /// is platform sensitive).
 void main() {
-  setUpAll(() async {
-    for (final (family, path) in [
-      ('Inter', 'assets/fonts/Inter.ttf'),
-      ('PlusJakartaSans', 'assets/fonts/PlusJakartaSans.ttf'),
-    ]) {
-      final bytes = File(path).readAsBytesSync();
-      final loader = FontLoader(family)
-        ..addFont(Future.value(ByteData.sublistView(bytes)));
-      await loader.load();
-    }
-  });
+  setUpAll(loadDesktopGoldenFonts);
 
   Bill bill(
     String id,

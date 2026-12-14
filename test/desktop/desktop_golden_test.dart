@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:courierdesk/app/shell/desktop/desktop_destination.dart';
 import 'package:courierdesk/app/shell/desktop/desktop_shell.dart';
 import 'package:courierdesk/app/theme/app_theme.dart';
@@ -8,10 +6,11 @@ import 'package:courierdesk/core/preferences/app_preferences.dart';
 import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'golden_fonts.dart';
 
 /// Layout goldens for the desktop shell chrome at the three reference widths.
 ///
@@ -24,18 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///   flutter test --update-goldens test/desktop/desktop_golden_test.dart
 /// and inspect each image before committing it.
 void main() {
-  setUpAll(() async {
-    // Real fonts, or every golden is boxes.
-    for (final (family, path) in [
-      ('Inter', 'assets/fonts/Inter.ttf'),
-      ('PlusJakartaSans', 'assets/fonts/PlusJakartaSans.ttf'),
-    ]) {
-      final bytes = File(path).readAsBytesSync();
-      final loader = FontLoader(family)
-        ..addFont(Future.value(ByteData.sublistView(bytes)));
-      await loader.load();
-    }
-  });
+  setUpAll(loadDesktopGoldenFonts);
 
   Future<void> pumpShell(WidgetTester tester, Size size) async {
     SharedPreferences.setMockInitialValues({});

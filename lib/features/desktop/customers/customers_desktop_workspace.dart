@@ -11,6 +11,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../bills/presentation/bill_detail_screen.dart' show openWhatsAppFor;
@@ -115,12 +116,12 @@ class _CustomersDesktopWorkspaceState
                 ('Cash', 'CASH'),
                 ('Credit', 'CREDIT'),
               ])
-                _Chip(
+                DesktopFilterChip(
                   label: label,
                   selected: _account == value,
                   onTap: () => setState(() => _account = value),
                 ),
-              _Chip(
+              DesktopFilterChip(
                 label: 'Only dues',
                 selected: _onlyDues,
                 onTap: () => setState(() => _onlyDues = !_onlyDues),
@@ -131,9 +132,9 @@ class _CustomersDesktopWorkspaceState
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'customers-workspace',
-            masterMin: 420,
-            masterMax: 620,
-            masterInitial: 500,
+            masterMin: 580,
+            masterMax: 860,
+            masterInitial: 820,
             detailMin: 400,
             master: DesktopDataGrid<Customer>(
               storageKey: 'customers',
@@ -180,6 +181,7 @@ class _CustomersDesktopWorkspaceState
                   id: 'name',
                   label: 'Name',
                   width: 170,
+                  minWidth: 112,
                   sortKey: (customer) => customer.name,
                   cell: (context, customer) => Text(customer.name),
                 ),
@@ -187,6 +189,7 @@ class _CustomersDesktopWorkspaceState
                   id: 'phone',
                   label: 'Phone',
                   width: 130,
+                  minWidth: 96,
                   sortKey: (customer) => customer.phone,
                   cell: (context, customer) => Text(customer.phone),
                 ),
@@ -194,6 +197,7 @@ class _CustomersDesktopWorkspaceState
                   id: 'city',
                   label: 'City',
                   width: 120,
+                  minWidth: 84,
                   sortKey: (customer) => customer.city,
                   cell: (context, customer) => Text(customer.city),
                 ),
@@ -214,8 +218,9 @@ class _CustomersDesktopWorkspaceState
                 ),
                 DesktopGridColumn(
                   id: 'outstanding',
-                  label: 'Outstanding',
+                  label: 'Due',
                   width: 120,
+                  minWidth: 80,
                   numeric: true,
                   sortKey: (customer) => customer.outstandingPaise,
                   cell: (context, customer) => Text(
@@ -229,8 +234,9 @@ class _CustomersDesktopWorkspaceState
                 ),
                 DesktopGridColumn(
                   id: 'lastBooking',
-                  label: 'Last booking',
+                  label: 'Last',
                   width: 120,
+                  minWidth: 116,
                   sortKey: (customer) => customer.lastBooking,
                   cell: (context, customer) =>
                       Text(Dates.relative(customer.lastBooking)),
@@ -266,49 +272,6 @@ class _CustomersDesktopWorkspaceState
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.pill),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.primaryContainer.withValues(alpha: 0.7)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
-          ),
-        ),
-      ),
     );
   }
 }

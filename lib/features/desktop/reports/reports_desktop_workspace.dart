@@ -14,6 +14,7 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 
 /// Period of the desktop report (the mobile enum has no custom range).
@@ -270,7 +271,7 @@ class _ReportsDesktopWorkspaceState
                 _Period.month,
                 _Period.year,
               ])
-                _Chip(
+                DesktopFilterChip(
                   label: period.label,
                   selected: _period == period,
                   onTap: () => setState(() {
@@ -278,7 +279,7 @@ class _ReportsDesktopWorkspaceState
                     _drill = null;
                   }),
                 ),
-              _Chip(
+              DesktopFilterChip(
                 label: _period == _Period.custom && _customRange != null
                     ? '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}'
                     : 'Custom…',
@@ -439,7 +440,8 @@ class _ReportsDesktopWorkspaceState
                       label: 'Customer',
                       width: 160,
                       sortKey: (bill) => bill.toName,
-                      cell: (context, bill) => Text(bill.toName),
+                      cell: (context, bill) =>
+                          Text(bill.toName.isEmpty ? '—' : bill.toName),
                     ),
                     DesktopGridColumn(
                       id: 'source',
@@ -655,49 +657,6 @@ class _Breakdown extends StatelessWidget {
                   ),
                 ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.pill),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.primaryContainer.withValues(alpha: 0.7)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
-          ),
         ),
       ),
     );

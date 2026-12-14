@@ -88,6 +88,7 @@ void main() {
     ValueChanged<_Record>? onActivate,
     Map<String, Object> stored = const {},
     String storageKey = 'test-grid',
+    double? gridWidth,
   }) async {
     SharedPreferences.setMockInitialValues(stored);
     final prefs = await SharedPreferences.getInstance();
@@ -115,21 +116,27 @@ void main() {
           home: Scaffold(
             body: ValueListenableBuilder<Set<String>>(
               valueListenable: selected,
-              builder: (context, selectedKeys, _) => DesktopDataGrid<_Record>(
-                storageKey: storageKey,
-                columns: columns(),
-                rows: data,
-                rowKey: (row) => row.id,
-                selectedKeys: selectedKeys,
-                onSelectionChanged: (next) => selected.value = next,
-                onRowActivate: onActivate,
-                actions: actions,
-                loading: loading,
-                errorMessage: error,
-                onRetry: onRetry,
-                emptyTitle: 'No bills here yet',
-                emptyMessage: 'Book the first parcel and it will appear here.',
-              ),
+              builder: (context, selectedKeys, _) {
+                final grid = DesktopDataGrid<_Record>(
+                  storageKey: storageKey,
+                  columns: columns(),
+                  rows: data,
+                  rowKey: (row) => row.id,
+                  selectedKeys: selectedKeys,
+                  onSelectionChanged: (next) => selected.value = next,
+                  onRowActivate: onActivate,
+                  actions: actions,
+                  loading: loading,
+                  errorMessage: error,
+                  onRetry: onRetry,
+                  emptyTitle: 'No bills here yet',
+                  emptyMessage:
+                      'Book the first parcel and it will appear here.',
+                );
+                return gridWidth == null
+                    ? grid
+                    : SizedBox(width: gridWidth, child: grid);
+              },
             ),
           ),
         ),
@@ -450,5 +457,56 @@ void main() {
       expect(partial.hidden, {'h'});
       expect(partial.sort, isNull);
     });
+  });
+  group('column fitting', () {
+    testWidgets(
+      'columns grow to fill a wide pane instead of leaving dead space',
+      (tester) async {
+        await pump(tester, gridWidth: 900, storageKey: 'grow-grid');
+        final gridRect = tester.getRect(grid());
+        // The last column reaches the right edge: no unused half of the table.
+        final day = tester.getRect(find.text('Day'));
+        expect(day.right, greaterThan(gridRect.right - 120));
+        expect(day.right, lessThanOrEqualTo(gridRect.right + 1));
+      },
+    );
+
+    testWidgets('columns shrink to the pane so no header is cut off', (
+      tester,
+    ) async {
+      // Base widths total 500 px; a 420 px pane must fit them (headers stay
+      // whole) rather than slicing the last column at the edge.
+      await pump(tester, gridWidth: 420, storageKey: 'shrink-grid');
+      final gridRect = tester.getRect(grid());
+      for (final label in ['Customer', 'City', 'Amount', 'Day']) {
+        final rect = tester.getRect(find.text(label));
+        expect(
+          rect.right,
+          lessThanOrEqualTo(gridRect.right + 1),
+          reason: '$label is clipped by the pane',
+        );
+        expect(
+          rect.left,
+          greaterThanOrEqualTo(gridRect.left - 1),
+          reason: '$label starts outside the pane',
+        );
+      }
+    });
+
+    testWidgets(
+      'a pane narrower than the minimums scrolls instead of ellipsising',
+      (tester) async {
+        await pump(tester, gridWidth: 200, storageKey: 'scroll-grid');
+        // The fit refuses to starve a header, so the table keeps its widths and
+        // the pane scrolls: the first header stays whole and inside.
+        final gridRect = tester.getRect(grid());
+        final name = tester.getRect(find.text('Customer'));
+        expect(name.left, greaterThanOrEqualTo(gridRect.left - 1));
+        expect(
+          tester.getRect(find.text('Day')).right,
+          greaterThan(gridRect.right),
+        );
+      },
+    );
   });
 }

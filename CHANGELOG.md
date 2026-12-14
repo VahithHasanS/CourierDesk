@@ -11,6 +11,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Shell chrome: gradient rail surface with a hairline border and calmer selected pill, elevated top bar, and a quiet pill for the current breadcrumb.
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
+
+### Changed — Desktop toolbar and grid polish (D5.2b)
+
+- Filter chips on Customers, Complaints, Reports and Shipments now use one shared `DesktopFilterChip`: it shrink-wraps to its label (the old `Container(alignment:)` inside a `Wrap` expanded to full run width and stacked the filters into full-width bars), stands 36 px tall like every other control, activates with Tab/Enter/Space, and announces its label once to screen readers. Selection is also carried by weight and border width, not colour alone.
+- The desktop search field paints its decorator across the full 36 px box, so it matches the chips and buttons beside it on Bills, Customers, Money, Reports, Shipments and Complaints instead of reading as a small strip.
+- The data grid is a real panel (surface, radius, hairline, soft shadow, clipped) with overlay scrollbars, and its columns now fit the pane: header and per-column content floors decide the widths, the columns scale up to fill the space when the floors fit, and the table scrolls horizontally otherwise — column headers are never ellipsised. The horizontal scrollbar appears only when the table can actually pan.
+- Pane defaults and content floors tuned on Customers, Complaints, Bills, Shipments and Money so real values (bill numbers, routes, AWBs, phone numbers, status pills) render in full at 1440×900 and 1600×1000; empty customer cells show `—` everywhere.
+- Golden tests load the MaterialIcons font from the Flutter SDK cache, so the goldens show real icons instead of boxes; all five desktop goldens were regenerated deliberately.
 - 3 new tests cover the shared header/search contract; the desktop goldens were regenerated deliberately after the pass. Mobile presentation is unchanged.
 
 ### Changed — Sync failures read as their real cause

@@ -9,6 +9,12 @@ import '../../../app/theme/desktop_theme.dart';
 /// leading search glyph and a clear button that only appears with text. The
 /// full input theme (focus ring, error states) comes from the app theme, so
 /// accessibility fixes land in one place.
+///
+/// The vertical content padding is deliberate: with `isDense` and no vertical
+/// padding the `InputDecorator` paints only the text height (~17 px) inside a
+/// 36 px `SizedBox`, which is what made the field read as a thin strip next to
+/// its toolbar neighbours. The padding below makes the *painted* box match
+/// [DesktopTheme.controlHeight] exactly.
 class DesktopSearchField extends StatelessWidget {
   const DesktopSearchField({
     super.key,
@@ -35,6 +41,9 @@ class DesktopSearchField extends StatelessWidget {
     final scheme = theme.colorScheme;
     final desktop = DesktopTheme.of(context);
 
+    // Content height (icon 17 / text) + 2 x vertical padding = control height.
+    final verticalPad = (desktop.controlHeight - 17) / 2;
+
     return SizedBox(
       width: width,
       height: desktop.controlHeight,
@@ -53,7 +62,10 @@ class DesktopSearchField extends StatelessWidget {
           isDense: true,
           filled: true,
           fillColor: context.palette.sunkenSurface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: verticalPad,
+          ),
           prefixIcon: Icon(
             Icons.search_rounded,
             size: 17,

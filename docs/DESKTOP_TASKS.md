@@ -522,6 +522,19 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
   (regenerated goldens + shared-chrome tests; owner screenshots are the visual
   authority).
 
+### D5.2b — Toolbar and grid polish (desktop)
+- Status: DONE (2026-12-14)
+- Size: M
+- Depends: D5.2a
+- Goal: every workspace toolbar reads as one row of one control family, and
+  the grid is a panel whose columns fit the pane or scroll — never ellipsise.
+- Acceptance: filter chips shrink-wrap on one row with keyboard + semantics;
+  the search field paints its full 36 px; grid columns fit (header/content
+  floors) or the table scrolls with a real scrollbar; screenshots inspected;
+  analyzer clean; 407 tests + regenerated goldens green; mobile unchanged.
+- Evidence: [`evidence/desktop/d5.2b-toolbar-grid-polish.md`](evidence/desktop/d5.2b-toolbar-grid-polish.md)
+  (before/after goldens + Xvfb screenshots).
+
 ### D5.2 — Accessibility pass
 - Status: IN PROGRESS
 - Size: M

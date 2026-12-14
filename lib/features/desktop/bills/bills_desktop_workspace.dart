@@ -322,9 +322,9 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'bills-workspace',
-            masterMin: 420,
-            masterMax: 640,
-            masterInitial: 520,
+            masterMin: 560,
+            masterMax: 780,
+            masterInitial: 680,
             detailMin: 380,
             master: DesktopDataGrid<Bill>(
               key: ValueKey('bills-grid-$_gridEpoch'),

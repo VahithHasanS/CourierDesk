@@ -243,3 +243,29 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
   created, edited (with diff summary), amount set, payments, tracking
   and document events — newest first, with a synthetic created row for
   bills predating activity recording.
+
+## Desktop toolbar and grid polish (2026-12-14)
+
+- **One control family in every toolbar.** Filter chips (Customers account
+  chips, Complaints status, Reports period, Shipments stage) use the shared
+  `DesktopFilterChip`: it is exactly as tall as the search field and buttons
+  (36 px) and exactly as wide as its label. Chips never expand to full-width
+  bars and never truncate their label; they stay on one row and wrap only when
+  the window genuinely runs out of room.
+- **The search field matches its neighbours.** Its painted box is the full
+  36 px on Bills, Customers, Money, Reports, Shipments and Complaints, so a
+  toolbar reads as one aligned row instead of a small strip beside taller
+  controls.
+- **The grid is a panel with fitted columns.** Tables sit on a bordered,
+  rounded, softly shadowed panel. Columns size themselves from header and
+  content floors: they grow to fill the pane when the floors fit, otherwise
+  the table scrolls horizontally with a real scrollbar. A header or a cell is
+  never ellipsised to force a fit — Bills (13 columns) scrolls by design,
+  while Customers, Complaints and Shipments show every column in full at
+  1440×900 and 1600×1000.
+- **No decorative scrollbar.** The horizontal scrollbar appears only when the
+  table can actually pan.
+- **Empty cells say so.** A missing customer name renders `—`, matching the
+  rest of the app, instead of a blank gap.
+- Selection is never signalled by colour alone (weight + border), chips are
+  reachable with Tab/Enter/Space, and semantics announce a chip's label once.

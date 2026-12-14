@@ -8,6 +8,7 @@ import '../../../core/demo/models.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -101,16 +102,14 @@ class _ShipmentsDesktopWorkspaceState
             spacing: Space.xxs,
             runSpacing: Space.xxs,
             children: [
-              _StageChip(
-                label: 'All',
-                count: all.length,
+              DesktopFilterChip(
+                label: 'All · ${all.length}',
                 selected: _stage == null,
                 onTap: () => setState(() => _stage = null),
               ),
               for (final status in ShipmentStatus.values)
-                _StageChip(
-                  label: status.label,
-                  count: count(status),
+                DesktopFilterChip(
+                  label: '${status.label} · ${count(status)}',
                   selected: _stage == status,
                   onTap: () => setState(() => _stage = status),
                 ),
@@ -120,10 +119,10 @@ class _ShipmentsDesktopWorkspaceState
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'shipments-workspace',
-            masterMin: 420,
-            masterMax: 640,
-            masterInitial: 520,
-            detailMin: 380,
+            masterMin: 560,
+            masterMax: 1100,
+            masterInitial: 1000,
+            detailMin: 310,
             master: DesktopDataGrid<Bill>(
               storageKey: 'shipments',
               rows: filtered,
@@ -156,6 +155,7 @@ class _ShipmentsDesktopWorkspaceState
                   id: 'billNo',
                   label: 'Bill no',
                   width: 130,
+                  minWidth: 126,
                   sortKey: (bill) => bill.billNo,
                   cell: (context, bill) => Text(bill.billNo),
                 ),
@@ -163,6 +163,7 @@ class _ShipmentsDesktopWorkspaceState
                   id: 'date',
                   label: 'Date',
                   width: 110,
+                  minWidth: 96,
                   sortKey: (bill) => bill.bookingDate,
                   cell: (context, bill) => Text(Dates.date(bill.bookingDate)),
                 ),
@@ -170,13 +171,16 @@ class _ShipmentsDesktopWorkspaceState
                   id: 'customer',
                   label: 'Customer',
                   width: 150,
+                  minWidth: 114,
                   sortKey: (bill) => bill.toName,
-                  cell: (context, bill) => Text(bill.toName),
+                  cell: (context, bill) =>
+                      Text(bill.toName.isEmpty ? '—' : bill.toName),
                 ),
                 DesktopGridColumn(
                   id: 'route',
                   label: 'Route',
                   width: 160,
+                  minWidth: 160,
                   sortKey: (bill) => bill.toCity,
                   cell: (context, bill) => Text(bill.routeSummary),
                 ),
@@ -184,12 +188,14 @@ class _ShipmentsDesktopWorkspaceState
                   id: 'awb',
                   label: 'AWB',
                   width: 130,
+                  minWidth: 124,
                   sortKey: (bill) => bill.awb ?? '',
                   cell: (context, bill) => Text(bill.awb ?? '—'),
                 ),
                 DesktopGridColumn(
                   id: 'tracking',
-                  label: 'Tracking ID',
+                  label: 'Tracking',
+                  minWidth: 100,
                   width: 130,
                   sortKey: (bill) => bill.trackingId ?? '',
                   cell: (context, bill) => Text(bill.trackingId ?? '—'),
@@ -198,6 +204,7 @@ class _ShipmentsDesktopWorkspaceState
                   id: 'status',
                   label: 'Status',
                   width: 140,
+                  minWidth: 104,
                   sortKey: (bill) => bill.trackingStatus.index,
                   cell: (context, bill) =>
                       StatusPill.shipment(bill.trackingStatus, dense: true),
@@ -226,49 +233,6 @@ class _ShipmentsDesktopWorkspaceState
           ),
         ),
       ],
-    );
-  }
-}
-
-class _StageChip extends StatelessWidget {
-  const _StageChip({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.pill),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.primaryContainer.withValues(alpha: 0.7)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          '$label · $count',
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
-          ),
-        ),
-      ),
     );
   }
 }

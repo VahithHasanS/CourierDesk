@@ -1,7 +1,7 @@
 # Project State
 
-Last updated: 2026-12-14 22:10 IST
-Session: desktop-2026-12-13
+Last updated: 2026-12-14 18:59 IST
+Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
 
@@ -100,6 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| D5.2b | Desktop toolbar + grid polish: one-row filter chips, 36 px search field, grid panel + column fit | COMPLETE | Chips shrink-wrap/keyboard/semantics; search decorator paints full 36 px; grid panel with borders/scrollbars, columns fit or scroll (never ellipsise headers); pane/floor tuning on 5 workspaces; 407 tests + goldens with icons; screenshots inspected | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.2) | Ditto | build |
 
 ## Done this session
@@ -401,16 +402,30 @@ Exit criteria:
 - Gates: `tool/verify.sh` PASSED (392/392 tests, docs 0 warnings); `flutter analyze` clean. Mobile presentation is untouched.
 - Honest limit: no hand-inspected screenshots this session (model cannot read images; X11 capture of the GL window returned mostly white). Owner screenshots remain the visual authority.
 
+### D5.2b toolbar and grid polish
+
+- **Filter chips** — new shared `DesktopFilterChip` (`lib/core/widgets/desktop/desktop_filter_chip.dart`) replaces the per-screen `_Chip`/`_StageChip` widgets on Customers, Complaints, Reports and Shipments. Root cause of the stacked full-width filter bars: `Container(alignment:)` inside a `Wrap` expands to the run width; the new chip shrink-wraps with `Align(widthFactor: 1)` and uses `DesktopTheme.controlHeight` (36 px) so chips, search and buttons read as one control family. Selection is signalled by weight + border width as well as colour; Tab/Enter/Space activate it; the visible label is `ExcludeSemantics` so screen readers hear it once (was "Credit\nCredit").
+- **Search field** — `DesktopSearchField` decorator painted ~17 px inside its 36 px box (`isDense` + zero vertical `contentPadding` trap, proved with a colour probe). Vertical padding is now derived from `controlHeight`; measured 36 px in screenshots, matching neighbouring chips/buttons on all six workspaces.
+- **Grid panel + column fit** — the grid now sits in a real panel (`surface`, `Radii.md`, `panelBorder`, soft shadow, clip) with overlay scrollbars. Column auto-fit: header floor `label.length * 7 + 36` (clamped) + per-column content floors (`minWidth` in each workspace); widths scale to fill the pane when the floors fit, otherwise the user's widths are kept and the table scrolls — headers are never ellipsised. The horizontal scrollbar only renders when the fit refused (fit mode fills the viewport exactly, so a permanent bar had nothing to scroll).
+- **Pane/floor tuning** — Customers `580/860/820` (+ phone floor 96), Complaints `560/820/760`, Bills `560/780/680`, Shipments `560/1100/1000` with `detailMin 310`. Shipments now shows bill no, date, customer, route, AWB, tracking and status with zero truncation at 1600×1000; Customers shows all seven columns and full phone numbers at 1440×900 with no scrollbar bar; Bills (13 columns) scrolls by design.
+- **Empty cells** — Money/Reports/Shipments customer cells show `—` when empty, matching Bills.
+- **Golden fonts** — `test/desktop/golden_fonts.dart` loads MaterialIcons from the Flutter SDK cache (`FLUTTER_ROOT`-derived) alongside Inter/PlusJakartaSans, so goldens render real icons instead of tofu boxes; all five goldens regenerated deliberately.
+- Tests 392 → **407** (`desktop_filter_chip_test` 4, grid `column fitting` 3, plus updated suites). `tool/verify.sh` and `tool/desktop_check.sh` PASSED. Screenshots captured under Xvfb `:98` and visually inspected this session (the earlier "model cannot read images" limit no longer applies).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D5.2** Accessibility pass (keyboard-only, focus, contrast, semantics, text scale).
-2. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
-3. **D5.4** Windows packaging (portable zip + Inno Setup installer).
-4. **D5.5** QA matrix (full manual + automated matrix).
-5. **D5.6** v2.0.0 release (version bump, tag, release notes, Android regression APK).
-6. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
+1. **Phase 0 close-out** — verify live sync now the instabox cooldown has ended (16:05 IST): desktop Sync now drains, phone sign-in succeeds, and `sync_events` shows `sync_cooldown`/`sync_success` (no raw 409 copy left).
+2. **Phase 2 — per-screen analytics** (owner-requested): Bills stats strip + bulk progress for small and bulk; Customers one-row filters + date range + statistics; Money charts at mobile level; Reports charts; Shipments funnel/SLA; Complaints richer stats; Dashboard commission banner/deltas/activity feed. Screenshot-verify each screen.
+3. **Phase 3 — Remittance + Invoices + Complaints upgrades** (owner-approved, folded into v2.0.0): schema v6, BackupCodec v4, server entities, desktop rail destinations + mobile Money/Bills tabs; complaints customer autocomplete and raise-from-bill.
+4. **Phase 4 — Roles & login** (owner-approved): server `requireAdmin` + admin/users/reset routes, client Users screen, admin-approval forgot-password code, first-admin seed; staff locked out of user management, commission and business profile.
+5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).
+6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
+7. **D5.4** Windows packaging (portable zip + Inno Setup installer).
+8. **D5.5** QA matrix (full manual + automated matrix).
+9. **D5.6** v2.0.0 release (version bump, tag, release notes, Android regression APK).
+10. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -431,9 +446,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 392 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 407 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts, desktop theme, filter chip and grid fitting).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 392 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 407 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

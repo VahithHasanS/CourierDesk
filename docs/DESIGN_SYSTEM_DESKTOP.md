@@ -123,13 +123,25 @@ visible. Test contrast.
 - Footer: `↑↓ navigate · ↵ open · esc close`.
 
 ### 7.4 Data grid
+- The grid is a panel: `surface` fill, `Radii.md`, `panelBorder` hairline, soft
+  shadow, clipped content. Empty/error states share the panel surface.
 - Header: `desktop.tableHeader` surface, 1 px panel hairline, caps-style
   label with the sort chevron; resize handle on hover.
 - First column pinned (bill no / name); horizontal scroll for the rest.
+- **Column fitting:** every column declares a header floor
+  (`label.length × 7 + 36`, clamped to min/max) and a content floor
+  (`minWidth` set per workspace to the widest real value). When the floors fit
+  the pane the widths scale to fill it exactly (no scrollbar); when they do
+  not, the user's widths are kept and the table scrolls. Headers are never
+  ellipsised — prefer dropping or narrowing a low-value column over clipping a
+  label.
+- The horizontal scrollbar renders only when the table can actually pan; a fit
+  that fills the viewport must not show a bar with nothing to scroll.
 - Row: hover background; selected background + a 3 px leading accent bar;
   the keyboard-focused row adds a 7 % primary tint; focus ring on the cell.
 - Row dividers use `rowDivider` at 65 % so 10 000 rows stay calm.
 - Cell padding 12 px horizontal; money right aligned; status as pill.
+- Empty text cells render `—`, never a blank gap.
 - Row actions appear on hover/focus in a fixed trailing cell; they must not
   shift columns.
 - Empty: boxed icon, one-line title, one-line explanation, primary action.
@@ -140,11 +152,18 @@ visible. Test contrast.
 ### 7.5 Filter bar
 - Search field, date button, booked-by button, payment chips, saved view, columns.
 - One aligned row at wide widths; wraps to two rows below 1200 px.
+- Every chip is the shared `DesktopFilterChip`: shrink-wraps to its label
+  (a `Container(alignment:)` in a `Wrap` expands to the run width and stacks
+  the row into full-width bars), 36 px tall (`controlHeight`), Tab/Enter/Space
+  to activate, selection carried by weight + border as well as colour, and the
+  visible label excluded from semantics so it is announced once.
 - Active filters are visible; "Clear all" appears only when something is active.
 - Filter buttons open anchored popovers, not full-screen sheets.
 - Search is the shared `DesktopSearchField`: 260 px (32/36 px by density) on a
   sunken surface with a leading search glyph and a clear button that only
-  exists while there is text.
+  exists while there is text. Its vertical `contentPadding` must be derived
+  from `controlHeight`: `isDense` + zero padding makes the decorator paint
+  ~17 px inside the 36 px box, which reads as a strip next to its neighbours.
 
 ### 7.6 Master–detail
 - Splitter: 8 px hit area, 1 px visual line, hover/drag accent, keyboard arrows.

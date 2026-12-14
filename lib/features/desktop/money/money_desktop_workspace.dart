@@ -233,7 +233,8 @@ class _DuesTab extends ConsumerWidget {
                 label: 'Customer',
                 width: 160,
                 sortKey: (bill) => bill.toName,
-                cell: (context, bill) => Text(bill.toName),
+                cell: (context, bill) =>
+                    Text(bill.toName.isEmpty ? '—' : bill.toName),
               ),
               DesktopGridColumn(
                 id: 'date',
