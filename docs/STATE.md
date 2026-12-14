@@ -492,7 +492,7 @@ Exit criteria:
 **Mobile / pilot (owner actions, unchanged):**
 
 Owner device trial PASSED on SM A146B (2026-12-11). v1.2.0 cloud sync shipped 2026-12-13 (tag `v1.2.0`): instabox backend live, phone signed in and syncing, bills/customers/complaints/activity all round-trip. Next, in order:
-1. Rotate the pilot owner password (Settings → Cloud sync → Change password) and delete `/data/home/courierdesk/OWNER_LOGIN.txt` on the box.
+1. ~~Rotate the pilot owner password~~ DONE 2026-12-15 02:40 IST: owner credentials rotated through the admin API (new owner login; old `owner@pc4.courierdesk` disabled and its devices revoked), and `/data/home/courierdesk/OWNER_LOGIN.txt` rewritten (600) on the box.
 2. Re-enter the two test bills lost in the first-sync incident (CD-0002 bulk ₹4,570/82 docs, CD-0003) if still wanted.
 3. Set the optional GitHub Actions `HEALTH_URL` secret for the redundant watchdog.
 4. Print one bill on the office printer (A5 paper-size selection); confirm a due reminder fires for a real unpaid bill after 7 days.
@@ -504,7 +504,7 @@ Then: attachments (MinIO), customer merge, tablet QA when hardware exists. (Ship
 - **GitHub:** pushed on `feat/desktop`; tag `v2.0.0` at `2ddeeb5`. CI configured for gate + Linux build + Windows packaging + Android debug; the run at the tag (API run 49370598414) was still **in progress** when checked during the D5.7 audit, so “CI green” is not claimed for the packaging steps yet. `main` is behind; merging is a later decision.
 - **Windows runtime QA:** requires the owner's Windows PC; CI only compiles/packages.
 
-Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox free-plan pauses/cooldowns can delay sync (offline-first absorbs it); owner password rotation still pending (see Next up). Still useful to collect: business logo for PDFs (Q-04 remainder), partner names/tracking URLs (Q-08), a printer test for A5 output. Physical device (SM A146B) available for iteration via USB.
+Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox free-plan pauses/cooldowns can delay sync (offline-first absorbs it); owner password rotated 2026-12-15 (old owner account disabled). Still useful to collect: business logo for PDFs (Q-04 remainder), partner names/tracking URLs (Q-08), a printer test for A5 output. Physical device (SM A146B) available for iteration via USB.
 
 ## Verification
 

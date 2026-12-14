@@ -70,7 +70,7 @@ Durable facts about the business, the user and the environment. Keep this file s
 
 - Box `box-663e0b` (agent-browser, 4 vCPU / 8 GB, 20 GiB persistent `/data`), free plan: idle auto-pause ~30 min, runtime cap 120→480 min with cooldowns. A published-port request wakes an idle-paused box.
 - CourierDesk stack lives at `/data/home/courierdesk/` (`server/`, `infra/`, `data/`, `backups/`); Docker Compose restart policies + systemd units from `infra/box-setup.sh` (boot, 25-min keepalive, nightly backup).
-- Published API URL: `https://8080-agrgw5jsxyxdhp4yni7tgzk2ku.instabox.tech` (port 8080 → Caddy). Owner login `owner@pc4.courierdesk`; the generated pilot password exists only in `/data/home/courierdesk/OWNER_LOGIN.txt` on the box (chmod 600) — never in git or memory docs. Rotate it via Settings → Cloud sync → Change password after first sign-in.
+- Published API URL: `https://8080-agrgw5jsxyxdhp4yni7tgzk2ku.instabox.tech` (port 8080 → Caddy). The owner login was rotated on 2026-12-15; the current credentials exist only in `/data/home/courierdesk/OWNER_LOGIN.txt` on the box (chmod 600) — never in git or memory docs. The old `owner@pc4.courierdesk` account is disabled.
 - External watchdog: owner-PC cron every 25 min (`infra/keepalive/keepalive.sh`); optional GitHub Actions schedule needs the `HEALTH_URL` secret.
 - Free-plan limits mean the server can be paused/cooldown-delayed; the app is offline-first so sync simply waits. Revisit a paid always-on plan after the pilot.
 - A cooldown answers every route (even `/healthz`) with HTTP 409
