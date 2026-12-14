@@ -97,7 +97,10 @@ jobs:
 
   windows-build:
     name: windows desktop compile
-    runs-on: windows-latest
+    # Pinned: local_auth_windows' pinned CppWinRT/WIL nuget packages fail
+    # against the newest windows-latest SDK (see D5.4 evidence); the
+    # windows-2022 image (VS2022 + SDK 22621) is what the plugin targets.
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
