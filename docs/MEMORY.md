@@ -73,6 +73,11 @@ Durable facts about the business, the user and the environment. Keep this file s
 - Published API URL: `https://8080-agrgw5jsxyxdhp4yni7tgzk2ku.instabox.tech` (port 8080 → Caddy). Owner login `owner@pc4.courierdesk`; the generated pilot password exists only in `/data/home/courierdesk/OWNER_LOGIN.txt` on the box (chmod 600) — never in git or memory docs. Rotate it via Settings → Cloud sync → Change password after first sign-in.
 - External watchdog: owner-PC cron every 25 min (`infra/keepalive/keepalive.sh`); optional GitHub Actions schedule needs the `HEALTH_URL` secret.
 - Free-plan limits mean the server can be paused/cooldown-delayed; the app is offline-first so sync simply waits. Revisit a paid always-on plan after the pilot.
+- A cooldown answers every route (even `/healthz`) with HTTP 409
+  `machine_cooldown` + `retryAfterSeconds`. The client classifies it
+  (`lib/core/sync/sync_errors.dart`): message names the resume time, automatic
+  sync waits out the window, manual Sync now still runs. Never map it to
+  "check the server address".
 
 ## Development environment hard-won lessons (2026-12-13)
 

@@ -13,6 +13,20 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 - 3 new tests cover the shared header/search contract; the desktop goldens were regenerated deliberately after the pass. Mobile presentation is unchanged.
 
+### Changed — Sync failures read as their real cause
+
+- New shared classifier `lib/core/sync/sync_errors.dart`: hosting-provider
+  cooldown (409 `machine_cooldown`), offline, expired session and other HTTP
+  statuses each get their own wording instead of one generic message.
+- The sync engine now waits out a cooldown until the provider's
+  `retryAfterSeconds` (automatic attempts pause; manual **Sync now** always
+  runs) and records a `sync_cooldown` event, so the 2-minute timer stops
+  hammering a paused box.
+- Mobile Cloud sync sign-in no longer reports a hosting pause as
+  "please check the server address and try again".
+- Tests: `test/core/sync_errors_test.dart` (7) + a cooldown behaviour test in
+  the sync engine suite.
+
 ### Fixed — Sync server upsert with client-managed timestamps
 
 - The push endpoint now strips server-managed `updated_at`/`deleted_at` from the client field list before building the upsert. Bulk documents send `updatedAt`, which previously produced the column twice and PostgreSQL rejected the whole statement; queued bulk documents now push cleanly.

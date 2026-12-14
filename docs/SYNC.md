@@ -109,7 +109,17 @@ after 90 days by a nightly job (clients behind the horizon resync).
   the status strip on Bills/Customers).
 - Failures: token refresh once on 401; network errors back off
   (2s…60s cap + upcoming attempts park on `rejected` with the server
-  error shown in Settings → Cloud sync).
+  error shown in Settings → Cloud sync). Every failure is classified by
+  `lib/core/sync/sync_errors.dart` (`describeSyncFailure`) so the words
+  match the cause: hosting cooldown, offline, expired session, other.
+- **Hosting cooldown:** a 409 with `machine_cooldown` (instabox free-plan
+  pause) sets a cooldown until the provider's `retryAfterSeconds`.
+  Automatic attempts (start, connectivity, 2-minute timer, backoff) wait
+  out that window instead of earning another 409, the message names the
+  resume time ("paused by its provider until 4:05 PM"), and the event is
+  recorded as `sync_cooldown`. Manual **Sync now** always runs and shows
+  the live reason. The mobile sign-in screen maps the same error, so a
+  pause never reads like a wrong server address.
 - Conflicts land in `sync_conflicts`; the user picks **Keep mine**
   (re-push against the server version, audited) or **Use server**
   (server copy was already applied locally).

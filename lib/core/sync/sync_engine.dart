@@ -14,6 +14,7 @@ import '../documents/backup_codec.dart';
 import '../providers/app_providers.dart';
 import 'outbox.dart';
 import 'sync_api.dart';
+import 'sync_errors.dart';
 import 'token_store.dart';
 
 /// Pilot backend (instabox published URL). Overridable per sign-in.
@@ -133,6 +134,10 @@ class SyncCoordinator {
   Timer? _periodic;
   var _lastPushedCount = 0;
   var _lastPulledCount = 0;
+
+  /// While set, automatic attempts wait instead of earning another 409 from a
+  /// hosting provider that is cooling down (see [SyncFailureKind.cooldown]).
+  DateTime? _cooldownUntil;
 
   Future<void> _recordEvent(
     String kind,
@@ -331,6 +336,8 @@ class SyncCoordinator {
     await storage.write(_kDevice, session.deviceId);
     await storage.write(_kEmail, session.email);
     await storage.write(_kAccount, session.accountId);
+    // A fresh sign-in may target another host — forget any earlier cooldown.
+    _cooldownUntil = null;
 
     if (db != null) {
       final meta = await db!.loadSyncMeta();
@@ -422,7 +429,17 @@ class SyncCoordinator {
     );
   }
 
-  Future<SyncUiState> syncNow() {
+  Future<SyncUiState> syncNow({bool manual = false}) {
+    // While the hosting provider is cooling its machine down, automatic
+    // attempts (the 2-minute timer, connectivity, retries) would only earn
+    // another 409 — wait out the provider's own retryAfter instead. A person
+    // pressing "Sync now" still goes through and reports the real reason.
+    final cooldownUntil = _cooldownUntil;
+    if (!manual &&
+        cooldownUntil != null &&
+        DateTime.now().isBefore(cooldownUntil)) {
+      return Future.value(current);
+    }
     final running = _running;
     if (running != null) return running.future;
     final completer = Completer<SyncUiState>();
@@ -502,6 +519,8 @@ class SyncCoordinator {
       final pulled = await _pull(access);
       if (pushed || pulled) await reloadAll();
       _retryAttempt = 0;
+      _cooldownUntil = null;
+      _retry?.cancel();
       final syncedAt = DateTime.now();
       final durationMs = stopwatch.elapsedMilliseconds;
       await _recordEvent(
@@ -551,26 +570,55 @@ class SyncCoordinator {
         ),
       );
     } catch (e) {
-      final message = e is DioException
-          ? (e.type == DioExceptionType.connectionTimeout ||
-                    e.type == DioExceptionType.receiveTimeout ||
-                    e.type == DioExceptionType.sendTimeout ||
-                    e.type == DioExceptionType.connectionError
-                ? 'No connection — changes are saved on this device and will sync automatically.'
-                : 'Sync hit a problem (${e.response?.statusCode ?? 'network'}). Will retry.')
-          : 'Sync hit a problem. Will retry.';
-      await _recordEvent('sync_failed', message, ok: false);
-      _emit(
-        current.copyWith(
-          phase: SyncPhase.failed,
-          message: message,
-          pendingOps: await db!.countOutbox(),
-          pendingByEntity: await _pendingByEntity(),
-        ),
-      );
-      _scheduleRetry();
+      final failure = describeSyncFailure(e);
+      if (failure.kind == SyncFailureKind.cooldown &&
+          failure.retryAfter != null) {
+        // Provider pause: say when the server answers again and wait for that
+        // moment instead of retrying into the same wall.
+        _cooldownUntil = failure.resumesAt;
+        await _recordEvent('sync_cooldown', failure.message, ok: false);
+        _emit(
+          current.copyWith(
+            phase: SyncPhase.failed,
+            message: failure.message,
+            pendingOps: await db!.countOutbox(),
+            pendingByEntity: await _pendingByEntity(),
+            conflicts: (await db!.loadConflicts()).length,
+          ),
+        );
+        _scheduleCooldown(failure.resumesAt!);
+      } else {
+        final message = failure.message;
+        await _recordEvent('sync_failed', message, ok: false);
+        _emit(
+          current.copyWith(
+            phase: SyncPhase.failed,
+            message: message,
+            pendingOps: await db!.countOutbox(),
+            pendingByEntity: await _pendingByEntity(),
+          ),
+        );
+        _scheduleRetry();
+      }
     }
     return current;
+  }
+
+  /// Attempts again when [until] passes (capped at 15 minutes: a provider
+  /// that is still down answers with a fresh `retryAfter`, which re-arms this).
+  void _scheduleCooldown(DateTime until) {
+    _retry?.cancel();
+    var wait = until.difference(DateTime.now());
+    if (wait > const Duration(minutes: 15)) {
+      wait = const Duration(minutes: 15);
+    }
+    if (wait < const Duration(seconds: 5)) {
+      wait = const Duration(seconds: 5);
+    }
+    _retry = Timer(wait, () {
+      _cooldownUntil = null;
+      unawaited(syncNow());
+    });
   }
 
   void _scheduleRetry() {
@@ -957,7 +1005,9 @@ class SyncEngine extends Notifier<SyncUiState> with WidgetsBindingObserver {
   Future<void> changePassword(String current, String next) =>
       _coordinator.changePassword(current, next);
 
-  Future<SyncUiState> syncNow() => _coordinator.syncNow();
+  /// Manual attempt: what the "Sync now" buttons call. It bypasses the
+  /// cooldown wait so the user always sees the live reason, not a stale one.
+  Future<SyncUiState> syncNow() => _coordinator.syncNow(manual: true);
 
   Future<List<SyncConflictRow>> loadConflicts() => _coordinator.loadConflicts();
 

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/sync/sync_engine.dart';
+import '../../../core/sync/sync_errors.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -78,12 +79,9 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
     if (text.contains('401') || text.contains('Unauthorized')) {
       return 'email or password is wrong.';
     }
-    if (text.contains('SocketException') ||
-        text.contains('connection') ||
-        text.contains('timed out')) {
-      return 'could not reach the server. Check the address and internet.';
-    }
-    return 'please check the server address and try again.';
+    // Everything else goes through the shared classifier: a hosting-provider
+    // pause (409 machine_cooldown) must not read like a wrong server address.
+    return describeSyncFailure(e).message;
   }
 
   Future<void> _confirmSignOut() async {

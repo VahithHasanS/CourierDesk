@@ -10,6 +10,7 @@ import 'package:courierdesk/core/sync/outbox.dart';
 import 'package:courierdesk/core/sync/sync_api.dart';
 import 'package:courierdesk/core/sync/sync_engine.dart';
 import 'package:courierdesk/core/sync/token_store.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,10 @@ class FakeSyncApi implements SyncApi {
   final seenMutations = <String, int>{};
   String? conflictOnMutationId;
   bool forceEpochMismatch = false;
+
+  /// Thrown by [push] when set — stands in for a hosting-provider reply.
+  Object? pushError;
+  var pushCalls = 0;
 
   @override
   Future<AuthSession> login({
@@ -79,6 +84,9 @@ class FakeSyncApi implements SyncApi {
     required String accessToken,
     required List<Map<String, dynamic>> ops,
   }) async {
+    pushCalls++;
+    final error = pushError;
+    if (error != null) throw error;
     final results = <OpResult>[];
     for (final op in ops) {
       final mutationId = op['mutationId'] as String;
@@ -399,6 +407,41 @@ void main() {
           events.first.id > events.last.id,
       isTrue,
     );
+  });
+
+  test('a hosting cooldown is named, waited out and never hammered', () async {
+    final bill = testBill();
+    await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+      billDraft(bill, baseSeq: 0),
+    ]);
+    api.pushError = DioException(
+      requestOptions: RequestOptions(path: '/v1/sync/push'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: RequestOptions(path: '/v1/sync/push'),
+        statusCode: 409,
+        data: {
+          'error': {'code': 'machine_cooldown', 'retryAfterSeconds': 4510},
+        },
+      ),
+    );
+
+    await coordinator.syncNow();
+
+    final events = await coordinator.loadEvents();
+    final cooldown = events.firstWhere((e) => e.kind == 'sync_cooldown');
+    expect(cooldown.ok, isFalse);
+    expect(cooldown.summary, contains('paused by its provider'));
+    expect(coordinator.current.message, contains('paused by its provider'));
+
+    // Automatic retries during the window do not call the server at all.
+    final callsAfterFirst = api.pushCalls;
+    await coordinator.syncNow();
+    expect(api.pushCalls, callsAfterFirst);
+
+    // A person pressing "Sync now" still goes through and sees the reason.
+    await coordinator.syncNow(manual: true);
+    expect(api.pushCalls, callsAfterFirst + 1);
   });
 
   test('complaints persist through the outbox and sync', () async {
