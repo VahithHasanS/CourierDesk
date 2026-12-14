@@ -582,13 +582,21 @@ async function applyOp(
       return conflictResult();
     }
 
-    const columns = cfg.fields.map(
-      (f) => (entity === 'complaints' && f === 'billNo' ? 'bill_no' : (SNAKE[f] ?? f)),
-    );
-    const values = cfg.fields.map((f) => {
-      const v = data[f] ?? null;
-      return v === undefined ? null : v;
-    });
+    // updated_at/deleted_at are server-managed below; a client field that maps
+    // to them (bulk_documents sends updatedAt) would otherwise be written
+    // twice and PostgreSQL rejects the whole statement.
+    const serverManaged = new Set(['updated_at', 'deleted_at']);
+    const fieldColumns = cfg.fields
+      .map((f) => ({
+        column:
+          entity === 'complaints' && f === 'billNo'
+            ? 'bill_no'
+            : (SNAKE[f] ?? f),
+        value: data[f] ?? null,
+      }))
+      .filter((f) => !serverManaged.has(f.column));
+    const columns = fieldColumns.map((f) => f.column);
+    const values = fieldColumns.map((f) => f.value);
     const placeholders = columns.map((_, i) => `$${i + 3}`).join(', ');
     const updates = columns
       .map((c) => `${c} = EXCLUDED.${c}`)

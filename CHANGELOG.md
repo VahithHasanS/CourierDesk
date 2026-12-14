@@ -4,6 +4,20 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+### Changed — Desktop premium UI pass (D5.2a)
+
+- One page chrome on every desktop destination: a shared `DesktopWorkspaceHeader` (large title, one muted summary line, right-aligned actions, optional toolbar, bottom hairline) and a shared `DesktopSearchField` (sunken surface, leading glyph, clear button only with text, theme focus ring). Bills, Customers, Complaints, Shipments, Reports and Money now compose both instead of carrying per-screen headers; the extra dividers are gone.
+- Refined desktop theme layer: panel surface/border/shadow tokens, calmer table header and row dividers, a 3 px selected-row accent, primary tint on the focused row, boxed empty states, and shared card/dialog/menu/tooltip/snackbar/tab styling.
+- Shell chrome: gradient rail surface with a hairline border and calmer selected pill, elevated top bar, and a quiet pill for the current breadcrumb.
+- Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
+- Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
+- 3 new tests cover the shared header/search contract; the desktop goldens were regenerated deliberately after the pass. Mobile presentation is unchanged.
+
+### Fixed — Sync server upsert with client-managed timestamps
+
+- The push endpoint now strips server-managed `updated_at`/`deleted_at` from the client field list before building the upsert. Bulk documents send `updatedAt`, which previously produced the column twice and PostgreSQL rejected the whole statement; queued bulk documents now push cleanly.
+- Verified against the live instabox deployment (`/healthz` OK, desktop outbox drained 37 → 0).
+
 ### Added — Desktop edition foundation (v2.0.0, in progress)
 
 - Linux and Windows desktop editions from the same Flutter codebase, Drift database and sync engine. Desktop gets a separate shell and router so the shipped Android navigation cannot regress.
