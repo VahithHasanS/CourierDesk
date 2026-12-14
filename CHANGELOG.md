@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Added — Desktop Bills totals strip (Phase 2)
+
+- The desktop Bills screen gains a divided totals strip above the grid — Bills, Bookings, Gross, Collected, Due — using the same scope and rules as the phone (kind + date + booked-by; amount-pending bills never inflate gross/due). The bulk tab adds a Documents-done cell (completed of total), and amount-pending bills get their own cell when present. Searching or filtering payments narrows the grid only, never the strip.
+
 ### Changed — Desktop toolbar and grid polish (D5.2b)
 
 - Filter chips on Customers, Complaints, Reports and Shipments now use one shared `DesktopFilterChip`: it shrink-wraps to its label (the old `Container(alignment:)` inside a `Wrap` expanded to full run width and stacked the filters into full-width bars), stands 36 px tall like every other control, activates with Tab/Enter/Space, and announces its label once to screen readers. Selection is also carried by weight and border width, not colour alone.

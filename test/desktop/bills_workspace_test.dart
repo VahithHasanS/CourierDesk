@@ -13,6 +13,7 @@ import 'package:courierdesk/features/bills/presentation/bill_composer_screen.dar
 import 'package:courierdesk/features/bills/presentation/bill_detail_screen.dart';
 import 'package:courierdesk/features/desktop/bills/bill_detail_pane.dart';
 import 'package:courierdesk/features/desktop/bills/bills_desktop_workspace.dart';
+import 'package:courierdesk/features/desktop/bills/bills_stats_strip.dart';
 
 import 'dart:convert';
 
@@ -202,7 +203,8 @@ void main() {
     await tester.tap(find.text('Bulk bills'));
     await tester.pump();
     expect(find.text('CD-BULK-0001'), findsOneWidget);
-    expect(find.text('0/10'), findsOneWidget);
+    // Document progress appears in the grid cell and in the stats strip.
+    expect(find.text('0/10'), findsWidgets);
     expect(find.text('CD-2612-0001'), findsNothing);
   });
 
@@ -511,6 +513,89 @@ void main() {
       await tester.tap(find.text('Restore'));
       await tester.pump();
       expect(find.text('Draft Customer'), findsOneWidget);
+    });
+  });
+
+  group('stats strip', () {
+    test('aggregation mirrors the mobile strip rules', () {
+      final stats = BillsStats.fromBills(
+        [
+          // Priced, partly paid: gross 1850, collected 1000, due 850.
+          bill(id: 's1', billNo: 'S1', actual: 185000, paid: 100000),
+          // Priced, settled.
+          bill(id: 's2', billNo: 'S2', actual: 50000, paid: 50000),
+          // Amount pending: counts as a booking, never as money (its paid
+          // advance still counts as collected, exactly like mobile).
+          bill(
+            id: 's3',
+            billNo: 'S3',
+            actual: 9000,
+            paid: 2000,
+            actualKnown: false,
+          ),
+          // Bulk: 10 documents booked.
+          bill(
+            id: 's4',
+            billNo: 'S4',
+            kind: BillKind.bulk,
+            actual: 400000,
+            paid: 100000,
+          ),
+        ],
+        doneByBill: {'s4': 4},
+      );
+
+      expect(stats.billCount, 4);
+      expect(stats.bookings, 13); // 1 + 1 + 1 + 10 documents
+      expect(stats.grossPaise, 635000); // pending bill excluded
+      expect(stats.collectedPaise, 252000);
+      expect(stats.duePaise, 385000); // 85000 + 0 + 300000
+      expect(stats.amountPendingCount, 1);
+      expect(stats.documentsDone, 4);
+      expect(stats.documentsTotal, 10);
+      expect(
+        stats.semanticsSummary,
+        contains('4 of 10 documents completed (40%)'),
+      );
+    });
+
+    Finder stripText(String text) => find.descendant(
+      of: find.byType(BillsStatsStrip),
+      matching: find.text(text),
+    );
+
+    testWidgets('small tab shows mobile-parity totals', (tester) async {
+      await pump(tester);
+      // Default small-bills scope: b1 (1850/1000) + b2 (500/500) priced,
+      // b3 amount pending. Gross 2350, collected 1500, due 850.
+      expect(stripText('Bookings'), findsOneWidget);
+      expect(stripText('₹2,350'), findsOneWidget); // Gross
+      expect(stripText('₹1,500'), findsOneWidget); // Collected
+      expect(stripText('₹850'), findsOneWidget); // Due
+      expect(stripText('Amt pending'), findsOneWidget);
+      expect(stripText('Documents done'), findsNothing);
+    });
+
+    testWidgets('bulk tab adds documents-done progress', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Bulk bills'));
+      await tester.pump();
+      // b4: one bulk bill, 10 documents, none completed yet.
+      expect(stripText('0/10'), findsOneWidget);
+      expect(stripText('Documents done'), findsOneWidget);
+      // Gross and Due are both 4,000 (nothing collected yet).
+      expect(stripText('₹4,000'), findsNWidgets(2));
+      expect(stripText('₹0'), findsWidgets); // Collected and Due
+    });
+
+    testWidgets('search narrows the grid but not the strip', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField).first, 'meena');
+      await tester.pump();
+      // Grid now shows only b2; the strip keeps kind-scope totals.
+      expect(find.text('CD-2612-0001'), findsNothing);
+      expect(stripText('₹2,350'), findsOneWidget);
+      expect(stripText('3'), findsNWidgets(2)); // Bills and Bookings
     });
   });
 

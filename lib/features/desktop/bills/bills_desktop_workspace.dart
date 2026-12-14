@@ -31,6 +31,7 @@ import 'bill_composer_sheet.dart';
 import 'bill_detail_pane.dart';
 import 'bills_batch_bar.dart';
 import 'bills_saved_views.dart';
+import 'bills_stats_strip.dart';
 
 /// Desktop Bills workspace: a virtualised grid with the bill detail beside
 /// it. Mobile keeps its own Bills screen; this composition only runs on
@@ -171,6 +172,21 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
       (sum, bill) => sum + bill.actualPaise,
     );
     final totalDue = priced.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+    // Strip scope mirrors mobile: kind + date range + booked-by only.
+    // Search text and the payment/bulk chips narrow the grid, never the
+    // headline totals.
+    final stats = BillsStats.fromBills(
+      filterDesktopBills(
+        bills,
+        kind: kind,
+        haystacks: _haystacksFor(bills),
+        datePreset: _datePreset,
+        range: _customRange,
+        source: _source,
+        doneByBill: doneByBill,
+      ),
+      doneByBill: doneByBill,
+    );
     final sources = {for (final bill in bills) bill.source}.toList()..sort();
 
     final selected = selectedId == null
@@ -308,6 +324,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
             ],
           ),
         ),
+        BillsStatsStrip(stats: stats, showDocuments: kind == BillKind.bulk),
         if (_selected.length > 1)
           BillsBatchBar(
             count: _selected.length,

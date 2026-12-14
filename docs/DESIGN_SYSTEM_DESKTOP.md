@@ -211,6 +211,18 @@ visible. Test contrast.
 - Bottom-left, above the status area, 4 s, one action max.
 - Destructive actions never rely on undo alone.
 
+### 7.14 Stats strip
+- A quiet divided panel above a grid (same surface/border family as the grid
+  and the batch bar): value over a muted label per cell, tabular figures,
+  dividers between cells, cells scale down instead of overflowing.
+- Figures follow the screen's business scope exactly (Bills strip: kind +
+  date + source; search/payment filters never move it) and reuse the mobile
+  aggregation rules, so phone and desktop always agree.
+- One `Semantics` summary for the whole strip; the visible cells are
+  excluded from semantics so a screen reader hears the figures once.
+- Danger colour is only an accent on a non-zero Due / Amt-pending cell —
+  the label and value carry the meaning.
+
 ### 7.13 Workspace header
 - One shared header on every desktop destination (`DesktopWorkspaceHeader`):
   large title (`headlineMedium`, w800), one muted summary line, page actions
