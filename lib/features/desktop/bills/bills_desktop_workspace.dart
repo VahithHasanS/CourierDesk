@@ -21,6 +21,7 @@ import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_filter_menu_button.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -238,7 +239,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                   setState(() => _query = '');
                 },
               ),
-              _FilterButton(
+              DesktopFilterMenuButton(
                 icon: Icons.calendar_today_outlined,
                 label:
                     _datePreset == BillsDatePreset.custom &&
@@ -267,7 +268,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                     ? null
                     : () => setState(() => _datePreset = BillsDatePreset.all),
               ),
-              _FilterButton(
+              DesktopFilterMenuButton(
                 icon: Icons.storefront_outlined,
                 label: _source ?? 'All sources',
                 active: _source != null,
@@ -281,7 +282,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                     : () => setState(() => _source = null),
               ),
               if (kind == BillKind.small)
-                _FilterButton(
+                DesktopFilterMenuButton(
                   icon: Icons.payments_outlined,
                   label: _paymentFilter == BookingFilter.all
                       ? 'Any payment'
@@ -302,7 +303,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                             setState(() => _paymentFilter = BookingFilter.all),
                 )
               else
-                _FilterButton(
+                DesktopFilterMenuButton(
                   icon: Icons.payments_outlined,
                   label: _bulkFilter == BulkFilter.all
                       ? 'Any status'
@@ -1111,88 +1112,6 @@ class _ViewsButton extends StatelessWidget {
             const SizedBox(width: 6),
             Text('Views', style: theme.textTheme.labelSmall),
             const Icon(Icons.arrow_drop_down_rounded, size: 16),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact filter button that opens a menu; an active filter can be cleared
-/// from its trailing ×.
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({
-    required this.icon,
-    required this.label,
-    required this.active,
-    required this.onSelected,
-    required this.items,
-    this.onClear,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool active;
-  final ValueChanged<String> onSelected;
-  final List<(String, String, IconData?)> items;
-  final VoidCallback? onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return PopupMenuButton<String>(
-      tooltip: label,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final (value, text, itemIcon) in items)
-          PopupMenuItem(
-            value: value,
-            child: Row(
-              children: [
-                if (itemIcon != null) ...[
-                  Icon(itemIcon, size: 16),
-                  const SizedBox(width: Space.xs),
-                ],
-                Text(text),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        height: DesktopTheme.of(context).controlHeight,
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-        decoration: BoxDecoration(
-          color: active
-              ? scheme.primaryContainer.withValues(alpha: 0.6)
-              : context.palette.sunkenSurface,
-          borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(
-            color: active ? scheme.primary : context.palette.outlineSoft,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurface,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-            if (active && onClear != null)
-              InkWell(
-                onTap: onClear,
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.close_rounded, size: 14),
-                ),
-              )
-            else
-              const Icon(Icons.arrow_drop_down_rounded, size: 16),
           ],
         ),
       ),

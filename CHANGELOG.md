@@ -12,6 +12,11 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Changed — Desktop Customers booked-in filter and totals (Phase 2)
+
+- Customers toolbar gains a booked-in date filter (All dates / This month / Last 30 days / Custom range) that keeps customers with at least one booking in the window, alongside the existing search, account and only-dues filters in the same single row.
+- A divided stats strip above the grid shows Customers, With dues, Credit accounts, Bookings, Outstanding and Average due for the current account/dues/date filter; typing in search narrows the grid only. The header summary remains whole-book.
+
 ### Added — Desktop Bills totals strip (Phase 2)
 
 - The desktop Bills screen gains a divided totals strip above the grid — Bills, Bookings, Gross, Collected, Due — using the same scope and rules as the phone (kind + date + booked-by; amount-pending bills never inflate gross/due). The bulk tab adds a Documents-done cell (completed of total), and amount-pending bills get their own cell when present. Searching or filtering payments narrows the grid only, never the strip.

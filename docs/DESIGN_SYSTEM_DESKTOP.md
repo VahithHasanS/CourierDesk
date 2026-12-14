@@ -222,6 +222,8 @@ visible. Test contrast.
   excluded from semantics so a screen reader hears the figures once.
 - Danger colour is only an accent on a non-zero Due / Amt-pending cell —
   the label and value carry the meaning.
+- Scopes: Bills = kind + date + source; Customers = account + only-dues +
+  booked-in date range. Search text never moves a strip on any screen.
 
 ### 7.13 Workspace header
 - One shared header on every desktop destination (`DesktopWorkspaceHeader`):

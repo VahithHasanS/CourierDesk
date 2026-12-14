@@ -10,6 +10,7 @@ import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_filter_menu_button.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
 import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
@@ -18,6 +19,7 @@ import '../../bills/presentation/bill_detail_screen.dart' show openWhatsAppFor;
 import '../../customers/presentation/customer_detail_screen.dart';
 import '../../customers/presentation/customers_screen.dart'
     show showAddCustomerSheet;
+import 'customers_stats_strip.dart';
 
 /// Desktop Customers workspace: the customer grid with search, account and
 /// dues filters, and the existing detail (analytics, date range, stages)
@@ -36,6 +38,8 @@ class _CustomersDesktopWorkspaceState
   String _query = '';
   String? _account;
   bool _onlyDues = false;
+  _BookedRange _rangePreset = _BookedRange.all;
+  DateTimeRange? _customRange;
 
   @override
   void dispose() {
@@ -43,11 +47,20 @@ class _CustomersDesktopWorkspaceState
     super.dispose();
   }
 
-  List<Customer> _filtered(List<Customer> customers) {
-    final term = _query.trim().toLowerCase();
+  /// Account + dues + booked-in-range scope (search excluded — it narrows
+  /// the grid only, matching the Bills strip rule).
+  List<Customer> _scoped(List<Customer> customers, Set<String>? bookedIds) {
     return customers.where((customer) {
-        if (_account != null && customer.account != _account) return false;
-        if (_onlyDues && customer.outstandingPaise <= 0) return false;
+      if (_account != null && customer.account != _account) return false;
+      if (_onlyDues && customer.outstandingPaise <= 0) return false;
+      if (bookedIds != null && !bookedIds.contains(customer.id)) return false;
+      return true;
+    }).toList();
+  }
+
+  List<Customer> _filtered(List<Customer> scoped) {
+    final term = _query.trim().toLowerCase();
+    return scoped.where((customer) {
         if (term.isEmpty) return true;
         return [
           customer.name,
@@ -56,6 +69,30 @@ class _CustomersDesktopWorkspaceState
         ].join(' ').toLowerCase().contains(term);
       }).toList()
       ..sort((a, b) => b.outstandingPaise.compareTo(a.outstandingPaise));
+  }
+
+  String get _rangeLabel => switch (_rangePreset) {
+    _BookedRange.all => 'All dates',
+    _BookedRange.month => 'This month',
+    _BookedRange.last30 => 'Last 30 days',
+    _BookedRange.custom =>
+      _customRange == null
+          ? 'Custom…'
+          : '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}',
+  };
+
+  Future<void> _pickCustomRange() async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDateRange: _customRange,
+    );
+    if (range == null) return;
+    setState(() {
+      _customRange = range;
+      _rangePreset = _BookedRange.custom;
+    });
   }
 
   bool _isCompact(BuildContext context) =>
@@ -74,7 +111,14 @@ class _CustomersDesktopWorkspaceState
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final all = ref.watch(customersProvider);
-    final filtered = _filtered(all);
+    final bills = ref.watch(billsProvider);
+    final window = _bookedWindow(_rangePreset, _customRange, DateTime.now());
+    final bookedIds = window == null
+        ? null
+        : _customerIdsBookedBetween(bills, window);
+    final scoped = _scoped(all, bookedIds);
+    final filtered = _filtered(scoped);
+    final stats = CustomersStats.fromCustomers(scoped);
     final totalDue = all.fold<int>(0, (sum, c) => sum + c.outstandingPaise);
     final withDues = all.where((c) => c.outstandingPaise > 0).length;
     final selectedId = ref.watch(selectedCustomerIdProvider);
@@ -126,9 +170,35 @@ class _CustomersDesktopWorkspaceState
                 selected: _onlyDues,
                 onTap: () => setState(() => _onlyDues = !_onlyDues),
               ),
+              DesktopFilterMenuButton(
+                icon: Icons.calendar_today_outlined,
+                label: _rangeLabel,
+                active: _rangePreset != _BookedRange.all,
+                onSelected: (value) {
+                  if (value == _BookedRange.custom.name) {
+                    _pickCustomRange();
+                    return;
+                  }
+                  setState(() {
+                    _rangePreset = _BookedRange.values.firstWhere(
+                      (preset) => preset.name == value,
+                    );
+                  });
+                },
+                items: [
+                  (_BookedRange.all.name, 'All dates', null),
+                  (_BookedRange.month.name, 'This month', null),
+                  (_BookedRange.last30.name, 'Last 30 days', null),
+                  (_BookedRange.custom.name, 'Custom…', null),
+                ],
+                onClear: _rangePreset == _BookedRange.all
+                    ? null
+                    : () => setState(() => _rangePreset = _BookedRange.all),
+              ),
             ],
           ),
         ),
+        CustomersStatsStrip(stats: stats),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'customers-workspace',
@@ -242,14 +312,26 @@ class _CustomersDesktopWorkspaceState
                       Text(Dates.relative(customer.lastBooking)),
                 ),
               ],
-              emptyTitle: _query.isEmpty && !_onlyDues && _account == null
+              emptyTitle:
+                  _query.isEmpty &&
+                      !_onlyDues &&
+                      _account == null &&
+                      _rangePreset == _BookedRange.all
                   ? 'No customers yet'
                   : 'No customers match these filters',
-              emptyMessage: _query.isEmpty && !_onlyDues && _account == null
+              emptyMessage:
+                  _query.isEmpty &&
+                      !_onlyDues &&
+                      _account == null &&
+                      _rangePreset == _BookedRange.all
                   ? 'Add the first customer or book a parcel for a new name.'
                   : 'Adjust the search or clear a filter to see more.',
               emptyIcon: Icons.people_alt_outlined,
-              emptyAction: _query.isEmpty && !_onlyDues && _account == null
+              emptyAction:
+                  _query.isEmpty &&
+                      !_onlyDues &&
+                      _account == null &&
+                      _rangePreset == _BookedRange.all
                   ? FilledButton.tonalIcon(
                       onPressed: () => showAddCustomerSheet(context, ref),
                       icon: const Icon(Icons.add_rounded, size: 18),
@@ -261,6 +343,8 @@ class _CustomersDesktopWorkspaceState
                         _query = '';
                         _account = null;
                         _onlyDues = false;
+                        _rangePreset = _BookedRange.all;
+                        _customRange = null;
                       }),
                       child: const Text('Clear all filters'),
                     ),
@@ -303,4 +387,57 @@ class _SelectCustomer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Booked-in presets for the Customers date filter: customers are matched
+/// by having at least one booking inside the window.
+enum _BookedRange { all, month, last30, custom }
+
+/// The inclusive-start/exclusive-end window for [preset], or null for all.
+/// [now] is injectable so the presets stay testable.
+({DateTime start, DateTime endExclusive})? _bookedWindow(
+  _BookedRange preset,
+  DateTimeRange? custom,
+  DateTime now,
+) {
+  final today = DateTime(now.year, now.month, now.day);
+  return switch (preset) {
+    _BookedRange.all => null,
+    _BookedRange.month => (
+      start: DateTime(now.year, now.month, 1),
+      endExclusive: DateTime(now.year, now.month + 1, 1),
+    ),
+    _BookedRange.last30 => (
+      start: today.subtract(const Duration(days: 29)),
+      endExclusive: today.add(const Duration(days: 1)),
+    ),
+    _BookedRange.custom =>
+      custom == null
+          ? null
+          : (
+              start: DateTime(
+                custom.start.year,
+                custom.start.month,
+                custom.start.day,
+              ),
+              endExclusive: DateTime(
+                custom.end.year,
+                custom.end.month,
+                custom.end.day,
+              ).add(const Duration(days: 1)),
+            ),
+  };
+}
+
+/// Customer ids with at least one bill booked inside [window].
+Set<String> _customerIdsBookedBetween(
+  List<Bill> bills,
+  ({DateTime start, DateTime endExclusive}) window,
+) {
+  return {
+    for (final bill in bills)
+      if (!bill.bookingDate.isBefore(window.start) &&
+          bill.bookingDate.isBefore(window.endExclusive))
+        bill.customerId,
+  };
 }

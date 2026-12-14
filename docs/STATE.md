@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 19:16 IST
+Last updated: 2026-12-14 19:27 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -100,6 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| P2-CUST | Phase 2: Customers booked-in date filter + stats strip | COMPLETE | All/This month/Last 30/Custom range by booking date; Customers/With dues/Credit/Bookings/Outstanding/Avg due strip (account+dues+date scope); shared DesktopStatsStrip + DesktopFilterMenuButton extracted, Bills rewired | build |
 | P2-BILLS | Phase 2: Bills stats strip parity with mobile (small + bulk) | COMPLETE | Bills/Bookings/Gross/Collected/Due strip, kind+date+source scope, bulk documents-done cell; unit + widget tests; golden + live screenshot inspected | build |
 | D5.2b | Desktop toolbar + grid polish: one-row filter chips, 36 px search field, grid panel + column fit | COMPLETE | Chips shrink-wrap/keyboard/semantics; search decorator paints full 36 px; grid panel with borders/scrollbars, columns fit or scroll (never ellipsise headers); pane/floor tuning on 5 workspaces; 407 tests + goldens with icons; screenshots inspected | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.2) | Ditto | build |
@@ -417,6 +418,11 @@ Exit criteria:
 
 - New `BillsStatsStrip` above the desktop Bills grid: Bills, Bookings, Gross, Collected, Due (+ Documents done on the bulk tab, + Amt pending when > 0). Aggregation mirrors mobile exactly (bookings = documents; collected = all paid; gross/due priced-only). Scope = kind + date + source — search/payment chips never move the strip (tested).
 - One semantics summary for the whole strip; tabular figures; cells scale down so 900 px / text scale 2.0 stays clean. Golden regenerated and inspected ([evidence](evidence/desktop/p2-bills-stats-strip.md)).
+
+### Phase 2 — Customers date filter + stats strip
+
+- Booked-in range filter (All / This month / Last 30 days / Custom picker) matching ≥1 booking in window; stats strip (Customers, With dues, Credit a/c, Bookings, Outstanding, Avg due) scoped to account+dues+date, search-independent. Header subtitle stays whole-book.
+- Shared `DesktopStatsStrip` + `DesktopFilterMenuButton` extracted to `lib/core/widgets/desktop/`; Bills rewired (golden diff = filter-button surface token only, inspected). Evidence: [p2-customers-stats-strip.md](evidence/desktop/p2-customers-stats-strip.md).
 
 ## Next up (ordered)
 
