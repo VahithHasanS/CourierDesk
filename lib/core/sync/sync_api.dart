@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'sync_errors.dart';
+
 /// Transport contract for the CourierDesk cloud backend (docs/SYNC.md).
 /// The engine talks only to this interface; production uses [DioSyncApi],
 /// tests use a fake.
@@ -18,6 +20,10 @@ abstract class SyncApi {
   });
 
   Future<void> logout({required String baseUrl, required String accessToken});
+
+  /// The signed-in user (email + role) — used to learn the role for
+  /// sessions minted before roles were persisted client-side.
+  Future<ServerUser> me({required String baseUrl, required String accessToken});
 
   Future<void> changePassword({
     required String baseUrl,
@@ -39,6 +45,106 @@ abstract class SyncApi {
     required int limit,
     required int epoch,
   });
+
+  // --- Roles & password reset (Phase 4) -----------------------------------
+
+  Future<List<ServerUser>> listUsers({
+    required String baseUrl,
+    required String accessToken,
+  });
+
+  Future<ServerUser> createUser({
+    required String baseUrl,
+    required String accessToken,
+    required String email,
+    required String password,
+    required String role,
+  });
+
+  Future<void> setUserDisabled({
+    required String baseUrl,
+    required String accessToken,
+    required String userId,
+    required bool disabled,
+  });
+
+  Future<void> adminResetPassword({
+    required String baseUrl,
+    required String accessToken,
+    required String userId,
+    required String newPassword,
+  });
+
+  Future<List<ResetRequestInfo>> listResetRequests({
+    required String baseUrl,
+    required String accessToken,
+  });
+
+  /// Approves a pending request; returns the 6-digit code (shown once).
+  Future<String> approveResetRequest({
+    required String baseUrl,
+    required String accessToken,
+    required String requestId,
+  });
+
+  /// Files a password-reset request. Never reveals whether the email has
+  /// an account.
+  Future<void> requestPasswordReset({
+    required String baseUrl,
+    required String email,
+  });
+
+  Future<void> resetPasswordWithCode({
+    required String baseUrl,
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+}
+
+/// Server-side user account (Phase 4 roles).
+class ServerUser {
+  const ServerUser({
+    required this.id,
+    required this.email,
+    required this.role,
+    this.disabled = false,
+  });
+
+  final String id;
+  final String email;
+
+  /// `owner` (admin) or `staff`.
+  final String role;
+  final bool disabled;
+
+  bool get isAdmin => role == 'owner';
+}
+
+/// A pending/approved password-reset request as the admin sees it.
+class ResetRequestInfo {
+  const ResetRequestInfo({
+    required this.id,
+    required this.email,
+    required this.requestedAt,
+    this.approved = false,
+    this.expiresAt,
+  });
+
+  final String id;
+  final String email;
+  final DateTime requestedAt;
+  final bool approved;
+  final DateTime? expiresAt;
+}
+
+/// A server refusal with a human-readable message (validation, conflict,
+/// permission). Transport failures surface as [DioException] instead.
+class SyncApiException implements Exception {
+  const SyncApiException(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }
 
 class AuthSession {
@@ -49,6 +155,7 @@ class AuthSession {
     required this.userId,
     required this.accountId,
     required this.email,
+    this.role = '',
   });
 
   final String accessToken;
@@ -57,6 +164,9 @@ class AuthSession {
   final String userId;
   final String accountId;
   final String email;
+
+  /// `owner` (admin) or `staff`; empty when the server did not say.
+  final String role;
 }
 
 class OpResult {
@@ -162,6 +272,7 @@ class DioSyncApi implements SyncApi {
       userId: (user['id'] ?? body['userId'] ?? '') as String,
       accountId: (user['accountId'] ?? '') as String,
       email: email,
+      role: (user['role'] ?? '') as String,
     );
   }
 
@@ -176,13 +287,15 @@ class DioSyncApi implements SyncApi {
       data: {'deviceId': deviceId, 'refreshToken': refreshToken},
     );
     final body = res.data ?? {};
+    final user = (body['user'] as Map?)?.cast<String, dynamic>() ?? {};
     return AuthSession(
       accessToken: body['accessToken'] as String,
       refreshToken: body['refreshToken'] as String,
       deviceId: body['deviceId'] as String,
-      userId: '',
+      userId: (user['id'] ?? '') as String,
       accountId: '',
-      email: '',
+      email: (user['email'] ?? '') as String,
+      role: (user['role'] ?? '') as String,
     );
   }
 
@@ -196,6 +309,21 @@ class DioSyncApi implements SyncApi {
       options: Options(headers: {'authorization': 'Bearer $accessToken'}),
     );
   }
+
+  @override
+  Future<ServerUser> me({
+    required String baseUrl,
+    required String accessToken,
+  }) => _guard(() async {
+    final res = await _client(baseUrl)
+        .get<Map<String, dynamic>>('/v1/me', options: _auth(accessToken));
+    final user = (res.data?['user'] as Map?)?.cast<String, dynamic>() ?? {};
+    return ServerUser(
+      id: (user['id'] ?? '') as String,
+      email: (user['email'] ?? '') as String,
+      role: (user['role'] ?? '') as String,
+    );
+  });
 
   @override
   Future<void> changePassword({
@@ -271,4 +399,161 @@ class DioSyncApi implements SyncApi {
       latestSeq: (body['latestSeq'] as num?)?.toInt() ?? since,
     );
   }
+
+  Options _auth(String accessToken) =>
+      Options(headers: {'authorization': 'Bearer $accessToken'});
+
+  /// Maps a Dio failure to a readable [SyncApiException]: the server's own
+  /// message when it sent one, otherwise the shared sync classification
+  /// (cooldown stays a pause, offline stays offline).
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map) {
+        final error = data['error'];
+        if (error is Map && error['message'] is String) {
+          throw SyncApiException(error['message'] as String);
+        }
+      }
+      if (e.response != null) {
+        throw SyncApiException(
+          'Server refused the request (HTTP ${e.response!.statusCode}).',
+        );
+      }
+      throw SyncApiException(describeSyncFailure(e).message);
+    }
+  }
+
+  @override
+  Future<List<ServerUser>> listUsers({
+    required String baseUrl,
+    required String accessToken,
+  }) => _guard(() async {
+    final res = await _client(
+      baseUrl,
+    ).get<Map<String, dynamic>>('/v1/admin/users', options: _auth(accessToken));
+    final users = (res.data?['users'] as List?) ?? [];
+    return [
+      for (final raw in users)
+        ServerUser(
+          id: (raw as Map)['id'] as String,
+          email: raw['email'] as String,
+          role: (raw['role'] ?? 'staff') as String,
+          disabled: raw['disabled'] == true,
+        ),
+    ];
+  });
+
+  @override
+  Future<ServerUser> createUser({
+    required String baseUrl,
+    required String accessToken,
+    required String email,
+    required String password,
+    required String role,
+  }) => _guard(() async {
+    final res = await _client(baseUrl).post<Map<String, dynamic>>(
+      '/v1/admin/users',
+      data: {'email': email, 'password': password, 'role': role},
+      options: _auth(accessToken),
+    );
+    final user = (res.data?['user'] as Map?)?.cast<String, dynamic>() ?? {};
+    return ServerUser(
+      id: (user['id'] ?? '') as String,
+      email: (user['email'] ?? email) as String,
+      role: (user['role'] ?? role) as String,
+    );
+  });
+
+  @override
+  Future<void> setUserDisabled({
+    required String baseUrl,
+    required String accessToken,
+    required String userId,
+    required bool disabled,
+  }) => _guard(() async {
+    await _client(baseUrl).post(
+      '/v1/admin/users/$userId/access',
+      data: {'disabled': disabled},
+      options: _auth(accessToken),
+    );
+  });
+
+  @override
+  Future<void> adminResetPassword({
+    required String baseUrl,
+    required String accessToken,
+    required String userId,
+    required String newPassword,
+  }) => _guard(() async {
+    await _client(baseUrl).post(
+      '/v1/admin/users/$userId/reset-password',
+      data: {'newPassword': newPassword},
+      options: _auth(accessToken),
+    );
+  });
+
+  @override
+  Future<List<ResetRequestInfo>> listResetRequests({
+    required String baseUrl,
+    required String accessToken,
+  }) => _guard(() async {
+    final res = await _client(baseUrl).get<Map<String, dynamic>>(
+      '/v1/admin/reset-requests',
+      options: _auth(accessToken),
+    );
+    final requests = (res.data?['requests'] as List?) ?? [];
+    return [
+      for (final raw in requests)
+        ResetRequestInfo(
+          id: (raw as Map)['id'] as String,
+          email: raw['email'] as String,
+          requestedAt:
+              DateTime.tryParse((raw['requestedAt'] ?? '').toString()) ??
+              DateTime.now(),
+          approved: raw['approved'] == true,
+          expiresAt: raw['expiresAt'] == null
+              ? null
+              : DateTime.tryParse(raw['expiresAt'].toString()),
+        ),
+    ];
+  });
+
+  @override
+  Future<String> approveResetRequest({
+    required String baseUrl,
+    required String accessToken,
+    required String requestId,
+  }) => _guard(() async {
+    final res = await _client(baseUrl).post<Map<String, dynamic>>(
+      '/v1/admin/reset-requests/$requestId/approve',
+      data: const {},
+      options: _auth(accessToken),
+    );
+    return (res.data?['code'] ?? '') as String;
+  });
+
+  @override
+  Future<void> requestPasswordReset({
+    required String baseUrl,
+    required String email,
+  }) => _guard(() async {
+    await _client(baseUrl)
+        .post('/v1/auth/request-reset', data: {'email': email});
+  });
+
+  @override
+  Future<void> resetPasswordWithCode({
+    required String baseUrl,
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _guard(() async {
+    await _client(baseUrl).post(
+      '/v1/auth/reset-with-code',
+      data: {'email': email, 'code': code, 'newPassword': newPassword},
+    );
+  });
 }

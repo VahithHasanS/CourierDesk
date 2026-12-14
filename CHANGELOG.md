@@ -16,6 +16,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - The mobile Bills pane (small and bulk) now scrolls as one surface: title, stats, search, tabs and filters scroll away together and the bill list gets the full screen height instead of a small fixed viewport. Layout, order and design are otherwise unchanged.
 
+### Added — Roles & login (Phase 4 complete)
+
+- Branch accounts now have roles. The owner (admin) manages logins from a new Users & access screen (mobile Cloud sync and desktop Settings): create/disable staff accounts and reset passwords directly. Staff sign in normally but cannot open user management and see Business profile + commission read-only. Forgot password works without email: request a code, the admin approves it in Users & access and hands over the 6-digit code (15 minutes, one use), then set a new password in-app. Server-enforced throughout (migrations 0004+0005 already live).
+
 ### Added — Complaint Tracking ID
 
 - Complaints now carry the small-bill Tracking ID: a field in the complaint sheet (manual entry), auto-filled when raising a complaint from a bill, shown in the desktop grid/detail and the mobile list subtitle. Schema v8 + server migration 0004; older backups restore with no tracking ID.

@@ -70,9 +70,11 @@ void main() {
 
   testWidgets('every settings category is listed', (tester) async {
     await pump(tester);
-    for (final category in SettingsCategory.values) {
+    // Signed out: every category except admin-only Users & access.
+    for (final category in SettingsCategory.visibleFor(isAdmin: false)) {
       expect(find.text(category.label), findsWidgets, reason: category.label);
     }
+    expect(find.text('Users & access'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

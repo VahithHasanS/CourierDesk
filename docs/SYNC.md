@@ -199,6 +199,18 @@ single-use, hash-only storage); the user submits it via
 business-profile/commission editing; the server guard is authoritative
 for user management. The seeded owner from `seed.ts` is the first admin.
 
+## Client roles (Phase 4)
+
+Login/refresh responses carry `user.role`; the client persists it with the
+session (`cd.role`) and exposes `SyncUiState.isAdmin` (role `owner`). Staff
+accounts: user management entry points are hidden (mobile Cloud sync →
+Users & access; desktop Settings category) and Business profile +
+commission are read-only with a lock banner; the server's admin guard
+remains authoritative for user management itself. Forgot password runs
+entirely in-app: request → admin approves in Users & access and hands over
+the 6-digit code → reset with the code (all devices of that user are
+signed out by a reset).
+
 ## Desktop clients (v2.0.0)
 
 No protocol change. Desktop uses the same auth, outbox, push/pull, conflict and

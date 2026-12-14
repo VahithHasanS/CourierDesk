@@ -31,6 +31,14 @@ class FakeSyncApi implements SyncApi {
   Object? pushError;
   var pushCalls = 0;
 
+  /// Role handed back by login/refresh (Phase 4).
+  String sessionRole = 'owner';
+  final users = <ServerUser>[
+    const ServerUser(id: 'user-1', email: 'owner@pc4.test', role: 'owner'),
+  ];
+  final resetRequests = <ResetRequestInfo>[];
+  final resetPasswords = <String, String>{};
+
   @override
   Future<AuthSession> login({
     required String baseUrl,
@@ -45,6 +53,7 @@ class FakeSyncApi implements SyncApi {
       userId: 'user-1',
       accountId: 'acc-1',
       email: email,
+      role: sessionRole,
     );
   }
 
@@ -61,6 +70,7 @@ class FakeSyncApi implements SyncApi {
       userId: '',
       accountId: '',
       email: '',
+      role: sessionRole,
     );
   }
 
@@ -69,6 +79,94 @@ class FakeSyncApi implements SyncApi {
     required String baseUrl,
     required String accessToken,
   }) async {}
+
+  @override
+  Future<List<ServerUser>> listUsers({
+    required String baseUrl,
+    required String accessToken,
+  }) async => users;
+
+  @override
+  Future<ServerUser> createUser({
+    required String baseUrl,
+    required String accessToken,
+    required String email,
+    required String password,
+    required String role,
+  }) async {
+    final user = ServerUser(
+      id: 'user-${users.length + 1}',
+      email: email,
+      role: role,
+    );
+    users.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> setUserDisabled({
+    required String baseUrl,
+    required String accessToken,
+    required String userId,
+    required bool disabled,
+  }) async {
+    final i = users.indexWhere((u) => u.id == userId);
+    if (i >= 0) {
+      final u = users[i];
+      users[i] = ServerUser(
+        id: u.id,
+        email: u.email,
+        role: u.role,
+        disabled: disabled,
+      );
+    }
+  }
+
+  @override
+  Future<void> adminResetPassword({
+    required String baseUrl,
+    required String accessToken,
+    required String userId,
+    required String newPassword,
+  }) async {
+    resetPasswords[userId] = newPassword;
+  }
+
+  @override
+  Future<List<ResetRequestInfo>> listResetRequests({
+    required String baseUrl,
+    required String accessToken,
+  }) async => resetRequests;
+
+  @override
+  Future<String> approveResetRequest({
+    required String baseUrl,
+    required String accessToken,
+    required String requestId,
+  }) async => '123456';
+
+  @override
+  Future<void> requestPasswordReset({
+    required String baseUrl,
+    required String email,
+  }) async {}
+
+  @override
+  Future<void> resetPasswordWithCode({
+    required String baseUrl,
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    resetPasswords[email] = newPassword;
+  }
+
+  @override
+  Future<ServerUser> me({
+    required String baseUrl,
+    required String accessToken,
+  }) async =>
+      ServerUser(id: 'user-1', email: 'owner@pc4.test', role: sessionRole);
 
   @override
   Future<void> changePassword({
@@ -254,6 +352,33 @@ void main() {
   tearDown(() async {
     coordinator.dispose();
     await db.close();
+  });
+
+  test('login persists the server role; staff is not admin', () async {
+    api.sessionRole = 'staff';
+    await coordinator.login(
+      email: 'staff@pc4.test',
+      password: 'password-123',
+      serverUrl: 'http://fake.local',
+      deviceName: 'test-device',
+    );
+    expect(coordinator.current.role, 'staff');
+    expect(coordinator.current.isAdmin, isFalse);
+    expect(await coordinator.storage.read('cd.role'), 'staff');
+
+    // Admin pass-throughs reach the fake as-is.
+    final users = await coordinator.fetchUsers();
+    expect(users.single.email, 'owner@pc4.test');
+    final created = await coordinator.createUser(
+      email: 'new@pc4.test',
+      password: 'password-123',
+      role: 'staff',
+    );
+    expect(created.role, 'staff');
+    await coordinator.setUserDisabled(created.id, disabled: true);
+    expect((await coordinator.fetchUsers()).length, 2);
+    final code = await coordinator.approveResetRequest('req-1');
+    expect(code, '123456');
   });
 
   test('local write drains outbox and stamps the server version', () async {

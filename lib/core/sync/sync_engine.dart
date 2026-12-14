@@ -27,6 +27,7 @@ class SyncUiState {
   const SyncUiState({
     this.phase = SyncPhase.signedOut,
     this.email,
+    this.role,
     this.accountId,
     this.deviceId,
     this.serverUrl = kDefaultServerUrl,
@@ -42,6 +43,10 @@ class SyncUiState {
 
   final SyncPhase phase;
   final String? email;
+
+  /// Server role (`owner` = admin, `staff`); null when signed out or the
+  /// server has not told us yet (older servers).
+  final String? role;
   final String? accountId;
   final String? deviceId;
   final String serverUrl;
@@ -58,10 +63,15 @@ class SyncUiState {
 
   bool get isSignedIn => email != null;
 
+  /// Admins manage users and business settings; staff use everything else.
+  bool get isAdmin => role == 'owner';
+
   SyncUiState copyWith({
     SyncPhase? phase,
     String? email,
     bool clearEmail = false,
+    String? role,
+    bool clearRole = false,
     String? accountId,
     bool clearAccount = false,
     String? deviceId,
@@ -79,6 +89,7 @@ class SyncUiState {
     return SyncUiState(
       phase: phase ?? this.phase,
       email: clearEmail ? null : (email ?? this.email),
+      role: clearRole ? null : (role ?? this.role),
       accountId: clearAccount ? null : (accountId ?? this.accountId),
       deviceId: deviceId ?? this.deviceId,
       serverUrl: serverUrl ?? this.serverUrl,
@@ -127,6 +138,7 @@ class SyncCoordinator {
   static const _kServerUrl = 'cd.serverUrl';
   static const _kEmail = 'cd.email';
   static const _kAccount = 'cd.accountId';
+  static const _kRole = 'cd.role';
 
   Completer<SyncUiState>? _running;
   Timer? _debounce;
@@ -202,6 +214,7 @@ class SyncCoordinator {
       final meta = await db!.loadSyncMeta();
       if (_disposed) return;
       final email = await _safeRead(_kEmail);
+      final role = await _safeRead(_kRole);
       final serverUrl = await _safeRead(_kServerUrl);
       final pending = await db!.countOutbox();
       final conflicts = (await db!.loadConflicts()).length;
@@ -210,6 +223,7 @@ class SyncCoordinator {
         current.copyWith(
           phase: email == null ? SyncPhase.signedOut : SyncPhase.idle,
           email: email,
+          role: role,
           accountId: meta.accountId,
           deviceId: meta.deviceId,
           serverUrl: serverUrl ?? kDefaultServerUrl,
@@ -232,6 +246,25 @@ class SyncCoordinator {
         }
       }
       if (email != null) {
+        // Legacy sessions (signed in before roles were persisted) learn
+        // their role once from /v1/me instead of looking like staff.
+        if (role == null) {
+          try {
+            final access = await _safeRead(_kAccess);
+            if (access != null) {
+              final me = await api.me(
+                baseUrl: serverUrl ?? kDefaultServerUrl,
+                accessToken: access,
+              );
+              if (me.role.isNotEmpty) {
+                await storage.write(_kRole, me.role);
+                _emit(current.copyWith(role: me.role));
+              }
+            }
+          } catch (_) {
+            // Offline or expired: the next token refresh fills it in.
+          }
+        }
         await _enqueueInitialUploadIfNeeded();
         unawaited(syncNow());
         // Belt and braces: while the app is open, retry every 2 minutes
@@ -336,6 +369,7 @@ class SyncCoordinator {
     await storage.write(_kDevice, session.deviceId);
     await storage.write(_kEmail, session.email);
     await storage.write(_kAccount, session.accountId);
+    if (session.role.isNotEmpty) await storage.write(_kRole, session.role);
     // A fresh sign-in may target another host — forget any earlier cooldown.
     _cooldownUntil = null;
 
@@ -368,6 +402,7 @@ class SyncCoordinator {
       current.copyWith(
         phase: SyncPhase.idle,
         email: session.email,
+        role: session.role.isEmpty ? current.role : session.role,
         accountId: session.accountId,
         deviceId: session.deviceId,
         serverUrl: serverUrl,
@@ -490,6 +525,10 @@ class SyncCoordinator {
     }
     await storage.write(_kAccess, session.accessToken);
     await storage.write(_kRefresh, session.refreshToken);
+    if (session.role.isNotEmpty) {
+      await storage.write(_kRole, session.role);
+      _emit(current.copyWith(role: session.role));
+    }
     try {
       return await call(session.accessToken);
     } on DioException catch (e) {
@@ -551,10 +590,12 @@ class SyncCoordinator {
       );
     } on SyncAuthException {
       await storage.delete(_kAccess);
+      await storage.delete(_kRole);
       _emit(
         current.copyWith(
           phase: SyncPhase.signedOut,
           clearEmail: true,
+          clearRole: true,
           message: 'Session expired. Sign in again to resume sync.',
         ),
       );
@@ -929,6 +970,102 @@ class SyncCoordinator {
     }
   }
 
+  // --- Roles & password reset (Phase 4) ----------------------------------
+  // Thin authenticated pass-throughs: the server enforces admin-only
+  // access; these surface its messages verbatim via SyncApiException.
+
+  Future<List<ServerUser>> fetchUsers() async {
+    final access = await _requireAccess();
+    final baseUrl = await _serverUrl();
+    return _withAuthRetry(
+      access,
+      (token) => api.listUsers(baseUrl: baseUrl, accessToken: token),
+    );
+  }
+
+  Future<ServerUser> createUser({
+    required String email,
+    required String password,
+    required String role,
+  }) async {
+    final access = await _requireAccess();
+    final baseUrl = await _serverUrl();
+    return _withAuthRetry(
+      access,
+      (token) => api.createUser(
+        baseUrl: baseUrl,
+        accessToken: token,
+        email: email,
+        password: password,
+        role: role,
+      ),
+    );
+  }
+
+  Future<void> setUserDisabled(String userId, {required bool disabled}) async {
+    final access = await _requireAccess();
+    final baseUrl = await _serverUrl();
+    await _withAuthRetry(
+      access,
+      (token) => api.setUserDisabled(
+        baseUrl: baseUrl,
+        accessToken: token,
+        userId: userId,
+        disabled: disabled,
+      ),
+    );
+  }
+
+  Future<void> adminResetPassword(String userId, String newPassword) async {
+    final access = await _requireAccess();
+    final baseUrl = await _serverUrl();
+    await _withAuthRetry(
+      access,
+      (token) => api.adminResetPassword(
+        baseUrl: baseUrl,
+        accessToken: token,
+        userId: userId,
+        newPassword: newPassword,
+      ),
+    );
+  }
+
+  Future<List<ResetRequestInfo>> fetchResetRequests() async {
+    final access = await _requireAccess();
+    final baseUrl = await _serverUrl();
+    return _withAuthRetry(
+      access,
+      (token) => api.listResetRequests(baseUrl: baseUrl, accessToken: token),
+    );
+  }
+
+  Future<String> approveResetRequest(String requestId) async {
+    final access = await _requireAccess();
+    final baseUrl = await _serverUrl();
+    return _withAuthRetry(
+      access,
+      (token) => api.approveResetRequest(
+        baseUrl: baseUrl,
+        accessToken: token,
+        requestId: requestId,
+      ),
+    );
+  }
+
+  Future<void> requestPasswordReset(String email) =>
+      api.requestPasswordReset(baseUrl: current.serverUrl, email: email);
+
+  Future<void> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => api.resetPasswordWithCode(
+    baseUrl: current.serverUrl,
+    email: email,
+    code: code,
+    newPassword: newPassword,
+  );
+
   Future<List<SyncConflictRow>> loadConflicts() async =>
       db == null ? const [] : db!.loadConflicts();
 
@@ -1039,6 +1176,39 @@ class SyncEngine extends Notifier<SyncUiState> with WidgetsBindingObserver {
 
   Future<void> resolveConflict(int id, {required bool keepMine}) =>
       _coordinator.resolveConflict(id, keepMine: keepMine);
+
+  Future<List<ServerUser>> fetchUsers() => _coordinator.fetchUsers();
+
+  Future<ServerUser> createUser({
+    required String email,
+    required String password,
+    required String role,
+  }) => _coordinator.createUser(email: email, password: password, role: role);
+
+  Future<void> setUserDisabled(String userId, {required bool disabled}) =>
+      _coordinator.setUserDisabled(userId, disabled: disabled);
+
+  Future<void> adminResetPassword(String userId, String newPassword) =>
+      _coordinator.adminResetPassword(userId, newPassword);
+
+  Future<List<ResetRequestInfo>> fetchResetRequests() =>
+      _coordinator.fetchResetRequests();
+
+  Future<String> approveResetRequest(String requestId) =>
+      _coordinator.approveResetRequest(requestId);
+
+  Future<void> requestPasswordReset(String email) =>
+      _coordinator.requestPasswordReset(email);
+
+  Future<void> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _coordinator.resetPasswordWithCode(
+    email: email,
+    code: code,
+    newPassword: newPassword,
+  );
 }
 
 final syncEngineProvider = NotifierProvider<SyncEngine, SyncUiState>(

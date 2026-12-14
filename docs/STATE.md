@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 23:20 IST
+Last updated: 2026-12-14 23:38 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -103,6 +103,7 @@ Exit criteria:
 | P3-UI-MOB | Phase 3 mobile UI + complaint upgrades | COMPLETE | Money Remit segment + RemittanceView; Bills Invoices segment + InvoicesMobileView (picker/preview/issue/detail print+share); complaint sheet customer autocomplete + raise-from-bill (mobile detail ×2 + desktop pane) | build |
 | P3-UI-DESK | Phase 3 desktop UI: Remittance + Invoices destinations | COMPLETE | 10 rail destinations (Ctrl+1..9,0), two branches; period preview + create/print/delete; customer picker + invoice preview/issue/print; statements service + A5 PDFs unit-tested; live screenshots verified | build |
 | P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke + production box deploy verified; UI next | build |
+| P4-CLI | Phase 4 client: role state, Users screen, staff locks, forgot-password | COMPLETE | session role persisted + isAdmin; Users & access screen (mobile + desktop category, admin-only); business profile read-only for staff; forgot flow (request → admin code → reset) | build |
 | P4-SRV | Phase 4 server: roles, admin users, reset codes (migrations 0004+0005) | COMPLETE | requireAdmin guard, user CRUD + direct reset, admin-approved 6-digit codes (15m single-use), refresh returns role; local + production smoke verified | build |
 | P3-SCROLL | Mobile Bills full-screen scroll | COMPLETE | _ListPane is one CustomScrollView (header sliver + lazy bill slivers); header scrolls away, list gets full height; verified on SM A146B (small + grid; bulk shares the pane) | build |
 | P3-TRACK | Complaint tracking ID (manual + raise-from-bill) | COMPLETE | model + Drift v8 column, codec, sheet field + prefill, desktop Tracking column + detail line, mobile tile subtitle; server field + migration 0004 | build |
@@ -476,7 +477,7 @@ Exit criteria:
 1. **Phase 0 close-out** — DONE incl. device (2026-12-14 22:29 IST): phone signed in live (2 up / 7 down), 2.0.0+6 installed over 1.2.0 with data + v6→v7 migration verified, Remit/Invoices/raise-complaint exercised on-device. Owner flags: **2 sync conflicts** await a decision in Cloud sync; two test invoices (INV-2026-0001/0002, Zarira Dec) left in the book to delete.
 2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
 3. **Phase 3 — Remittance + Invoices + Complaints upgrades** — COMPLETE 2026-12-14 (foundations + desktop + mobile + server deploy + complaint Tracking ID; see Done).
-4. **Phase 4 — Roles & login** (owner-approved): server `requireAdmin` + admin/users/reset routes, client Users screen, admin-approval forgot-password code, first-admin seed; staff locked out of user management, commission and business profile.
+4. **Phase 4 — Roles & login** — COMPLETE 2026-12-14 (server + client; seeded owner is the first admin).
 5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).
 6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
 7. **D5.4** Windows packaging (portable zip + Inno Setup installer).

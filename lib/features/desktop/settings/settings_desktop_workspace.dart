@@ -19,6 +19,7 @@ import '../../settings/presentation/cloud_sync_screen.dart';
 import '../../settings/presentation/data_screen.dart';
 import '../../settings/presentation/notifications_screen.dart';
 import '../../../core/security/app_lock.dart';
+import '../../settings/presentation/users_screen.dart';
 import 'auto_backup_page.dart';
 import 'sync_activity_page.dart';
 
@@ -28,6 +29,7 @@ enum SettingsCategory {
   business('Business profile', Icons.storefront_outlined),
   sync('Cloud sync', Icons.cloud_sync_outlined),
   syncActivity('Sync activity', Icons.sync_rounded),
+  users('Users & access', Icons.group_outlined),
   data('Backup & import', Icons.backup_outlined),
   autoBackup('Auto-backup', Icons.save_outlined),
   reminders('Reminders', Icons.notifications_none_rounded),
@@ -40,6 +42,13 @@ enum SettingsCategory {
 
   final String label;
   final IconData icon;
+
+  /// Categories the rail shows. Users & access is admin-only (Phase 4):
+  /// staff never see the entry, and the screen itself re-checks.
+  static List<SettingsCategory> visibleFor({required bool isAdmin}) => [
+    for (final category in SettingsCategory.values)
+      if (category != SettingsCategory.users || isAdmin) category,
+  ];
 }
 
 /// Desktop settings shell: categories on the left, the page on the right.
@@ -110,7 +119,9 @@ class _SettingsDesktopWorkspaceState
                   ],
                 ),
               ),
-              for (final category in SettingsCategory.values)
+              for (final category in SettingsCategory.visibleFor(
+                isAdmin: ref.watch(syncEngineProvider).isAdmin,
+              ))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Material(
@@ -179,6 +190,7 @@ class _SettingsDesktopWorkspaceState
             SettingsCategory.business => const BusinessProfileScreen(),
             SettingsCategory.sync => const CloudSyncScreen(),
             SettingsCategory.syncActivity => const SyncActivityPage(),
+            SettingsCategory.users => const UsersScreen(),
             SettingsCategory.data => const DataScreen(),
             SettingsCategory.autoBackup => const AutoBackupPage(),
             SettingsCategory.reminders => const NotificationsScreen(),

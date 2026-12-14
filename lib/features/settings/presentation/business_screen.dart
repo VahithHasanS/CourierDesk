@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/settings/setup_controller.dart';
+import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
@@ -70,6 +71,9 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
   }
 
   Future<void> _save() async {
+    // Staff lock (Phase 4): view-only for non-admin signed-in accounts.
+    final sync = ref.read(syncEngineProvider);
+    if (sync.isSignedIn && !sync.isAdmin) return;
     if (!(_formKey.currentState?.validate() ?? false)) {
       Haptics.warning();
       return;
@@ -96,6 +100,10 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
     final theme = Theme.of(context);
     final colors = context.palette;
     final setup = ref.watch(setupControllerProvider);
+    // Phase 4: staff accounts can view but never edit business details or
+    // the commission rate — only the branch admin (owner role) may.
+    final sync = ref.watch(syncEngineProvider);
+    final locked = sync.isSignedIn && !sync.isAdmin;
     final example = _basisPoints == null
         ? null
         : Money.commissionPaise(10000, _basisPoints!);
@@ -119,6 +127,32 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (locked) ...[
+                        AppCard(
+                          borderColor: colors.warning.withValues(alpha: 0.35),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 20,
+                                color: colors.warning,
+                              ),
+                              const SizedBox(width: Space.sm),
+                              Expanded(
+                                child: Text(
+                                  'Only the branch admin can change these '
+                                  'details and the commission rate.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: Space.lg),
+                      ],
                       SectionHeader(
                         title: 'Branch identity',
                         subtitle: 'Printed on bills and shown across the app',
@@ -129,6 +163,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                           children: [
                             TextFormField(
                               controller: _name,
+                              enabled: !locked,
                               textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
                                 labelText: 'Business name',
@@ -145,6 +180,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                             const SizedBox(height: Space.sm),
                             TextFormField(
                               controller: _address,
+                              enabled: !locked,
                               textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
                                 labelText: 'Branch address',
@@ -161,6 +197,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                             const SizedBox(height: Space.sm),
                             TextFormField(
                               controller: _phone,
+                              enabled: !locked,
                               keyboardType: TextInputType.phone,
                               decoration: const InputDecoration(
                                 labelText: 'Branch phone',
@@ -174,6 +211,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                             const SizedBox(height: Space.sm),
                             TextFormField(
                               controller: _gstin,
+                              enabled: !locked,
                               textCapitalization: TextCapitalization.characters,
                               decoration: const InputDecoration(
                                 labelText: 'GSTIN',
@@ -207,6 +245,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                           children: [
                             TextFormField(
                               controller: _rate,
+                              enabled: !locked,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
@@ -314,7 +353,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                       ),
                       const SizedBox(height: Space.lg),
                       FilledButton.icon(
-                        onPressed: _saving ? null : _save,
+                        onPressed: _saving || locked ? null : _save,
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 52),
                         ),

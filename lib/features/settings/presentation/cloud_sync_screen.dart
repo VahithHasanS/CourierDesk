@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/sync/sync_api.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/sync/sync_errors.dart';
 import '../../../core/utils/date_formatters.dart';
@@ -13,6 +14,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_header.dart';
+import 'users_screen.dart';
 
 /// Cloud sync: sign in to the branch server, see sync status, resolve
 /// conflicts. Everything here is optional — the app works fully offline
@@ -194,7 +196,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                   children: [
                     _IntroCard(signedIn: state.isSignedIn),
                     const SizedBox(height: Space.xl),
-                    if (!state.isSignedIn)
+                    if (!state.isSignedIn) ...[
                       _SignInForm(
                         formKey: _formKey,
                         email: _email,
@@ -203,8 +205,10 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                         deviceName: _deviceName,
                         busy: _busy,
                         onSubmit: _signIn,
-                      )
-                    else ...[
+                      ),
+                      const SizedBox(height: Space.xl),
+                      const _ForgotPasswordCard(),
+                    ] else ...[
                       SectionHeader(
                         title: 'Account',
                         subtitle: 'Synced with your branch server',
@@ -228,6 +232,24 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (state.isAdmin) ...[
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  Haptics.tap();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const UsersScreen(),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.group_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Users & access'),
+                              ),
+                              const SizedBox(height: Space.sm),
+                            ],
                             OutlinedButton.icon(
                               onPressed: _changePassword,
                               icon: const Icon(
@@ -997,6 +1019,160 @@ class _EventRow extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Forgot-password flow (Phase 4): there is no email delivery — the user
+/// files a request here, the branch admin approves it in Users & access
+/// and hands over the 6-digit code, then the user sets a new password.
+class _ForgotPasswordCard extends ConsumerStatefulWidget {
+  const _ForgotPasswordCard();
+
+  @override
+  ConsumerState<_ForgotPasswordCard> createState() =>
+      _ForgotPasswordCardState();
+}
+
+class _ForgotPasswordCardState extends ConsumerState<_ForgotPasswordCard> {
+  final _email = TextEditingController();
+  final _code = TextEditingController();
+  final _newPassword = TextEditingController();
+  var _busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _code.dispose();
+    _newPassword.dispose();
+    super.dispose();
+  }
+
+  String _message(Object e) => switch (e) {
+    SyncApiException(message: final m) => m,
+    SyncAuthException(message: final m) => m,
+    _ => describeSyncFailure(e).message,
+  };
+
+  void _snack(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _request() async {
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      _snack('Enter your account email first.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(syncEngineProvider.notifier).requestPasswordReset(email);
+      if (!mounted) return;
+      _snack(
+        'Ask the branch admin to approve a reset code in Users & access, '
+        'then enter it below.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _snack(_message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reset() async {
+    final code = _code.text.trim();
+    if (code.length != 6) {
+      _snack('Enter the 6-digit code from your admin.');
+      return;
+    }
+    if (_newPassword.text.length < 8) {
+      _snack('Use a new password of at least 8 characters.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(syncEngineProvider.notifier)
+          .resetPasswordWithCode(
+            email: _email.text.trim(),
+            code: code,
+            newPassword: _newPassword.text,
+          );
+      if (!mounted) return;
+      Haptics.success();
+      _snack('Password changed. Sign in with your new password.');
+      _code.clear();
+      _newPassword.clear();
+    } catch (e) {
+      if (!mounted) return;
+      _snack(_message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Forgot your password?', style: theme.textTheme.titleSmall),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Enter your account email and ask the branch admin to approve '
+            'a reset code — there is no email delivery.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Account email',
+              prefixIcon: Icon(Icons.email_outlined, size: 20),
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _request,
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: const Text('Request reset code'),
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            controller: _code,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            decoration: const InputDecoration(
+              labelText: 'Reset code',
+              hintText: '6 digits from your admin',
+              prefixIcon: Icon(Icons.pin_rounded, size: 20),
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          TextField(
+            controller: _newPassword,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'New password',
+              hintText: 'At least 8 characters',
+              prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
+            ),
+          ),
+          const SizedBox(height: Space.md),
+          FilledButton(
+            onPressed: _busy ? null : _reset,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
+            child: Text(_busy ? 'Working…' : 'Reset password'),
           ),
         ],
       ),
