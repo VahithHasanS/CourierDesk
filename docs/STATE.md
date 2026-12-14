@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 23:38 IST
+Last updated: 2026-12-14 23:45 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -477,7 +477,7 @@ Exit criteria:
 1. **Phase 0 close-out** — DONE incl. device (2026-12-14 22:29 IST): phone signed in live (2 up / 7 down), 2.0.0+6 installed over 1.2.0 with data + v6→v7 migration verified, Remit/Invoices/raise-complaint exercised on-device. Owner flags: **2 sync conflicts** await a decision in Cloud sync; two test invoices (INV-2026-0001/0002, Zarira Dec) left in the book to delete.
 2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
 3. **Phase 3 — Remittance + Invoices + Complaints upgrades** — COMPLETE 2026-12-14 (foundations + desktop + mobile + server deploy + complaint Tracking ID; see Done).
-4. **Phase 4 — Roles & login** — COMPLETE 2026-12-14 (server + client; seeded owner is the first admin).
+4. **Phase 4 — Roles & login** — COMPLETE 2026-12-14 (server + client; seeded owner is the first admin). On-device re-check pending: phone dropped off USB before the Phase-4 build install — reconnect USB debugging and confirm 'Users & access' appears (legacy session learns its role via /me at startup).
 5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).
 6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
 7. **D5.4** Windows packaging (portable zip + Inno Setup installer).
