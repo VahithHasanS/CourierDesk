@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import '../demo/models.dart';
 
 /// JSON serialization for plain local backup files (ADR-016, no encryption).
 /// Version 3 adds bill kind/quantity/tracking IDs, the amount-pending flag and
-/// bulk documents. Version 1 and 2 files still restore — missing fields take
-/// small-bill defaults.
+/// bulk documents. Version 4 adds bill activity. Version 5 adds remittance
+/// statements and customer invoices. Older files still restore — missing
+/// collections take empty defaults.
 abstract final class BackupCodec {
   static Map<String, dynamic> billToJson(Bill b) => {
     'id': b.id,
@@ -212,5 +215,95 @@ abstract final class BackupCodec {
     method: (j['method'] as String?) ?? 'Wallet',
     paidAt: DateTime.parse(j['paidAt'] as String),
     note: (j['note'] as String?) ?? '',
+  );
+
+  static Map<String, dynamic> remittanceToJson(Remittance r) => {
+    'id': r.id,
+    'periodStart': r.periodStart.toIso8601String(),
+    'periodEnd': r.periodEnd.toIso8601String(),
+    'grossPaise': r.grossPaise,
+    'commissionPaise': r.commissionPaise,
+    'payablePaise': r.payablePaise,
+    'billCount': r.billCount,
+    'bookingCount': r.bookingCount,
+    'excludedPendingCount': r.excludedPendingCount,
+    'note': r.note,
+    'createdAt': r.createdAt.toIso8601String(),
+  };
+
+  static Remittance remittanceFromJson(Map<String, dynamic> j) => Remittance(
+    id: j['id'] as String,
+    periodStart: DateTime.parse(j['periodStart'] as String),
+    periodEnd: DateTime.parse(j['periodEnd'] as String),
+    grossPaise: (j['grossPaise'] as num).toInt(),
+    commissionPaise: (j['commissionPaise'] as num).toInt(),
+    payablePaise: (j['payablePaise'] as num).toInt(),
+    billCount: (j['billCount'] as num?)?.toInt() ?? 0,
+    bookingCount: (j['bookingCount'] as num?)?.toInt() ?? 0,
+    excludedPendingCount: (j['excludedPendingCount'] as num?)?.toInt() ?? 0,
+    note: (j['note'] as String?) ?? '',
+    createdAt: DateTime.parse(j['createdAt'] as String),
+  );
+
+  static Map<String, dynamic> invoiceLineToJson(InvoiceLine l) => {
+    'billId': l.billId,
+    'billNo': l.billNo,
+    'date': l.date.toIso8601String(),
+    'toName': l.toName,
+    'toCity': l.toCity,
+    'actualPaise': l.actualPaise,
+    'paidPaise': l.paidPaise,
+  };
+
+  static InvoiceLine invoiceLineFromJson(Map<String, dynamic> j) => InvoiceLine(
+    billId: j['billId'] as String,
+    billNo: j['billNo'] as String,
+    date: DateTime.parse(j['date'] as String),
+    toName: (j['toName'] as String?) ?? '',
+    toCity: (j['toCity'] as String?) ?? '',
+    actualPaise: (j['actualPaise'] as num).toInt(),
+    paidPaise: (j['paidPaise'] as num?)?.toInt() ?? 0,
+  );
+
+  static Map<String, dynamic> invoiceToJson(Invoice i) => {
+    'id': i.id,
+    'number': i.number,
+    'customerId': i.customerId,
+    'customerName': i.customerName,
+    'customerPhone': i.customerPhone,
+    'fromDate': i.fromDate.toIso8601String(),
+    'toDate': i.toDate.toIso8601String(),
+    'subtotalPaise': i.subtotalPaise,
+    'billCount': i.billCount,
+    'excludedPendingCount': i.excludedPendingCount,
+    'lines': i.lines.map(invoiceLineToJson).toList(),
+    'createdAt': i.createdAt.toIso8601String(),
+  };
+
+  static List<InvoiceLine> _invoiceLines(Map<String, dynamic> j) {
+    final raw = j['linesJson'] ?? j['lines'];
+    final list = raw is String
+        ? (jsonDecode(raw) as List<dynamic>)
+        : (raw as List?) ?? [];
+    return list
+        .map((e) => invoiceLineFromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Invoice invoiceFromJson(Map<String, dynamic> j) => Invoice(
+    id: j['id'] as String,
+    number: j['number'] as String,
+    customerId: j['customerId'] as String,
+    customerName: j['customerName'] as String,
+    customerPhone: (j['customerPhone'] as String?) ?? '',
+    fromDate: DateTime.parse(j['fromDate'] as String),
+    toDate: DateTime.parse(j['toDate'] as String),
+    subtotalPaise: (j['subtotalPaise'] as num).toInt(),
+    billCount: (j['billCount'] as num?)?.toInt() ?? 0,
+    excludedPendingCount: (j['excludedPendingCount'] as num?)?.toInt() ?? 0,
+    // Backup files embed the lines as a list; sync payloads carry the
+    // snapshot as a JSON string (server TEXT column). Accept both.
+    lines: _invoiceLines(j),
+    createdAt: DateTime.parse(j['createdAt'] as String),
   );
 }

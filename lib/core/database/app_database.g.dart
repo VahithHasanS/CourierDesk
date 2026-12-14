@@ -7216,6 +7216,1707 @@ class BillActivityTableCompanion extends UpdateCompanion<BillActivityRow> {
   }
 }
 
+class $RemittancesTableTable extends RemittancesTable
+    with TableInfo<$RemittancesTableTable, RemittanceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemittancesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodStartMeta = const VerificationMeta(
+    'periodStart',
+  );
+  @override
+  late final GeneratedColumn<DateTime> periodStart = GeneratedColumn<DateTime>(
+    'period_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodEndMeta = const VerificationMeta(
+    'periodEnd',
+  );
+  @override
+  late final GeneratedColumn<DateTime> periodEnd = GeneratedColumn<DateTime>(
+    'period_end',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _grossPaiseMeta = const VerificationMeta(
+    'grossPaise',
+  );
+  @override
+  late final GeneratedColumn<int> grossPaise = GeneratedColumn<int>(
+    'gross_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commissionPaiseMeta = const VerificationMeta(
+    'commissionPaise',
+  );
+  @override
+  late final GeneratedColumn<int> commissionPaise = GeneratedColumn<int>(
+    'commission_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payablePaiseMeta = const VerificationMeta(
+    'payablePaise',
+  );
+  @override
+  late final GeneratedColumn<int> payablePaise = GeneratedColumn<int>(
+    'payable_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billCountMeta = const VerificationMeta(
+    'billCount',
+  );
+  @override
+  late final GeneratedColumn<int> billCount = GeneratedColumn<int>(
+    'bill_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookingCountMeta = const VerificationMeta(
+    'bookingCount',
+  );
+  @override
+  late final GeneratedColumn<int> bookingCount = GeneratedColumn<int>(
+    'booking_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _excludedPendingCountMeta =
+      const VerificationMeta('excludedPendingCount');
+  @override
+  late final GeneratedColumn<int> excludedPendingCount = GeneratedColumn<int>(
+    'excluded_pending_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    periodStart,
+    periodEnd,
+    grossPaise,
+    commissionPaise,
+    payablePaise,
+    billCount,
+    bookingCount,
+    excludedPendingCount,
+    note,
+    createdAt,
+    syncVersion,
+    deletedAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'remittances_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RemittanceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('period_start')) {
+      context.handle(
+        _periodStartMeta,
+        periodStart.isAcceptableOrUnknown(
+          data['period_start']!,
+          _periodStartMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_periodStartMeta);
+    }
+    if (data.containsKey('period_end')) {
+      context.handle(
+        _periodEndMeta,
+        periodEnd.isAcceptableOrUnknown(data['period_end']!, _periodEndMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodEndMeta);
+    }
+    if (data.containsKey('gross_paise')) {
+      context.handle(
+        _grossPaiseMeta,
+        grossPaise.isAcceptableOrUnknown(data['gross_paise']!, _grossPaiseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_grossPaiseMeta);
+    }
+    if (data.containsKey('commission_paise')) {
+      context.handle(
+        _commissionPaiseMeta,
+        commissionPaise.isAcceptableOrUnknown(
+          data['commission_paise']!,
+          _commissionPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_commissionPaiseMeta);
+    }
+    if (data.containsKey('payable_paise')) {
+      context.handle(
+        _payablePaiseMeta,
+        payablePaise.isAcceptableOrUnknown(
+          data['payable_paise']!,
+          _payablePaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payablePaiseMeta);
+    }
+    if (data.containsKey('bill_count')) {
+      context.handle(
+        _billCountMeta,
+        billCount.isAcceptableOrUnknown(data['bill_count']!, _billCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billCountMeta);
+    }
+    if (data.containsKey('booking_count')) {
+      context.handle(
+        _bookingCountMeta,
+        bookingCount.isAcceptableOrUnknown(
+          data['booking_count']!,
+          _bookingCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_bookingCountMeta);
+    }
+    if (data.containsKey('excluded_pending_count')) {
+      context.handle(
+        _excludedPendingCountMeta,
+        excludedPendingCount.isAcceptableOrUnknown(
+          data['excluded_pending_count']!,
+          _excludedPendingCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RemittanceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RemittanceRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      periodStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}period_start'],
+      )!,
+      periodEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}period_end'],
+      )!,
+      grossPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}gross_paise'],
+      )!,
+      commissionPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}commission_paise'],
+      )!,
+      payablePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payable_paise'],
+      )!,
+      billCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bill_count'],
+      )!,
+      bookingCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}booking_count'],
+      )!,
+      excludedPendingCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}excluded_pending_count'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
+    );
+  }
+
+  @override
+  $RemittancesTableTable createAlias(String alias) {
+    return $RemittancesTableTable(attachedDatabase, alias);
+  }
+}
+
+class RemittanceRow extends DataClass implements Insertable<RemittanceRow> {
+  final String id;
+  final DateTime periodStart;
+  final DateTime periodEnd;
+  final int grossPaise;
+  final int commissionPaise;
+  final int payablePaise;
+  final int billCount;
+  final int bookingCount;
+  final int excludedPendingCount;
+  final String note;
+  final DateTime createdAt;
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
+  const RemittanceRow({
+    required this.id,
+    required this.periodStart,
+    required this.periodEnd,
+    required this.grossPaise,
+    required this.commissionPaise,
+    required this.payablePaise,
+    required this.billCount,
+    required this.bookingCount,
+    required this.excludedPendingCount,
+    required this.note,
+    required this.createdAt,
+    required this.syncVersion,
+    this.deletedAt,
+    this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['period_start'] = Variable<DateTime>(periodStart);
+    map['period_end'] = Variable<DateTime>(periodEnd);
+    map['gross_paise'] = Variable<int>(grossPaise);
+    map['commission_paise'] = Variable<int>(commissionPaise);
+    map['payable_paise'] = Variable<int>(payablePaise);
+    map['bill_count'] = Variable<int>(billCount);
+    map['booking_count'] = Variable<int>(bookingCount);
+    map['excluded_pending_count'] = Variable<int>(excludedPendingCount);
+    map['note'] = Variable<String>(note);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    return map;
+  }
+
+  RemittancesTableCompanion toCompanion(bool nullToAbsent) {
+    return RemittancesTableCompanion(
+      id: Value(id),
+      periodStart: Value(periodStart),
+      periodEnd: Value(periodEnd),
+      grossPaise: Value(grossPaise),
+      commissionPaise: Value(commissionPaise),
+      payablePaise: Value(payablePaise),
+      billCount: Value(billCount),
+      bookingCount: Value(bookingCount),
+      excludedPendingCount: Value(excludedPendingCount),
+      note: Value(note),
+      createdAt: Value(createdAt),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+    );
+  }
+
+  factory RemittanceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RemittanceRow(
+      id: serializer.fromJson<String>(json['id']),
+      periodStart: serializer.fromJson<DateTime>(json['periodStart']),
+      periodEnd: serializer.fromJson<DateTime>(json['periodEnd']),
+      grossPaise: serializer.fromJson<int>(json['grossPaise']),
+      commissionPaise: serializer.fromJson<int>(json['commissionPaise']),
+      payablePaise: serializer.fromJson<int>(json['payablePaise']),
+      billCount: serializer.fromJson<int>(json['billCount']),
+      bookingCount: serializer.fromJson<int>(json['bookingCount']),
+      excludedPendingCount: serializer.fromJson<int>(
+        json['excludedPendingCount'],
+      ),
+      note: serializer.fromJson<String>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'periodStart': serializer.toJson<DateTime>(periodStart),
+      'periodEnd': serializer.toJson<DateTime>(periodEnd),
+      'grossPaise': serializer.toJson<int>(grossPaise),
+      'commissionPaise': serializer.toJson<int>(commissionPaise),
+      'payablePaise': serializer.toJson<int>(payablePaise),
+      'billCount': serializer.toJson<int>(billCount),
+      'bookingCount': serializer.toJson<int>(bookingCount),
+      'excludedPendingCount': serializer.toJson<int>(excludedPendingCount),
+      'note': serializer.toJson<String>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+    };
+  }
+
+  RemittanceRow copyWith({
+    String? id,
+    DateTime? periodStart,
+    DateTime? periodEnd,
+    int? grossPaise,
+    int? commissionPaise,
+    int? payablePaise,
+    int? billCount,
+    int? bookingCount,
+    int? excludedPendingCount,
+    String? note,
+    DateTime? createdAt,
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
+  }) => RemittanceRow(
+    id: id ?? this.id,
+    periodStart: periodStart ?? this.periodStart,
+    periodEnd: periodEnd ?? this.periodEnd,
+    grossPaise: grossPaise ?? this.grossPaise,
+    commissionPaise: commissionPaise ?? this.commissionPaise,
+    payablePaise: payablePaise ?? this.payablePaise,
+    billCount: billCount ?? this.billCount,
+    bookingCount: bookingCount ?? this.bookingCount,
+    excludedPendingCount: excludedPendingCount ?? this.excludedPendingCount,
+    note: note ?? this.note,
+    createdAt: createdAt ?? this.createdAt,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+  );
+  RemittanceRow copyWithCompanion(RemittancesTableCompanion data) {
+    return RemittanceRow(
+      id: data.id.present ? data.id.value : this.id,
+      periodStart: data.periodStart.present
+          ? data.periodStart.value
+          : this.periodStart,
+      periodEnd: data.periodEnd.present ? data.periodEnd.value : this.periodEnd,
+      grossPaise: data.grossPaise.present
+          ? data.grossPaise.value
+          : this.grossPaise,
+      commissionPaise: data.commissionPaise.present
+          ? data.commissionPaise.value
+          : this.commissionPaise,
+      payablePaise: data.payablePaise.present
+          ? data.payablePaise.value
+          : this.payablePaise,
+      billCount: data.billCount.present ? data.billCount.value : this.billCount,
+      bookingCount: data.bookingCount.present
+          ? data.bookingCount.value
+          : this.bookingCount,
+      excludedPendingCount: data.excludedPendingCount.present
+          ? data.excludedPendingCount.value
+          : this.excludedPendingCount,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemittanceRow(')
+          ..write('id: $id, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('periodEnd: $periodEnd, ')
+          ..write('grossPaise: $grossPaise, ')
+          ..write('commissionPaise: $commissionPaise, ')
+          ..write('payablePaise: $payablePaise, ')
+          ..write('billCount: $billCount, ')
+          ..write('bookingCount: $bookingCount, ')
+          ..write('excludedPendingCount: $excludedPendingCount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    periodStart,
+    periodEnd,
+    grossPaise,
+    commissionPaise,
+    payablePaise,
+    billCount,
+    bookingCount,
+    excludedPendingCount,
+    note,
+    createdAt,
+    syncVersion,
+    deletedAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RemittanceRow &&
+          other.id == this.id &&
+          other.periodStart == this.periodStart &&
+          other.periodEnd == this.periodEnd &&
+          other.grossPaise == this.grossPaise &&
+          other.commissionPaise == this.commissionPaise &&
+          other.payablePaise == this.payablePaise &&
+          other.billCount == this.billCount &&
+          other.bookingCount == this.bookingCount &&
+          other.excludedPendingCount == this.excludedPendingCount &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RemittancesTableCompanion extends UpdateCompanion<RemittanceRow> {
+  final Value<String> id;
+  final Value<DateTime> periodStart;
+  final Value<DateTime> periodEnd;
+  final Value<int> grossPaise;
+  final Value<int> commissionPaise;
+  final Value<int> payablePaise;
+  final Value<int> billCount;
+  final Value<int> bookingCount;
+  final Value<int> excludedPendingCount;
+  final Value<String> note;
+  final Value<DateTime> createdAt;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> updatedAt;
+  final Value<int> rowid;
+  const RemittancesTableCompanion({
+    this.id = const Value.absent(),
+    this.periodStart = const Value.absent(),
+    this.periodEnd = const Value.absent(),
+    this.grossPaise = const Value.absent(),
+    this.commissionPaise = const Value.absent(),
+    this.payablePaise = const Value.absent(),
+    this.billCount = const Value.absent(),
+    this.bookingCount = const Value.absent(),
+    this.excludedPendingCount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemittancesTableCompanion.insert({
+    required String id,
+    required DateTime periodStart,
+    required DateTime periodEnd,
+    required int grossPaise,
+    required int commissionPaise,
+    required int payablePaise,
+    required int billCount,
+    required int bookingCount,
+    this.excludedPendingCount = const Value.absent(),
+    required String note,
+    required DateTime createdAt,
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       periodStart = Value(periodStart),
+       periodEnd = Value(periodEnd),
+       grossPaise = Value(grossPaise),
+       commissionPaise = Value(commissionPaise),
+       payablePaise = Value(payablePaise),
+       billCount = Value(billCount),
+       bookingCount = Value(bookingCount),
+       note = Value(note),
+       createdAt = Value(createdAt);
+  static Insertable<RemittanceRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? periodStart,
+    Expression<DateTime>? periodEnd,
+    Expression<int>? grossPaise,
+    Expression<int>? commissionPaise,
+    Expression<int>? payablePaise,
+    Expression<int>? billCount,
+    Expression<int>? bookingCount,
+    Expression<int>? excludedPendingCount,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (periodStart != null) 'period_start': periodStart,
+      if (periodEnd != null) 'period_end': periodEnd,
+      if (grossPaise != null) 'gross_paise': grossPaise,
+      if (commissionPaise != null) 'commission_paise': commissionPaise,
+      if (payablePaise != null) 'payable_paise': payablePaise,
+      if (billCount != null) 'bill_count': billCount,
+      if (bookingCount != null) 'booking_count': bookingCount,
+      if (excludedPendingCount != null)
+        'excluded_pending_count': excludedPendingCount,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemittancesTableCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? periodStart,
+    Value<DateTime>? periodEnd,
+    Value<int>? grossPaise,
+    Value<int>? commissionPaise,
+    Value<int>? payablePaise,
+    Value<int>? billCount,
+    Value<int>? bookingCount,
+    Value<int>? excludedPendingCount,
+    Value<String>? note,
+    Value<DateTime>? createdAt,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return RemittancesTableCompanion(
+      id: id ?? this.id,
+      periodStart: periodStart ?? this.periodStart,
+      periodEnd: periodEnd ?? this.periodEnd,
+      grossPaise: grossPaise ?? this.grossPaise,
+      commissionPaise: commissionPaise ?? this.commissionPaise,
+      payablePaise: payablePaise ?? this.payablePaise,
+      billCount: billCount ?? this.billCount,
+      bookingCount: bookingCount ?? this.bookingCount,
+      excludedPendingCount: excludedPendingCount ?? this.excludedPendingCount,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (periodStart.present) {
+      map['period_start'] = Variable<DateTime>(periodStart.value);
+    }
+    if (periodEnd.present) {
+      map['period_end'] = Variable<DateTime>(periodEnd.value);
+    }
+    if (grossPaise.present) {
+      map['gross_paise'] = Variable<int>(grossPaise.value);
+    }
+    if (commissionPaise.present) {
+      map['commission_paise'] = Variable<int>(commissionPaise.value);
+    }
+    if (payablePaise.present) {
+      map['payable_paise'] = Variable<int>(payablePaise.value);
+    }
+    if (billCount.present) {
+      map['bill_count'] = Variable<int>(billCount.value);
+    }
+    if (bookingCount.present) {
+      map['booking_count'] = Variable<int>(bookingCount.value);
+    }
+    if (excludedPendingCount.present) {
+      map['excluded_pending_count'] = Variable<int>(excludedPendingCount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemittancesTableCompanion(')
+          ..write('id: $id, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('periodEnd: $periodEnd, ')
+          ..write('grossPaise: $grossPaise, ')
+          ..write('commissionPaise: $commissionPaise, ')
+          ..write('payablePaise: $payablePaise, ')
+          ..write('billCount: $billCount, ')
+          ..write('bookingCount: $bookingCount, ')
+          ..write('excludedPendingCount: $excludedPendingCount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InvoicesTableTable extends InvoicesTable
+    with TableInfo<$InvoicesTableTable, InvoiceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvoicesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerIdMeta = const VerificationMeta(
+    'customerId',
+  );
+  @override
+  late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
+    'customer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerNameMeta = const VerificationMeta(
+    'customerName',
+  );
+  @override
+  late final GeneratedColumn<String> customerName = GeneratedColumn<String>(
+    'customer_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerPhoneMeta = const VerificationMeta(
+    'customerPhone',
+  );
+  @override
+  late final GeneratedColumn<String> customerPhone = GeneratedColumn<String>(
+    'customer_phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fromDateMeta = const VerificationMeta(
+    'fromDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fromDate = GeneratedColumn<DateTime>(
+    'from_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toDateMeta = const VerificationMeta('toDate');
+  @override
+  late final GeneratedColumn<DateTime> toDate = GeneratedColumn<DateTime>(
+    'to_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subtotalPaiseMeta = const VerificationMeta(
+    'subtotalPaise',
+  );
+  @override
+  late final GeneratedColumn<int> subtotalPaise = GeneratedColumn<int>(
+    'subtotal_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billCountMeta = const VerificationMeta(
+    'billCount',
+  );
+  @override
+  late final GeneratedColumn<int> billCount = GeneratedColumn<int>(
+    'bill_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _excludedPendingCountMeta =
+      const VerificationMeta('excludedPendingCount');
+  @override
+  late final GeneratedColumn<int> excludedPendingCount = GeneratedColumn<int>(
+    'excluded_pending_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _linesJsonMeta = const VerificationMeta(
+    'linesJson',
+  );
+  @override
+  late final GeneratedColumn<String> linesJson = GeneratedColumn<String>(
+    'lines_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncVersionMeta = const VerificationMeta(
+    'syncVersion',
+  );
+  @override
+  late final GeneratedColumn<int> syncVersion = GeneratedColumn<int>(
+    'sync_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    number,
+    customerId,
+    customerName,
+    customerPhone,
+    fromDate,
+    toDate,
+    subtotalPaise,
+    billCount,
+    excludedPendingCount,
+    linesJson,
+    createdAt,
+    syncVersion,
+    deletedAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'invoices_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InvoiceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('customer_id')) {
+      context.handle(
+        _customerIdMeta,
+        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_customerIdMeta);
+    }
+    if (data.containsKey('customer_name')) {
+      context.handle(
+        _customerNameMeta,
+        customerName.isAcceptableOrUnknown(
+          data['customer_name']!,
+          _customerNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_customerNameMeta);
+    }
+    if (data.containsKey('customer_phone')) {
+      context.handle(
+        _customerPhoneMeta,
+        customerPhone.isAcceptableOrUnknown(
+          data['customer_phone']!,
+          _customerPhoneMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_customerPhoneMeta);
+    }
+    if (data.containsKey('from_date')) {
+      context.handle(
+        _fromDateMeta,
+        fromDate.isAcceptableOrUnknown(data['from_date']!, _fromDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromDateMeta);
+    }
+    if (data.containsKey('to_date')) {
+      context.handle(
+        _toDateMeta,
+        toDate.isAcceptableOrUnknown(data['to_date']!, _toDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toDateMeta);
+    }
+    if (data.containsKey('subtotal_paise')) {
+      context.handle(
+        _subtotalPaiseMeta,
+        subtotalPaise.isAcceptableOrUnknown(
+          data['subtotal_paise']!,
+          _subtotalPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_subtotalPaiseMeta);
+    }
+    if (data.containsKey('bill_count')) {
+      context.handle(
+        _billCountMeta,
+        billCount.isAcceptableOrUnknown(data['bill_count']!, _billCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billCountMeta);
+    }
+    if (data.containsKey('excluded_pending_count')) {
+      context.handle(
+        _excludedPendingCountMeta,
+        excludedPendingCount.isAcceptableOrUnknown(
+          data['excluded_pending_count']!,
+          _excludedPendingCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lines_json')) {
+      context.handle(
+        _linesJsonMeta,
+        linesJson.isAcceptableOrUnknown(data['lines_json']!, _linesJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_linesJsonMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('sync_version')) {
+      context.handle(
+        _syncVersionMeta,
+        syncVersion.isAcceptableOrUnknown(
+          data['sync_version']!,
+          _syncVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InvoiceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InvoiceRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}number'],
+      )!,
+      customerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_id'],
+      )!,
+      customerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_name'],
+      )!,
+      customerPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_phone'],
+      )!,
+      fromDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}from_date'],
+      )!,
+      toDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}to_date'],
+      )!,
+      subtotalPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtotal_paise'],
+      )!,
+      billCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bill_count'],
+      )!,
+      excludedPendingCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}excluded_pending_count'],
+      )!,
+      linesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lines_json'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      syncVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_version'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
+    );
+  }
+
+  @override
+  $InvoicesTableTable createAlias(String alias) {
+    return $InvoicesTableTable(attachedDatabase, alias);
+  }
+}
+
+class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
+  final String id;
+  final String number;
+  final String customerId;
+  final String customerName;
+  final String customerPhone;
+  final DateTime fromDate;
+  final DateTime toDate;
+  final int subtotalPaise;
+  final int billCount;
+  final int excludedPendingCount;
+  final String linesJson;
+  final DateTime createdAt;
+  final int syncVersion;
+  final DateTime? deletedAt;
+  final DateTime? updatedAt;
+  const InvoiceRow({
+    required this.id,
+    required this.number,
+    required this.customerId,
+    required this.customerName,
+    required this.customerPhone,
+    required this.fromDate,
+    required this.toDate,
+    required this.subtotalPaise,
+    required this.billCount,
+    required this.excludedPendingCount,
+    required this.linesJson,
+    required this.createdAt,
+    required this.syncVersion,
+    this.deletedAt,
+    this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['number'] = Variable<String>(number);
+    map['customer_id'] = Variable<String>(customerId);
+    map['customer_name'] = Variable<String>(customerName);
+    map['customer_phone'] = Variable<String>(customerPhone);
+    map['from_date'] = Variable<DateTime>(fromDate);
+    map['to_date'] = Variable<DateTime>(toDate);
+    map['subtotal_paise'] = Variable<int>(subtotalPaise);
+    map['bill_count'] = Variable<int>(billCount);
+    map['excluded_pending_count'] = Variable<int>(excludedPendingCount);
+    map['lines_json'] = Variable<String>(linesJson);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['sync_version'] = Variable<int>(syncVersion);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    return map;
+  }
+
+  InvoicesTableCompanion toCompanion(bool nullToAbsent) {
+    return InvoicesTableCompanion(
+      id: Value(id),
+      number: Value(number),
+      customerId: Value(customerId),
+      customerName: Value(customerName),
+      customerPhone: Value(customerPhone),
+      fromDate: Value(fromDate),
+      toDate: Value(toDate),
+      subtotalPaise: Value(subtotalPaise),
+      billCount: Value(billCount),
+      excludedPendingCount: Value(excludedPendingCount),
+      linesJson: Value(linesJson),
+      createdAt: Value(createdAt),
+      syncVersion: Value(syncVersion),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+    );
+  }
+
+  factory InvoiceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InvoiceRow(
+      id: serializer.fromJson<String>(json['id']),
+      number: serializer.fromJson<String>(json['number']),
+      customerId: serializer.fromJson<String>(json['customerId']),
+      customerName: serializer.fromJson<String>(json['customerName']),
+      customerPhone: serializer.fromJson<String>(json['customerPhone']),
+      fromDate: serializer.fromJson<DateTime>(json['fromDate']),
+      toDate: serializer.fromJson<DateTime>(json['toDate']),
+      subtotalPaise: serializer.fromJson<int>(json['subtotalPaise']),
+      billCount: serializer.fromJson<int>(json['billCount']),
+      excludedPendingCount: serializer.fromJson<int>(
+        json['excludedPendingCount'],
+      ),
+      linesJson: serializer.fromJson<String>(json['linesJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      syncVersion: serializer.fromJson<int>(json['syncVersion']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'number': serializer.toJson<String>(number),
+      'customerId': serializer.toJson<String>(customerId),
+      'customerName': serializer.toJson<String>(customerName),
+      'customerPhone': serializer.toJson<String>(customerPhone),
+      'fromDate': serializer.toJson<DateTime>(fromDate),
+      'toDate': serializer.toJson<DateTime>(toDate),
+      'subtotalPaise': serializer.toJson<int>(subtotalPaise),
+      'billCount': serializer.toJson<int>(billCount),
+      'excludedPendingCount': serializer.toJson<int>(excludedPendingCount),
+      'linesJson': serializer.toJson<String>(linesJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'syncVersion': serializer.toJson<int>(syncVersion),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+    };
+  }
+
+  InvoiceRow copyWith({
+    String? id,
+    String? number,
+    String? customerId,
+    String? customerName,
+    String? customerPhone,
+    DateTime? fromDate,
+    DateTime? toDate,
+    int? subtotalPaise,
+    int? billCount,
+    int? excludedPendingCount,
+    String? linesJson,
+    DateTime? createdAt,
+    int? syncVersion,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
+  }) => InvoiceRow(
+    id: id ?? this.id,
+    number: number ?? this.number,
+    customerId: customerId ?? this.customerId,
+    customerName: customerName ?? this.customerName,
+    customerPhone: customerPhone ?? this.customerPhone,
+    fromDate: fromDate ?? this.fromDate,
+    toDate: toDate ?? this.toDate,
+    subtotalPaise: subtotalPaise ?? this.subtotalPaise,
+    billCount: billCount ?? this.billCount,
+    excludedPendingCount: excludedPendingCount ?? this.excludedPendingCount,
+    linesJson: linesJson ?? this.linesJson,
+    createdAt: createdAt ?? this.createdAt,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+  );
+  InvoiceRow copyWithCompanion(InvoicesTableCompanion data) {
+    return InvoiceRow(
+      id: data.id.present ? data.id.value : this.id,
+      number: data.number.present ? data.number.value : this.number,
+      customerId: data.customerId.present
+          ? data.customerId.value
+          : this.customerId,
+      customerName: data.customerName.present
+          ? data.customerName.value
+          : this.customerName,
+      customerPhone: data.customerPhone.present
+          ? data.customerPhone.value
+          : this.customerPhone,
+      fromDate: data.fromDate.present ? data.fromDate.value : this.fromDate,
+      toDate: data.toDate.present ? data.toDate.value : this.toDate,
+      subtotalPaise: data.subtotalPaise.present
+          ? data.subtotalPaise.value
+          : this.subtotalPaise,
+      billCount: data.billCount.present ? data.billCount.value : this.billCount,
+      excludedPendingCount: data.excludedPendingCount.present
+          ? data.excludedPendingCount.value
+          : this.excludedPendingCount,
+      linesJson: data.linesJson.present ? data.linesJson.value : this.linesJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      syncVersion: data.syncVersion.present
+          ? data.syncVersion.value
+          : this.syncVersion,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvoiceRow(')
+          ..write('id: $id, ')
+          ..write('number: $number, ')
+          ..write('customerId: $customerId, ')
+          ..write('customerName: $customerName, ')
+          ..write('customerPhone: $customerPhone, ')
+          ..write('fromDate: $fromDate, ')
+          ..write('toDate: $toDate, ')
+          ..write('subtotalPaise: $subtotalPaise, ')
+          ..write('billCount: $billCount, ')
+          ..write('excludedPendingCount: $excludedPendingCount, ')
+          ..write('linesJson: $linesJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    number,
+    customerId,
+    customerName,
+    customerPhone,
+    fromDate,
+    toDate,
+    subtotalPaise,
+    billCount,
+    excludedPendingCount,
+    linesJson,
+    createdAt,
+    syncVersion,
+    deletedAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InvoiceRow &&
+          other.id == this.id &&
+          other.number == this.number &&
+          other.customerId == this.customerId &&
+          other.customerName == this.customerName &&
+          other.customerPhone == this.customerPhone &&
+          other.fromDate == this.fromDate &&
+          other.toDate == this.toDate &&
+          other.subtotalPaise == this.subtotalPaise &&
+          other.billCount == this.billCount &&
+          other.excludedPendingCount == this.excludedPendingCount &&
+          other.linesJson == this.linesJson &&
+          other.createdAt == this.createdAt &&
+          other.syncVersion == this.syncVersion &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class InvoicesTableCompanion extends UpdateCompanion<InvoiceRow> {
+  final Value<String> id;
+  final Value<String> number;
+  final Value<String> customerId;
+  final Value<String> customerName;
+  final Value<String> customerPhone;
+  final Value<DateTime> fromDate;
+  final Value<DateTime> toDate;
+  final Value<int> subtotalPaise;
+  final Value<int> billCount;
+  final Value<int> excludedPendingCount;
+  final Value<String> linesJson;
+  final Value<DateTime> createdAt;
+  final Value<int> syncVersion;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> updatedAt;
+  final Value<int> rowid;
+  const InvoicesTableCompanion({
+    this.id = const Value.absent(),
+    this.number = const Value.absent(),
+    this.customerId = const Value.absent(),
+    this.customerName = const Value.absent(),
+    this.customerPhone = const Value.absent(),
+    this.fromDate = const Value.absent(),
+    this.toDate = const Value.absent(),
+    this.subtotalPaise = const Value.absent(),
+    this.billCount = const Value.absent(),
+    this.excludedPendingCount = const Value.absent(),
+    this.linesJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InvoicesTableCompanion.insert({
+    required String id,
+    required String number,
+    required String customerId,
+    required String customerName,
+    required String customerPhone,
+    required DateTime fromDate,
+    required DateTime toDate,
+    required int subtotalPaise,
+    required int billCount,
+    this.excludedPendingCount = const Value.absent(),
+    required String linesJson,
+    required DateTime createdAt,
+    this.syncVersion = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       number = Value(number),
+       customerId = Value(customerId),
+       customerName = Value(customerName),
+       customerPhone = Value(customerPhone),
+       fromDate = Value(fromDate),
+       toDate = Value(toDate),
+       subtotalPaise = Value(subtotalPaise),
+       billCount = Value(billCount),
+       linesJson = Value(linesJson),
+       createdAt = Value(createdAt);
+  static Insertable<InvoiceRow> custom({
+    Expression<String>? id,
+    Expression<String>? number,
+    Expression<String>? customerId,
+    Expression<String>? customerName,
+    Expression<String>? customerPhone,
+    Expression<DateTime>? fromDate,
+    Expression<DateTime>? toDate,
+    Expression<int>? subtotalPaise,
+    Expression<int>? billCount,
+    Expression<int>? excludedPendingCount,
+    Expression<String>? linesJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? syncVersion,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (number != null) 'number': number,
+      if (customerId != null) 'customer_id': customerId,
+      if (customerName != null) 'customer_name': customerName,
+      if (customerPhone != null) 'customer_phone': customerPhone,
+      if (fromDate != null) 'from_date': fromDate,
+      if (toDate != null) 'to_date': toDate,
+      if (subtotalPaise != null) 'subtotal_paise': subtotalPaise,
+      if (billCount != null) 'bill_count': billCount,
+      if (excludedPendingCount != null)
+        'excluded_pending_count': excludedPendingCount,
+      if (linesJson != null) 'lines_json': linesJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (syncVersion != null) 'sync_version': syncVersion,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InvoicesTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? number,
+    Value<String>? customerId,
+    Value<String>? customerName,
+    Value<String>? customerPhone,
+    Value<DateTime>? fromDate,
+    Value<DateTime>? toDate,
+    Value<int>? subtotalPaise,
+    Value<int>? billCount,
+    Value<int>? excludedPendingCount,
+    Value<String>? linesJson,
+    Value<DateTime>? createdAt,
+    Value<int>? syncVersion,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return InvoicesTableCompanion(
+      id: id ?? this.id,
+      number: number ?? this.number,
+      customerId: customerId ?? this.customerId,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      fromDate: fromDate ?? this.fromDate,
+      toDate: toDate ?? this.toDate,
+      subtotalPaise: subtotalPaise ?? this.subtotalPaise,
+      billCount: billCount ?? this.billCount,
+      excludedPendingCount: excludedPendingCount ?? this.excludedPendingCount,
+      linesJson: linesJson ?? this.linesJson,
+      createdAt: createdAt ?? this.createdAt,
+      syncVersion: syncVersion ?? this.syncVersion,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (customerId.present) {
+      map['customer_id'] = Variable<String>(customerId.value);
+    }
+    if (customerName.present) {
+      map['customer_name'] = Variable<String>(customerName.value);
+    }
+    if (customerPhone.present) {
+      map['customer_phone'] = Variable<String>(customerPhone.value);
+    }
+    if (fromDate.present) {
+      map['from_date'] = Variable<DateTime>(fromDate.value);
+    }
+    if (toDate.present) {
+      map['to_date'] = Variable<DateTime>(toDate.value);
+    }
+    if (subtotalPaise.present) {
+      map['subtotal_paise'] = Variable<int>(subtotalPaise.value);
+    }
+    if (billCount.present) {
+      map['bill_count'] = Variable<int>(billCount.value);
+    }
+    if (excludedPendingCount.present) {
+      map['excluded_pending_count'] = Variable<int>(excludedPendingCount.value);
+    }
+    if (linesJson.present) {
+      map['lines_json'] = Variable<String>(linesJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (syncVersion.present) {
+      map['sync_version'] = Variable<int>(syncVersion.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvoicesTableCompanion(')
+          ..write('id: $id, ')
+          ..write('number: $number, ')
+          ..write('customerId: $customerId, ')
+          ..write('customerName: $customerName, ')
+          ..write('customerPhone: $customerPhone, ')
+          ..write('fromDate: $fromDate, ')
+          ..write('toDate: $toDate, ')
+          ..write('subtotalPaise: $subtotalPaise, ')
+          ..write('billCount: $billCount, ')
+          ..write('excludedPendingCount: $excludedPendingCount, ')
+          ..write('linesJson: $linesJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncVersion: $syncVersion, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7240,6 +8941,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $BillActivityTableTable billActivityTable =
       $BillActivityTableTable(this);
+  late final $RemittancesTableTable remittancesTable = $RemittancesTableTable(
+    this,
+  );
+  late final $InvoicesTableTable invoicesTable = $InvoicesTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7256,6 +8961,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncConflictsTable,
     syncEventsTable,
     billActivityTable,
+    remittancesTable,
+    invoicesTable,
   ];
 }
 
@@ -10896,6 +12603,817 @@ typedef $$BillActivityTableTableProcessedTableManager =
       BillActivityRow,
       PrefetchHooks Function()
     >;
+typedef $$RemittancesTableTableCreateCompanionBuilder =
+    RemittancesTableCompanion Function({
+      required String id,
+      required DateTime periodStart,
+      required DateTime periodEnd,
+      required int grossPaise,
+      required int commissionPaise,
+      required int payablePaise,
+      required int billCount,
+      required int bookingCount,
+      Value<int> excludedPendingCount,
+      required String note,
+      required DateTime createdAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$RemittancesTableTableUpdateCompanionBuilder =
+    RemittancesTableCompanion Function({
+      Value<String> id,
+      Value<DateTime> periodStart,
+      Value<DateTime> periodEnd,
+      Value<int> grossPaise,
+      Value<int> commissionPaise,
+      Value<int> payablePaise,
+      Value<int> billCount,
+      Value<int> bookingCount,
+      Value<int> excludedPendingCount,
+      Value<String> note,
+      Value<DateTime> createdAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$RemittancesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $RemittancesTableTable> {
+  $$RemittancesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get periodEnd => $composableBuilder(
+    column: $table.periodEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get grossPaise => $composableBuilder(
+    column: $table.grossPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get commissionPaise => $composableBuilder(
+    column: $table.commissionPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get payablePaise => $composableBuilder(
+    column: $table.payablePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get billCount => $composableBuilder(
+    column: $table.billCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bookingCount => $composableBuilder(
+    column: $table.bookingCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get excludedPendingCount => $composableBuilder(
+    column: $table.excludedPendingCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemittancesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $RemittancesTableTable> {
+  $$RemittancesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get periodEnd => $composableBuilder(
+    column: $table.periodEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get grossPaise => $composableBuilder(
+    column: $table.grossPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get commissionPaise => $composableBuilder(
+    column: $table.commissionPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get payablePaise => $composableBuilder(
+    column: $table.payablePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get billCount => $composableBuilder(
+    column: $table.billCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bookingCount => $composableBuilder(
+    column: $table.bookingCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get excludedPendingCount => $composableBuilder(
+    column: $table.excludedPendingCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemittancesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RemittancesTableTable> {
+  $$RemittancesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get periodEnd =>
+      $composableBuilder(column: $table.periodEnd, builder: (column) => column);
+
+  GeneratedColumn<int> get grossPaise => $composableBuilder(
+    column: $table.grossPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get commissionPaise => $composableBuilder(
+    column: $table.commissionPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get payablePaise => $composableBuilder(
+    column: $table.payablePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get billCount =>
+      $composableBuilder(column: $table.billCount, builder: (column) => column);
+
+  GeneratedColumn<int> get bookingCount => $composableBuilder(
+    column: $table.bookingCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get excludedPendingCount => $composableBuilder(
+    column: $table.excludedPendingCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$RemittancesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RemittancesTableTable,
+          RemittanceRow,
+          $$RemittancesTableTableFilterComposer,
+          $$RemittancesTableTableOrderingComposer,
+          $$RemittancesTableTableAnnotationComposer,
+          $$RemittancesTableTableCreateCompanionBuilder,
+          $$RemittancesTableTableUpdateCompanionBuilder,
+          (
+            RemittanceRow,
+            BaseReferences<
+              _$AppDatabase,
+              $RemittancesTableTable,
+              RemittanceRow
+            >,
+          ),
+          RemittanceRow,
+          PrefetchHooks Function()
+        > {
+  $$RemittancesTableTableTableManager(
+    _$AppDatabase db,
+    $RemittancesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemittancesTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemittancesTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemittancesTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> periodStart = const Value.absent(),
+                Value<DateTime> periodEnd = const Value.absent(),
+                Value<int> grossPaise = const Value.absent(),
+                Value<int> commissionPaise = const Value.absent(),
+                Value<int> payablePaise = const Value.absent(),
+                Value<int> billCount = const Value.absent(),
+                Value<int> bookingCount = const Value.absent(),
+                Value<int> excludedPendingCount = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemittancesTableCompanion(
+                id: id,
+                periodStart: periodStart,
+                periodEnd: periodEnd,
+                grossPaise: grossPaise,
+                commissionPaise: commissionPaise,
+                payablePaise: payablePaise,
+                billCount: billCount,
+                bookingCount: bookingCount,
+                excludedPendingCount: excludedPendingCount,
+                note: note,
+                createdAt: createdAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime periodStart,
+                required DateTime periodEnd,
+                required int grossPaise,
+                required int commissionPaise,
+                required int payablePaise,
+                required int billCount,
+                required int bookingCount,
+                Value<int> excludedPendingCount = const Value.absent(),
+                required String note,
+                required DateTime createdAt,
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemittancesTableCompanion.insert(
+                id: id,
+                periodStart: periodStart,
+                periodEnd: periodEnd,
+                grossPaise: grossPaise,
+                commissionPaise: commissionPaise,
+                payablePaise: payablePaise,
+                billCount: billCount,
+                bookingCount: bookingCount,
+                excludedPendingCount: excludedPendingCount,
+                note: note,
+                createdAt: createdAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemittancesTableTable, RemittanceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RemittancesTableTable,
+                    RemittanceRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemittancesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RemittancesTableTable,
+      RemittanceRow,
+      $$RemittancesTableTableFilterComposer,
+      $$RemittancesTableTableOrderingComposer,
+      $$RemittancesTableTableAnnotationComposer,
+      $$RemittancesTableTableCreateCompanionBuilder,
+      $$RemittancesTableTableUpdateCompanionBuilder,
+      (
+        RemittanceRow,
+        BaseReferences<_$AppDatabase, $RemittancesTableTable, RemittanceRow>,
+      ),
+      RemittanceRow,
+      PrefetchHooks Function()
+    >;
+typedef $$InvoicesTableTableCreateCompanionBuilder =
+    InvoicesTableCompanion Function({
+      required String id,
+      required String number,
+      required String customerId,
+      required String customerName,
+      required String customerPhone,
+      required DateTime fromDate,
+      required DateTime toDate,
+      required int subtotalPaise,
+      required int billCount,
+      Value<int> excludedPendingCount,
+      required String linesJson,
+      required DateTime createdAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$InvoicesTableTableUpdateCompanionBuilder =
+    InvoicesTableCompanion Function({
+      Value<String> id,
+      Value<String> number,
+      Value<String> customerId,
+      Value<String> customerName,
+      Value<String> customerPhone,
+      Value<DateTime> fromDate,
+      Value<DateTime> toDate,
+      Value<int> subtotalPaise,
+      Value<int> billCount,
+      Value<int> excludedPendingCount,
+      Value<String> linesJson,
+      Value<DateTime> createdAt,
+      Value<int> syncVersion,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$InvoicesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $InvoicesTableTable> {
+  $$InvoicesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customerName => $composableBuilder(
+    column: $table.customerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customerPhone => $composableBuilder(
+    column: $table.customerPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fromDate => $composableBuilder(
+    column: $table.fromDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get toDate => $composableBuilder(
+    column: $table.toDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subtotalPaise => $composableBuilder(
+    column: $table.subtotalPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get billCount => $composableBuilder(
+    column: $table.billCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get excludedPendingCount => $composableBuilder(
+    column: $table.excludedPendingCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linesJson => $composableBuilder(
+    column: $table.linesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InvoicesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $InvoicesTableTable> {
+  $$InvoicesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customerName => $composableBuilder(
+    column: $table.customerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customerPhone => $composableBuilder(
+    column: $table.customerPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fromDate => $composableBuilder(
+    column: $table.fromDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get toDate => $composableBuilder(
+    column: $table.toDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subtotalPaise => $composableBuilder(
+    column: $table.subtotalPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get billCount => $composableBuilder(
+    column: $table.billCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get excludedPendingCount => $composableBuilder(
+    column: $table.excludedPendingCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linesJson => $composableBuilder(
+    column: $table.linesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InvoicesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InvoicesTableTable> {
+  $$InvoicesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customerName => $composableBuilder(
+    column: $table.customerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customerPhone => $composableBuilder(
+    column: $table.customerPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fromDate =>
+      $composableBuilder(column: $table.fromDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get toDate =>
+      $composableBuilder(column: $table.toDate, builder: (column) => column);
+
+  GeneratedColumn<int> get subtotalPaise => $composableBuilder(
+    column: $table.subtotalPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get billCount =>
+      $composableBuilder(column: $table.billCount, builder: (column) => column);
+
+  GeneratedColumn<int> get excludedPendingCount => $composableBuilder(
+    column: $table.excludedPendingCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linesJson =>
+      $composableBuilder(column: $table.linesJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get syncVersion => $composableBuilder(
+    column: $table.syncVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$InvoicesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InvoicesTableTable,
+          InvoiceRow,
+          $$InvoicesTableTableFilterComposer,
+          $$InvoicesTableTableOrderingComposer,
+          $$InvoicesTableTableAnnotationComposer,
+          $$InvoicesTableTableCreateCompanionBuilder,
+          $$InvoicesTableTableUpdateCompanionBuilder,
+          (
+            InvoiceRow,
+            BaseReferences<_$AppDatabase, $InvoicesTableTable, InvoiceRow>,
+          ),
+          InvoiceRow,
+          PrefetchHooks Function()
+        > {
+  $$InvoicesTableTableTableManager(_$AppDatabase db, $InvoicesTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InvoicesTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InvoicesTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InvoicesTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> number = const Value.absent(),
+                Value<String> customerId = const Value.absent(),
+                Value<String> customerName = const Value.absent(),
+                Value<String> customerPhone = const Value.absent(),
+                Value<DateTime> fromDate = const Value.absent(),
+                Value<DateTime> toDate = const Value.absent(),
+                Value<int> subtotalPaise = const Value.absent(),
+                Value<int> billCount = const Value.absent(),
+                Value<int> excludedPendingCount = const Value.absent(),
+                Value<String> linesJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InvoicesTableCompanion(
+                id: id,
+                number: number,
+                customerId: customerId,
+                customerName: customerName,
+                customerPhone: customerPhone,
+                fromDate: fromDate,
+                toDate: toDate,
+                subtotalPaise: subtotalPaise,
+                billCount: billCount,
+                excludedPendingCount: excludedPendingCount,
+                linesJson: linesJson,
+                createdAt: createdAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String number,
+                required String customerId,
+                required String customerName,
+                required String customerPhone,
+                required DateTime fromDate,
+                required DateTime toDate,
+                required int subtotalPaise,
+                required int billCount,
+                Value<int> excludedPendingCount = const Value.absent(),
+                required String linesJson,
+                required DateTime createdAt,
+                Value<int> syncVersion = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InvoicesTableCompanion.insert(
+                id: id,
+                number: number,
+                customerId: customerId,
+                customerName: customerName,
+                customerPhone: customerPhone,
+                fromDate: fromDate,
+                toDate: toDate,
+                subtotalPaise: subtotalPaise,
+                billCount: billCount,
+                excludedPendingCount: excludedPendingCount,
+                linesJson: linesJson,
+                createdAt: createdAt,
+                syncVersion: syncVersion,
+                deletedAt: deletedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InvoicesTableTable, InvoiceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $InvoicesTableTable,
+                    InvoiceRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InvoicesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InvoicesTableTable,
+      InvoiceRow,
+      $$InvoicesTableTableFilterComposer,
+      $$InvoicesTableTableOrderingComposer,
+      $$InvoicesTableTableAnnotationComposer,
+      $$InvoicesTableTableCreateCompanionBuilder,
+      $$InvoicesTableTableUpdateCompanionBuilder,
+      (
+        InvoiceRow,
+        BaseReferences<_$AppDatabase, $InvoicesTableTable, InvoiceRow>,
+      ),
+      InvoiceRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10922,4 +13440,8 @@ class $AppDatabaseManager {
       $$SyncEventsTableTableTableManager(_db, _db.syncEventsTable);
   $$BillActivityTableTableTableManager get billActivityTable =>
       $$BillActivityTableTableTableManager(_db, _db.billActivityTable);
+  $$RemittancesTableTableTableManager get remittancesTable =>
+      $$RemittancesTableTableTableManager(_db, _db.remittancesTable);
+  $$InvoicesTableTableTableManager get invoicesTable =>
+      $$InvoicesTableTableTableManager(_db, _db.invoicesTable);
 }

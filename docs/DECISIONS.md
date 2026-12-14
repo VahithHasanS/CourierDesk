@@ -349,3 +349,18 @@ regression-tested at the same version. There is no database schema change
 and no sync protocol change: desktop uses the existing v6 schema and the
 existing server. Any future desktop feature that needs a schema or
 protocol change requires its own ADR and explicit owner approval.
+
+## ADR-036 — Remittance statements and invoices join v2.0.0 (schema v7)
+
+Accepted 2026-12-14 (owner-approved; supersedes ADR-035's "no schema change"
+for these features only). The owner folded three features into v2.0.0:
+remittance statements, customer invoices, and complaint upgrades. Client
+schema v7 adds `remittances` and `invoices` (immutable snapshots with frozen
+figures/lines, synced like bills/customers with version+ tombstone columns);
+backup format v5 carries both (v1–v4 files still restore). Server migration
+0003 adds the mirror tables and two sync entities; no protocol change (same
+push/pull/conflict machinery). Remittances snapshot gross/commission/payable
+for a period at creation — amount-pending bills are excluded and counted,
+never estimated. Invoices are auto-numbered per calendar year
+(`INV-<year>-<seq>`), priced bills only, lines frozen at issue. Roles &
+login (Phase 4) need no schema change (server `role` column already exists).

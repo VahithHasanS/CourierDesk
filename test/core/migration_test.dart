@@ -162,4 +162,64 @@ CREATE TABLE bill_payments_table (
       expect(await db.loadBulkDocuments(), hasLength(1));
     },
   );
+
+  test('v6 database gains remittance + invoice tables (v7)', () async {
+    final dir = await Directory.systemTemp.createTemp('courierdesk_mig7_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v6.db');
+
+    // A bare v6 file: the v7 step only creates the two new tables.
+    final raw = sqlite3.sqlite3.open(file.path);
+    raw.execute('PRAGMA user_version = 6');
+    raw.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    expect(await db.loadRemittances(), isEmpty);
+    expect(await db.loadInvoices(), isEmpty);
+
+    final remittance = Remittance(
+      id: 'r1',
+      periodStart: DateTime(2026, 12, 1),
+      periodEnd: DateTime(2026, 12, 7),
+      grossPaise: 1757400,
+      commissionPaise: 439350,
+      payablePaise: 1318050,
+      billCount: 9,
+      bookingCount: 82,
+      excludedPendingCount: 1,
+      createdAt: DateTime(2026, 12, 14),
+    );
+    await db.upsertRemittance(remittance);
+    expect((await db.loadRemittances()).single.grossPaise, 1757400);
+
+    final invoice = Invoice(
+      id: 'i1',
+      number: 'INV-2026-0001',
+      customerId: 'c1',
+      customerName: 'Ravi Kumar',
+      fromDate: DateTime(2026, 12, 1),
+      toDate: DateTime(2026, 12, 31),
+      subtotalPaise: 185000,
+      billCount: 1,
+      lines: [
+        InvoiceLine(
+          billId: 'b1',
+          billNo: 'CD-1',
+          date: DateTime(2026, 12, 10),
+          toName: 'Ravi Kumar',
+          toCity: 'Chennai',
+          actualPaise: 185000,
+          paidPaise: 100000,
+        ),
+      ],
+      createdAt: DateTime(2026, 12, 14),
+    );
+    await db.upsertInvoice(invoice);
+    final loaded = (await db.loadInvoices()).single;
+    expect(loaded.number, 'INV-2026-0001');
+    expect(loaded.lines.single.billNo, 'CD-1');
+    expect(loaded.lines.single.paidPaise, 100000);
+  });
 }

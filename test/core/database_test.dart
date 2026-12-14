@@ -237,6 +237,56 @@ void main() {
       expect(await db.loadComplaints(), isEmpty);
     });
 
+    test('remittances and invoices persist via controllers', () async {
+      final remittance = Remittance(
+        id: 'r1',
+        periodStart: DateTime(2026, 12, 1),
+        periodEnd: DateTime(2026, 12, 7),
+        grossPaise: 100000,
+        commissionPaise: 25000,
+        payablePaise: 75000,
+        billCount: 2,
+        bookingCount: 2,
+        createdAt: DateTime(2026, 12, 14),
+      );
+      final invoice = Invoice(
+        id: 'i1',
+        number: 'INV-2026-0001',
+        customerId: 'c1',
+        customerName: 'Ravi Kumar',
+        fromDate: DateTime(2026, 12, 1),
+        toDate: DateTime(2026, 12, 31),
+        subtotalPaise: 185000,
+        billCount: 1,
+        lines: [
+          InvoiceLine(
+            billId: 'b1',
+            billNo: 'CD-1',
+            date: DateTime(2026, 12, 10),
+            toName: 'Ravi Kumar',
+            toCity: 'Chennai',
+            actualPaise: 185000,
+            paidPaise: 0,
+          ),
+        ],
+        createdAt: DateTime(2026, 12, 14),
+      );
+
+      container.read(remittancesProvider.notifier).add(remittance);
+      container.read(invoicesProvider.notifier).add(invoice);
+      await untilTrue(() async => (await db.loadRemittances()).length == 1);
+      await untilTrue(() async => (await db.loadInvoices()).length == 1);
+      expect(container.read(remittancesProvider).single.id, 'r1');
+      expect((await db.loadInvoices()).single.lines.single.billNo, 'CD-1');
+
+      container.read(invoicesProvider.notifier).remove('i1');
+      await untilTrue(() async => (await db.loadInvoices()).isEmpty);
+      expect(container.read(invoicesProvider), isEmpty);
+
+      container.read(remittancesProvider.notifier).replaceAll(const []);
+      await untilTrue(() async => (await db.loadRemittances()).isEmpty);
+    });
+
     test('replaceAllBills swaps the whole table (restore path)', () async {
       final bill = container
           .read(billsProvider.notifier)

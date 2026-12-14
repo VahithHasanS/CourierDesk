@@ -174,6 +174,17 @@ completed/updated/deleted, and bill deleted. Activity rows survive bill
 deletion (audit retention) and are included in backup files
 (`billActivity`, backup version 4 — older files restore with none).
 
+## Remittance + invoice entities (schema v7, server migration 0003)
+
+`remittances` and `invoices` sync like bills/customers (versioned rows,
+tombstone deletes, conflict on stale baseSeq). Invoice lines travel as the
+`lines_json` TEXT column (the client encodes its line snapshots into one
+JSON string; backup files embed them as a list — the codec accepts both).
+Backup version 5 carries both collections; older files restore with none.
+The server must run migration 0003 before clients push these entities —
+older servers reject unknown entities per-op and the client keeps them
+queued offline-first.
+
 ## Desktop clients (v2.0.0)
 
 No protocol change. Desktop uses the same auth, outbox, push/pull, conflict and

@@ -865,6 +865,22 @@ class SyncCoordinator {
             updatedAt: DateTime.now(),
           ),
         );
+      case 'remittances':
+        await db.upsertRemittance(
+          BackupCodec.remittanceFromJson(payload).copyWith(
+            syncVersion: seq,
+            clearDeletedAt: true,
+            updatedAt: DateTime.now(),
+          ),
+        );
+      case 'invoices':
+        await db.upsertInvoice(
+          BackupCodec.invoiceFromJson(payload).copyWith(
+            syncVersion: seq,
+            clearDeletedAt: true,
+            updatedAt: DateTime.now(),
+          ),
+        );
     }
   }
 
@@ -901,6 +917,14 @@ class SyncCoordinator {
       case 'complaints':
         await (db.delete(
           db.complaintsTable,
+        )..where((t) => t.id.equals(entityId))).go();
+      case 'remittances':
+        await (db.delete(
+          db.remittancesTable,
+        )..where((t) => t.id.equals(entityId))).go();
+      case 'invoices':
+        await (db.delete(
+          db.invoicesTable,
         )..where((t) => t.id.equals(entityId))).go();
     }
   }

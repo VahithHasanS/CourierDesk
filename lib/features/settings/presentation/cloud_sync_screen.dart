@@ -782,6 +782,9 @@ class _AnalysisSection extends ConsumerWidget {
     'customers': 'Customers',
     'expenses': 'Expenses',
     'complaints': 'Complaints',
+    'bill_activity': 'Bill activity',
+    'remittances': 'Remittances',
+    'invoices': 'Invoices',
   };
 
   String _durationText(int ms) {

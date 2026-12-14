@@ -178,21 +178,13 @@ Index: bill_id, status, occurred_at.
 
 Resolution: most specific partner+source, then partner, then source, then global; highest priority breaks ties.
 
-### remittances (settlements)
+### remittances (settlements, schema v7 — implemented)
 
-| Column | Type | Notes |
-|---|---|---|
-| id | text PK | |
-| courier_partner_id | text? | null = consolidated |
-| period_start / period_end | int | week/month |
-| amount_paise | int | > 0 |
-| paid_at | int | |
-| method | text | |
-| reference | text? | |
-| note | text? | |
-| created_at / updated_at / deleted_at | int | |
-
-Courier payable for a period = sum of bill `courier_payable_paise` for that period − remittances. v1 does not allocate remittances to individual bills; it reconciles at period/partner level. Allocation can be added later without changing bills.
+Living table: `remittances_table` (see "Schema v7" below for the shipped
+shape). The blueprint columns above (partner/paid_at allocation) were
+superseded by ADR-036: a remittance is a **statement snapshot** for a
+period (gross, commission, payable, counts, excluded-pending count),
+created from priced bills and never rewritten by later bill edits.
 
 ### shipment_events
 
@@ -329,9 +321,29 @@ Schema **v5** adds `sync_events` (id, at, kind, summary, pushed, pulled,
 duration_ms, ok) — the local sync activity history behind
 Settings → Cloud sync → Sync analysis. Newest 100 rows kept.
 
+## Schema v7 — remittances + invoices (2026-12-14, ADR-036)
+
+Client (migration `from < 7` creates both tables; existing data untouched):
+
+- `remittances_table` — id, period_start/period_end (datetime), gross_paise,
+  commission_paise, payable_paise, bill_count, booking_count,
+  excluded_pending_count, note, created_at + sync_version/deleted_at/updated_at.
+- `invoices_table` — id, number (`INV-<year>-<seq>`), customer_id,
+  customer_name/customer_phone (snapshotted), from_date/to_date,
+  subtotal_paise, bill_count, excluded_pending_count, lines_json (frozen
+  line snapshots: bill_id, bill_no, date, to_name, to_city, actual_paise,
+  paid_paise), created_at + sync columns.
+
+Server (`0003_remittances_invoices.sql`): mirror tables with `account_id`,
+BIGINT paise, `version_seq`, `deleted_at`, `updated_at`; sync entities
+`remittances` + `invoices` (invoice lines travel as the `lines_json` string).
+Backup format **v5** adds `remittances` + `invoices` arrays; v1–v4 restore
+with empty lists. Both tables join RESET wipe, epoch-reset wipe and restore
+replace-all.
+
 ## Desktop edition (v2.0.0)
 
-No schema change. Desktop reads and writes the same Drift database (schema v6)
+Desktop reads and writes the same Drift database (schema v7 since ADR-036)
 through the same DAOs and controllers. Desktop-only UI preferences (window
 bounds, splitter widths, column layout, density, saved views, composer drafts)
 are stored in local preferences, are not part of any synced entity, and must

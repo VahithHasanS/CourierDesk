@@ -606,3 +606,157 @@ class BillPayment {
   final DateTime paidAt;
   final String note;
 }
+
+/// Remittance statement to the courier company (schema v7): an immutable
+/// snapshot for one period — booked value, the branch's kept commission and
+/// the payable remainder. Amount-pending bills are excluded (and counted)
+/// until priced; later bill edits never rewrite a saved statement.
+class Remittance {
+  const Remittance({
+    required this.id,
+    required this.periodStart,
+    required this.periodEnd,
+    required this.grossPaise,
+    required this.commissionPaise,
+    required this.payablePaise,
+    required this.billCount,
+    required this.bookingCount,
+    this.excludedPendingCount = 0,
+    this.note = '',
+    required this.createdAt,
+    this.updatedAt,
+    this.syncVersion = 0,
+    this.deletedAt,
+  });
+
+  final String id;
+  final DateTime periodStart;
+  final DateTime periodEnd;
+  final int grossPaise;
+  final int commissionPaise;
+  final int payablePaise;
+
+  /// Bill records in the period (bulk counts once).
+  final int billCount;
+
+  /// Documents booked (bulk counts its quantity).
+  final int bookingCount;
+
+  /// Amount-pending bills in the period, excluded until priced.
+  final int excludedPendingCount;
+  final String note;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+  final int syncVersion;
+  final DateTime? deletedAt;
+
+  Remittance copyWith({
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    DateTime? updatedAt,
+  }) => Remittance(
+    id: id,
+    periodStart: periodStart,
+    periodEnd: periodEnd,
+    grossPaise: grossPaise,
+    commissionPaise: commissionPaise,
+    payablePaise: payablePaise,
+    billCount: billCount,
+    bookingCount: bookingCount,
+    excludedPendingCount: excludedPendingCount,
+    note: note,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+  );
+}
+
+/// One priced bill frozen into an [Invoice] at issue time.
+class InvoiceLine {
+  const InvoiceLine({
+    required this.billId,
+    required this.billNo,
+    required this.date,
+    required this.toName,
+    required this.toCity,
+    required this.actualPaise,
+    required this.paidPaise,
+  });
+
+  final String billId;
+  final String billNo;
+  final DateTime date;
+  final String toName;
+  final String toCity;
+  final int actualPaise;
+  final int paidPaise;
+}
+
+/// Customer invoice (schema v7): an auto-numbered, stored statement of one
+/// customer's priced bills inside a date range, with line snapshots so the
+/// document never changes after issue. Unpriced (amount-pending) bills are
+/// excluded and counted.
+class Invoice {
+  const Invoice({
+    required this.id,
+    required this.number,
+    required this.customerId,
+    required this.customerName,
+    this.customerPhone = '',
+    required this.fromDate,
+    required this.toDate,
+    required this.subtotalPaise,
+    required this.billCount,
+    this.excludedPendingCount = 0,
+    this.lines = const [],
+    required this.createdAt,
+    this.updatedAt,
+    this.syncVersion = 0,
+    this.deletedAt,
+  });
+
+  final String id;
+
+  /// Auto-numbered, e.g. `INV-2026-0001` (per calendar year).
+  final String number;
+  final String customerId;
+
+  /// Snapshotted at issue time.
+  final String customerName;
+  final String customerPhone;
+  final DateTime fromDate;
+  final DateTime toDate;
+  final int subtotalPaise;
+  final int billCount;
+  final int excludedPendingCount;
+  final List<InvoiceLine> lines;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+  final int syncVersion;
+  final DateTime? deletedAt;
+
+  Invoice copyWith({
+    int? syncVersion,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    DateTime? updatedAt,
+  }) => Invoice(
+    id: id,
+    number: number,
+    customerId: customerId,
+    customerName: customerName,
+    customerPhone: customerPhone,
+    fromDate: fromDate,
+    toDate: toDate,
+    subtotalPaise: subtotalPaise,
+    billCount: billCount,
+    excludedPendingCount: excludedPendingCount,
+    lines: lines,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncVersion: syncVersion ?? this.syncVersion,
+    deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+  );
+}

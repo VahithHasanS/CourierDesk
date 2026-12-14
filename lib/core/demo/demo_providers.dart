@@ -740,6 +740,122 @@ class ComplaintsController extends Notifier<List<Complaint>> {
   }
 }
 
+/// Saved remittance statements (schema v7). Immutable once created; the
+/// only mutations are add, remove (tombstoned for sync) and restore
+/// replace-all.
+class RemittancesController extends Notifier<List<Remittance>> {
+  @override
+  List<Remittance> build() => ref.watch(initialRemittancesProvider);
+
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence, same policy as the other controllers.
+      }
+    }());
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllRemittances());
+  }
+
+  void replaceAll(List<Remittance> remittances) {
+    final previous = state;
+    state = remittances;
+    final incomingIds = remittances.map((r) => r.id).toSet();
+    _persist(ref, (db) => db.replaceAllRemittances(remittances), [
+      for (final r in remittances) remittanceDraft(r, baseSeq: r.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('remittances', old.id, old.syncVersion),
+    ]);
+  }
+
+  void add(Remittance remittance) {
+    state = [remittance, ...state];
+    _persist(ref, (db) => db.upsertRemittance(remittance), [
+      remittanceDraft(remittance, baseSeq: 0),
+    ]);
+  }
+
+  void remove(String id) {
+    final before = state.firstWhereOrNull((r) => r.id == id);
+    if (before == null) return;
+    state = state.where((r) => r.id != id).toList();
+    _persist(ref, (db) => db.deleteRemittance(id), [
+      deleteDraft('remittances', id, before.syncVersion),
+    ]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadRemittances();
+  }
+}
+
+/// Saved customer invoices (schema v7). Same lifecycle as remittances.
+class InvoicesController extends Notifier<List<Invoice>> {
+  @override
+  List<Invoice> build() => ref.watch(initialInvoicesProvider);
+
+  void _save(Future<void> Function(AppDatabase) op) {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    unawaited(() async {
+      try {
+        await op(db);
+      } catch (_) {
+        // Best-effort persistence, same policy as the other controllers.
+      }
+    }());
+  }
+
+  void clearAll() {
+    state = const [];
+    _save((db) => db.deleteAllInvoices());
+  }
+
+  void replaceAll(List<Invoice> invoices) {
+    final previous = state;
+    state = invoices;
+    final incomingIds = invoices.map((i) => i.id).toSet();
+    _persist(ref, (db) => db.replaceAllInvoices(invoices), [
+      for (final i in invoices) invoiceDraft(i, baseSeq: i.syncVersion),
+      for (final old in previous)
+        if (!incomingIds.contains(old.id))
+          deleteDraft('invoices', old.id, old.syncVersion),
+    ]);
+  }
+
+  void add(Invoice invoice) {
+    state = [invoice, ...state];
+    _persist(ref, (db) => db.upsertInvoice(invoice), [
+      invoiceDraft(invoice, baseSeq: 0),
+    ]);
+  }
+
+  void remove(String id) {
+    final before = state.firstWhereOrNull((i) => i.id == id);
+    if (before == null) return;
+    state = state.where((i) => i.id != id).toList();
+    _persist(ref, (db) => db.deleteInvoice(id), [
+      deleteDraft('invoices', id, before.syncVersion),
+    ]);
+  }
+
+  Future<void> reloadFromDb() async {
+    final db = ref.read(appDatabaseProvider);
+    if (db == null) return;
+    state = await db.loadInvoices();
+  }
+}
+
 /// Records loaded from Drift in `main` before the first frame. Empty by
 /// default (tests, web), so controllers start from these and then own state.
 /// Auditable payments ledger (schema v2). Bills derive paid totals and
@@ -909,6 +1025,8 @@ final initialBulkDocumentsProvider = Provider<List<BulkDocument>>(
 final initialCustomersProvider = Provider<List<Customer>>((_) => const []);
 final initialExpensesProvider = Provider<List<Expense>>((_) => const []);
 final initialComplaintsProvider = Provider<List<Complaint>>((_) => const []);
+final initialRemittancesProvider = Provider<List<Remittance>>((_) => const []);
+final initialInvoicesProvider = Provider<List<Invoice>>((_) => const []);
 
 final billsProvider = NotifierProvider<BillsController, List<Bill>>(
   BillsController.new,
@@ -967,6 +1085,15 @@ final openComplaintsProvider = Provider<List<Complaint>>((ref) {
       .where((complaint) => complaint.status != ComplaintStatus.resolved)
       .toList();
 });
+
+final remittancesProvider =
+    NotifierProvider<RemittancesController, List<Remittance>>(
+      RemittancesController.new,
+    );
+
+final invoicesProvider = NotifierProvider<InvoicesController, List<Invoice>>(
+  InvoicesController.new,
+);
 
 final customersProvider = NotifierProvider<CustomersController, List<Customer>>(
   CustomersController.new,

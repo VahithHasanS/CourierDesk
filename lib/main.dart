@@ -45,6 +45,12 @@ Future<void> main() async {
   final initialBulkDocuments = database == null
       ? <BulkDocument>[]
       : await database.loadBulkDocuments();
+  final initialRemittances = database == null
+      ? <Remittance>[]
+      : await database.loadRemittances();
+  final initialInvoices = database == null
+      ? <Invoice>[]
+      : await database.loadInvoices();
 
   final appPrefs = AppPreferences(preferences);
 
@@ -84,6 +90,8 @@ Future<void> main() async {
         initialComplaintsProvider.overrideWithValue(initialComplaints),
         initialPaymentsProvider.overrideWithValue(initialPayments),
         initialBulkDocumentsProvider.overrideWithValue(initialBulkDocuments),
+        initialRemittancesProvider.overrideWithValue(initialRemittances),
+        initialInvoicesProvider.overrideWithValue(initialInvoices),
         lockServiceProvider.overrideWithValue(
           PinLockService(
             storage: KeyringStoragePort(

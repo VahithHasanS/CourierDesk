@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:courierdesk/core/documents/backup_codec.dart';
 import 'package:courierdesk/core/demo/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,6 +223,65 @@ void main() {
         expect(restored.paymentStatus, PaymentStatus.paid);
       },
     );
+
+    test('remittance and invoice round-trip (v5)', () {
+      final remittance = Remittance(
+        id: 'r1',
+        periodStart: DateTime(2026, 12, 1),
+        periodEnd: DateTime(2026, 12, 7),
+        grossPaise: 1757400,
+        commissionPaise: 439350,
+        payablePaise: 1318050,
+        billCount: 9,
+        bookingCount: 82,
+        excludedPendingCount: 2,
+        note: 'Week 1',
+        createdAt: DateTime(2026, 12, 14, 10),
+      );
+      final r = BackupCodec.remittanceFromJson(
+        BackupCodec.remittanceToJson(remittance),
+      );
+      expect(r.grossPaise, 1757400);
+      expect(r.payablePaise, 1318050);
+      expect(r.excludedPendingCount, 2);
+      expect(r.note, 'Week 1');
+
+      final invoice = Invoice(
+        id: 'i1',
+        number: 'INV-2026-0001',
+        customerId: 'c1',
+        customerName: 'Ravi Kumar',
+        customerPhone: '9842099887',
+        fromDate: DateTime(2026, 12, 1),
+        toDate: DateTime(2026, 12, 31),
+        subtotalPaise: 185000,
+        billCount: 1,
+        lines: [
+          InvoiceLine(
+            billId: 'b1',
+            billNo: 'CD-1',
+            date: DateTime(2026, 12, 10),
+            toName: 'Ravi Kumar',
+            toCity: 'Chennai',
+            actualPaise: 185000,
+            paidPaise: 100000,
+          ),
+        ],
+        createdAt: DateTime(2026, 12, 14, 11),
+      );
+      final parsed = BackupCodec.invoiceFromJson(
+        BackupCodec.invoiceToJson(invoice),
+      );
+      expect(parsed.number, 'INV-2026-0001');
+      expect(parsed.lines.single.actualPaise, 185000);
+
+      // Sync payloads carry linesJson as a string — same invoice parses.
+      final syncPayload = BackupCodec.invoiceToJson(invoice);
+      syncPayload['linesJson'] = jsonEncode(syncPayload.remove('lines'));
+      final fromSync = BackupCodec.invoiceFromJson(syncPayload);
+      expect(fromSync.lines.single.billNo, 'CD-1');
+      expect(fromSync.customerPhone, '9842099887');
+    });
 
     test('bulk document round-trips its consignee and stage', () {
       final document = BulkDocument(

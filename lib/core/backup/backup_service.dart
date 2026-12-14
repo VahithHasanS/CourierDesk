@@ -47,6 +47,8 @@ class BackupPreview {
     required this.payments,
     required this.bulkDocuments,
     required this.billActivities,
+    this.remittances = const [],
+    this.invoices = const [],
   });
 
   final Map<String, dynamic> data;
@@ -57,6 +59,8 @@ class BackupPreview {
   final List<BillPayment>? payments;
   final List<BulkDocument> bulkDocuments;
   final List<BillActivity> billActivities;
+  final List<Remittance> remittances;
+  final List<Invoice> invoices;
 
   String get exportedAt => data['exportedAt'] as String? ?? 'unknown date';
 
@@ -80,11 +84,13 @@ Map<String, dynamic> backupPayload({
   required List<Customer> customers,
   required List<Expense> expenses,
   required List<Complaint> complaints,
+  List<Remittance> remittances = const [],
+  List<Invoice> invoices = const [],
   DateTime? exportedAt,
 }) {
   return {
     'app': 'courierdesk',
-    'version': 4,
+    'version': 5,
     'exportedAt': (exportedAt ?? DateTime.now()).toIso8601String(),
     'bills': bills.map(BackupCodec.billToJson).toList(),
     'payments': payments.map(BackupCodec.paymentToJson).toList(),
@@ -93,6 +99,8 @@ Map<String, dynamic> backupPayload({
     'customers': customers.map(BackupCodec.customerToJson).toList(),
     'expenses': expenses.map(BackupCodec.expenseToJson).toList(),
     'complaints': complaints.map(BackupCodec.complaintToJson).toList(),
+    'remittances': remittances.map(BackupCodec.remittanceToJson).toList(),
+    'invoices': invoices.map(BackupCodec.invoiceToJson).toList(),
   };
 }
 
@@ -109,6 +117,8 @@ Future<Map<String, dynamic>> backupPayloadFrom(WidgetRef ref) async {
     customers: ref.read(customersProvider),
     expenses: ref.read(expensesProvider),
     complaints: ref.read(complaintsProvider),
+    remittances: ref.read(remittancesProvider),
+    invoices: ref.read(invoicesProvider),
   );
 }
 
@@ -230,6 +240,8 @@ BackupPreview parseBackup(String raw) {
         data['billActivity'],
         BackupCodec.billActivityFromJson,
       ),
+      remittances: parsed(data['remittances'], BackupCodec.remittanceFromJson),
+      invoices: parsed(data['invoices'], BackupCodec.invoiceFromJson),
     );
   } on Object catch (error) {
     throw FormatException('Not a CourierDesk backup: $error');
@@ -247,6 +259,8 @@ Future<void> applyBackup(WidgetRef ref, BackupPreview preview) async {
   ref.read(expensesProvider.notifier).replaceAll(preview.expenses);
   ref.read(complaintsProvider.notifier).replaceAll(preview.complaints);
   ref.read(bulkDocumentsProvider.notifier).replaceAll(preview.bulkDocuments);
+  ref.read(remittancesProvider.notifier).replaceAll(preview.remittances);
+  ref.read(invoicesProvider.notifier).replaceAll(preview.invoices);
   final database = ref.read(appDatabaseProvider);
   if (database != null) {
     await database.replaceAllBillActivity(preview.billActivities);

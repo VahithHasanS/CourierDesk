@@ -62,6 +62,10 @@ Map<String, dynamic> _utcPayload(Map<String, dynamic> payload) {
     'lastBooking',
     'spentAt',
     'followUpAt',
+    'periodStart',
+    'periodEnd',
+    'fromDate',
+    'toDate',
   };
   return payload.map((key, value) {
     if (value is String && dateKeys.contains(key)) {
@@ -143,6 +147,30 @@ OutboxDraft resetDraft(int newEpoch) => OutboxDraft(
   baseSeq: 0,
   payload: {'epoch': newEpoch},
 );
+
+OutboxDraft remittanceDraft(Remittance remittance, {required int baseSeq}) =>
+    OutboxDraft(
+      entity: 'remittances',
+      entityId: remittance.id,
+      op: 'upsert',
+      baseSeq: baseSeq,
+      payload: _utcPayload(BackupCodec.remittanceToJson(remittance)),
+    );
+
+/// Invoice lines travel as one JSON string (the server column is TEXT);
+/// backup files embed them as a list instead — see BackupCodec.
+OutboxDraft invoiceDraft(Invoice invoice, {required int baseSeq}) {
+  final payload = BackupCodec.invoiceToJson(invoice);
+  final lines = payload.remove('lines');
+  payload['linesJson'] = jsonEncode(lines);
+  return OutboxDraft(
+    entity: 'invoices',
+    entityId: invoice.id,
+    op: 'upsert',
+    baseSeq: baseSeq,
+    payload: _utcPayload(payload),
+  );
+}
 
 OutboxDraft billActivityDraft(BillActivity activity) => OutboxDraft(
   entity: 'bill_activity',

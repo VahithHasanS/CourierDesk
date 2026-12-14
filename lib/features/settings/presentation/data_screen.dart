@@ -647,6 +647,8 @@ class DataScreen extends ConsumerWidget {
     ref.read(expensesProvider.notifier).clearAll();
     ref.read(complaintsProvider.notifier).clearAll();
     ref.read(bulkDocumentsProvider.notifier).clearAll();
+    ref.read(remittancesProvider.notifier).clearAll();
+    ref.read(invoicesProvider.notifier).clearAll();
     ref.read(selectedBillIdProvider.notifier).select(null);
     ref.read(selectedCustomerIdProvider.notifier).select(null);
     Haptics.success();

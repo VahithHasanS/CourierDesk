@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Added — Remittance & invoice foundations (Phase 3, schema v7)
+
+- New stored records land below the UI: remittance statements and customer invoices (Drift schema v7, backup format v5, two new sync entities with server migration 0003). Both snapshot their figures at creation — amount-pending bills are excluded and counted, invoice lines freeze at issue — and sync between phone and desktop like bills. Screens, PDFs and the production server deploy follow in the next slice.
+
 ### Changed — Desktop Dashboard upgrade (Phase 2 complete)
 
 - The Dashboard shows the commission banner when no branch rate is set (with a Set up now action), month-over-month deltas on the Collected and Commission tiles, and a real Recent activity feed merging bookings, payments, complaints and expenses newest-first — hideable from Customise like the other sections. This completes the Phase 2 per-screen analytics pass (Bills, Customers, Money, Reports, Shipments, Complaints, Dashboard).

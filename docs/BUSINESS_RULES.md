@@ -96,6 +96,26 @@ Let `r` = branch commission rate in basis points, `A` = actual paise, `K` = actu
 - v1 reconciles at period/partner level; no per-bill allocation. This is deliberate and documented.
 - Remittances are pass-through, not expenses.
 
+## Remittance statements and invoices (schema v7, ADR-036)
+
+- A **remittance statement** snapshots one period (day / week / custom):
+  gross booked value, commission kept (per-bill snapshot rate, daily/weekly
+  totals via the same rule as settlement), payable remainder, bill and
+  booking counts. Amount-pending bills in the period are **excluded and
+  counted**, never estimated; pricing one later does not rewrite the
+  statement — create a new one for the corrected period.
+- A remittance is a statement of what is payable, not proof of payment:
+  dispatching money to the courier stays outside the app (no paid_at/method
+  allocation in v1), exactly as before.
+- An **invoice** covers one customer and one date range, priced bills only
+  (amount-pending excluded and counted). Lines freeze bill number, date,
+  consignee, city, actual and paid at issue; the total is the sum of line
+  actuals. Numbers auto-increment per calendar year (`INV-2026-0001…`) from
+  the stored invoices — deleting an invoice does not reuse its number
+  downward (next = max existing + 1 for that year; see code).
+- Both are ordinary synced records: created on either platform they appear
+  on the other; deleting one tombstones it through sync.
+
 ## Revenue, profit and reports
 
 Definitions used everywhere:

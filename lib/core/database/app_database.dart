@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../demo/models.dart';
+import '../documents/backup_codec.dart';
 
 part 'app_database.g.dart';
 
@@ -213,6 +216,57 @@ class BillActivityTable extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Saved remittance statements (schema v7): immutable period snapshots of
+/// gross / commission / payable sent to the courier company.
+@DataClassName('RemittanceRow')
+class RemittancesTable extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get periodStart => dateTime()();
+  DateTimeColumn get periodEnd => dateTime()();
+  IntColumn get grossPaise => integer()();
+  IntColumn get commissionPaise => integer()();
+  IntColumn get payablePaise => integer()();
+  IntColumn get billCount => integer()();
+  IntColumn get bookingCount => integer()();
+  IntColumn get excludedPendingCount =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get note => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  // Cloud sync (schema v4 pattern).
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Saved customer invoices (schema v7): auto-numbered statements with
+/// frozen line snapshots (JSON) so issued documents never change.
+@DataClassName('InvoiceRow')
+class InvoicesTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get number => text()();
+  TextColumn get customerId => text()();
+  TextColumn get customerName => text()();
+  TextColumn get customerPhone => text()();
+  DateTimeColumn get fromDate => dateTime()();
+  DateTimeColumn get toDate => dateTime()();
+  IntColumn get subtotalPaise => integer()();
+  IntColumn get billCount => integer()();
+  IntColumn get excludedPendingCount =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get linesJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  // Cloud sync (schema v4 pattern).
+  IntColumn get syncVersion => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 // ---------------------------------------------------------------------------
 // Database
 // ---------------------------------------------------------------------------
@@ -230,13 +284,15 @@ class BillActivityTable extends Table {
     SyncConflictsTable,
     SyncEventsTable,
     BillActivityTable,
+    RemittancesTable,
+    InvoicesTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -318,6 +374,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         // v6 (bill activity): per-bill audit timeline, synced like payments.
         await m.createTable(billActivityTable);
+      }
+      if (from < 7) {
+        // v7 (remittances + invoices): stored statements with frozen
+        // snapshots. Existing data is untouched; both tables start empty.
+        await m.createTable(remittancesTable);
+        await m.createTable(invoicesTable);
       }
     },
     // Future schema bumps: add onUpgrade steps here and increment
@@ -492,9 +554,150 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  // -- Remittances & invoices (schema v7) ----------------------------------
+
+  Future<List<Remittance>> loadRemittances() async {
+    final rows = await select(remittancesTable).get();
+    return rows.map(_remittanceFromRow).toList();
+  }
+
+  Future<void> upsertRemittance(Remittance remittance) =>
+      into(remittancesTable)
+          .insertOnConflictUpdate(_remittanceToCompanion(remittance));
+
+  Future<void> deleteRemittance(String id) =>
+      (delete(remittancesTable)..where((t) => t.id.equals(id))).go();
+
+  Future<void> deleteAllRemittances() => delete(remittancesTable).go();
+
+  Future<void> replaceAllRemittances(List<Remittance> remittances) async {
+    await transaction(() async {
+      await delete(remittancesTable).go();
+      if (remittances.isNotEmpty) {
+        await batch(
+          (b) => b.insertAll(
+            remittancesTable,
+            remittances.map(_remittanceToCompanion).toList(),
+          ),
+        );
+      }
+    });
+  }
+
+  Future<List<Invoice>> loadInvoices() async {
+    final rows = await select(invoicesTable).get();
+    return rows.map(_invoiceFromRow).toList();
+  }
+
+  Future<void> upsertInvoice(Invoice invoice) =>
+      into(invoicesTable).insertOnConflictUpdate(_invoiceToCompanion(invoice));
+
+  Future<void> deleteInvoice(String id) =>
+      (delete(invoicesTable)..where((t) => t.id.equals(id))).go();
+
+  Future<void> deleteAllInvoices() => delete(invoicesTable).go();
+
+  Future<void> replaceAllInvoices(List<Invoice> invoices) async {
+    await transaction(() async {
+      await delete(invoicesTable).go();
+      if (invoices.isNotEmpty) {
+        await batch(
+          (b) => b.insertAll(
+            invoicesTable,
+            invoices.map(_invoiceToCompanion).toList(),
+          ),
+        );
+      }
+    });
+  }
+
+  RemittancesTableCompanion _remittanceToCompanion(Remittance r) =>
+      RemittancesTableCompanion.insert(
+        id: r.id,
+        periodStart: r.periodStart,
+        periodEnd: r.periodEnd,
+        grossPaise: r.grossPaise,
+        commissionPaise: r.commissionPaise,
+        payablePaise: r.payablePaise,
+        billCount: r.billCount,
+        bookingCount: r.bookingCount,
+        excludedPendingCount: Value(r.excludedPendingCount),
+        note: r.note,
+        createdAt: r.createdAt,
+        syncVersion: Value(r.syncVersion),
+        deletedAt: Value(r.deletedAt),
+        updatedAt: Value(r.updatedAt),
+      );
+
+  Remittance _remittanceFromRow(RemittanceRow r) => Remittance(
+    id: r.id,
+    periodStart: r.periodStart,
+    periodEnd: r.periodEnd,
+    grossPaise: r.grossPaise,
+    commissionPaise: r.commissionPaise,
+    payablePaise: r.payablePaise,
+    billCount: r.billCount,
+    bookingCount: r.bookingCount,
+    excludedPendingCount: r.excludedPendingCount,
+    note: r.note,
+    createdAt: r.createdAt,
+    syncVersion: r.syncVersion,
+    deletedAt: r.deletedAt,
+    updatedAt: r.updatedAt,
+  );
+
+  InvoicesTableCompanion _invoiceToCompanion(Invoice i) =>
+      InvoicesTableCompanion.insert(
+        id: i.id,
+        number: i.number,
+        customerId: i.customerId,
+        customerName: i.customerName,
+        customerPhone: i.customerPhone,
+        fromDate: i.fromDate,
+        toDate: i.toDate,
+        subtotalPaise: i.subtotalPaise,
+        billCount: i.billCount,
+        excludedPendingCount: Value(i.excludedPendingCount),
+        linesJson: jsonEncode(
+          i.lines.map(BackupCodec.invoiceLineToJson).toList(),
+        ),
+        createdAt: i.createdAt,
+        syncVersion: Value(i.syncVersion),
+        deletedAt: Value(i.deletedAt),
+        updatedAt: Value(i.updatedAt),
+      );
+
+  Invoice _invoiceFromRow(InvoiceRow r) {
+    final decoded = jsonDecode(r.linesJson) as List<dynamic>;
+    return Invoice(
+      id: r.id,
+      number: r.number,
+      customerId: r.customerId,
+      customerName: r.customerName,
+      customerPhone: r.customerPhone,
+      fromDate: r.fromDate,
+      toDate: r.toDate,
+      subtotalPaise: r.subtotalPaise,
+      billCount: r.billCount,
+      excludedPendingCount: r.excludedPendingCount,
+      lines: decoded
+          .map(
+            (entry) =>
+                BackupCodec.invoiceLineFromJson(entry as Map<String, dynamic>),
+          )
+          .toList(),
+      createdAt: r.createdAt,
+      syncVersion: r.syncVersion,
+      deletedAt: r.deletedAt,
+      updatedAt: r.updatedAt,
+    );
+  }
+
   /// Wipes every table. Used by Settings → Reset all data.
   Future<void> deleteAllData() async {
     await transaction(() async {
+      await delete(invoicesTable).go();
+      await delete(remittancesTable).go();
       await delete(billPaymentsTable).go();
       await delete(bulkDocumentsTable).go();
       await delete(billsTable).go();
@@ -1014,6 +1217,8 @@ class AppDatabase extends _$AppDatabase {
       await delete(syncOutboxTable).go();
       await delete(syncConflictsTable).go();
       await delete(billActivityTable).go();
+      await delete(invoicesTable).go();
+      await delete(remittancesTable).go();
     });
   }
 }

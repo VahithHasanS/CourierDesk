@@ -23,6 +23,8 @@ export const ENTITIES = [
   'expenses',
   'complaints',
   'bill_activity',
+  'remittances',
+  'invoices',
 ] as const;
 export type EntityName = (typeof ENTITIES)[number];
 
@@ -59,6 +61,18 @@ const SNAKE: Record<string, string> = {
   spentAt: 'spent_at',
   createdAt: 'created_at',
   updatedAt: 'updated_at',
+  periodStart: 'period_start',
+  periodEnd: 'period_end',
+  grossPaise: 'gross_paise',
+  commissionPaise: 'commission_paise',
+  payablePaise: 'payable_paise',
+  bookingCount: 'booking_count',
+  excludedPendingCount: 'excluded_pending_count',
+  subtotalPaise: 'subtotal_paise',
+  customerPhone: 'customer_phone',
+  fromDate: 'from_date',
+  toDate: 'to_date',
+  linesJson: 'lines_json',
 };
 
 interface EntityConfig {
@@ -105,6 +119,22 @@ export const ENTITY_CONFIG: Record<EntityName, EntityConfig> = {
     table: 'bill_activity',
     fields: ['billId', 'kind', 'summary', 'detailJson', 'createdAt', 'actor'],
     immutable: true,
+  },
+  remittances: {
+    table: 'remittances',
+    fields: [
+      'periodStart', 'periodEnd', 'grossPaise', 'commissionPaise',
+      'payablePaise', 'billCount', 'bookingCount', 'excludedPendingCount',
+      'note', 'createdAt',
+    ],
+  },
+  invoices: {
+    table: 'invoices',
+    fields: [
+      'number', 'customerId', 'customerName', 'customerPhone', 'fromDate',
+      'toDate', 'subtotalPaise', 'billCount', 'excludedPendingCount',
+      'linesJson', 'createdAt',
+    ],
   },
   complaints: {
     table: 'complaints',
@@ -222,6 +252,39 @@ const billActivitySchema = z
   })
   .passthrough();
 
+const remittanceSchema = z
+  .object({
+    id: idStr,
+    periodStart: isoDate,
+    periodEnd: isoDate,
+    grossPaise: money,
+    commissionPaise: money,
+    payablePaise: money,
+    billCount: z.number().int().min(0),
+    bookingCount: z.number().int().min(0),
+    excludedPendingCount: z.number().int().min(0).optional(),
+    note: z.string().max(2000).optional(),
+    createdAt: isoDate,
+  })
+  .passthrough();
+
+const invoiceSchema = z
+  .object({
+    id: idStr,
+    number: reqStr.max(50),
+    customerId: idStr,
+    customerName: reqStr.max(500),
+    customerPhone: z.string().max(40).optional(),
+    fromDate: isoDate,
+    toDate: isoDate,
+    subtotalPaise: money,
+    billCount: z.number().int().min(0),
+    excludedPendingCount: z.number().int().min(0).optional(),
+    linesJson: z.string().max(2_000_000),
+    createdAt: isoDate,
+  })
+  .passthrough();
+
 const complaintSchema = z
   .object({
     id: idStr,
@@ -244,6 +307,8 @@ export const ENTITY_SCHEMAS: Record<EntityName, z.ZodTypeAny> = {
   expenses: expenseSchema,
   complaints: complaintSchema,
   bill_activity: billActivitySchema,
+  remittances: remittanceSchema,
+  invoices: invoiceSchema,
 };
 
 export interface SyncOp {
@@ -295,6 +360,10 @@ const BIGINT_FIELDS = new Set([
   'actual_paise',
   'amount_paise',
   'outstanding_paise',
+  'gross_paise',
+  'commission_paise',
+  'payable_paise',
+  'subtotal_paise',
 ]);
 
 async function paidTotals(
