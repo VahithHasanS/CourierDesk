@@ -891,4 +891,172 @@ abstract final class BillPdf {
     );
     return doc.save();
   }
+
+  /// Remittance statement for a saved period snapshot (schema v7): the
+  /// same A5 statement family as dues/settlement, with the payable
+  /// remainder as the total. Amount-pending exclusions are named.
+  static Future<Uint8List> buildRemittanceStatement({
+    required Remittance remittance,
+    required String businessName,
+    String branchLine = 'Courier Service, Namakkal',
+  }) {
+    final period =
+        '${_dateFormat.format(remittance.periodStart)} – '
+        '${_dateFormat.format(remittance.periodEnd)}';
+    return buildStatement(
+      title: 'Remittance statement',
+      periodLabel:
+          period +
+          (remittance.excludedPendingCount > 0
+              ? ' · ${remittance.excludedPendingCount} amount-pending bill(s) excluded'
+              : ''),
+      businessName: businessName,
+      branchLine: branchLine,
+      headers: const ['Item', 'Amount'],
+      rows: [
+        ['Booked value (gross)', rupees(remittance.grossPaise)],
+        ['Commission retained by branch', rupees(remittance.commissionPaise)],
+        [
+          'Bills / bookings in period',
+          '${remittance.billCount} / ${remittance.bookingCount}',
+        ],
+        if (remittance.note.isNotEmpty) ['Note', remittance.note],
+      ],
+      totalLabel: 'Payable to courier',
+      totalText: rupees(remittance.payablePaise),
+    );
+  }
+
+  /// Customer invoice (schema v7): frozen lines for one customer and
+  /// period on the A5 bill layout, with the total in words.
+  static Future<Uint8List> buildInvoice({
+    required Invoice invoice,
+    required String businessName,
+    String branchLine = 'Courier Service, Namakkal',
+  }) async {
+    final doc = pw.Document(
+      title: 'Invoice ${invoice.number}',
+      author: businessName,
+    );
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: _marginFormat,
+        header: (context) => pw.Column(
+          children: [
+            _header(businessName, branchLine),
+            pw.SizedBox(height: 8),
+            pw.Text(
+              'INVOICE ${invoice.number}',
+              style: _style(14, font: _bold),
+            ),
+            pw.SizedBox(height: 2),
+            pw.Text(
+              '${_dateFormat.format(invoice.fromDate)} – '
+              '${_dateFormat.format(invoice.toDate)}',
+              style: _style(9.5, color: pdf.PdfColors.grey700),
+            ),
+            pw.SizedBox(height: 8),
+          ],
+        ),
+        footer: (context) => pw.Text(
+          'Page ${context.pageNumber} of ${context.pagesCount}',
+          style: _style(8, color: pdf.PdfColors.grey700),
+          textAlign: pw.TextAlign.center,
+        ),
+        build: (context) => [
+          _partyBox('Billed to', [
+            invoice.customerName,
+            if (invoice.customerPhone.isNotEmpty) invoice.customerPhone,
+            'Issued ${_dateFormat.format(invoice.createdAt)}',
+          ]),
+          pw.SizedBox(height: 10),
+          pw.TableHelper.fromTextArray(
+            headers: const [
+              'Date',
+              'Bill no',
+              'Consignee',
+              'Amount',
+              'Paid',
+              'Due',
+            ],
+            data: [
+              for (final line in invoice.lines)
+                [
+                  _dateFormat.format(line.date),
+                  line.billNo,
+                  line.toName,
+                  rupees(line.actualPaise),
+                  rupees(line.paidPaise),
+                  rupees(
+                    line.actualPaise > line.paidPaise
+                        ? line.actualPaise - line.paidPaise
+                        : 0,
+                  ),
+                ],
+            ],
+            headerStyle: _style(8.5, font: _bold),
+            cellStyle: _style(9.5),
+            headerDecoration: const pw.BoxDecoration(
+              color: pdf.PdfColors.grey300,
+            ),
+            cellAlignments: {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerLeft,
+              3: pw.Alignment.centerRight,
+              4: pw.Alignment.centerRight,
+              5: pw.Alignment.centerRight,
+            },
+            border: pw.TableBorder.all(
+              color: pdf.PdfColors.grey500,
+              width: 0.7,
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: pdf.PdfColors.grey500, width: 0.7),
+              color: pdf.PdfColors.grey200,
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  'Total (${invoice.billCount} bill${invoice.billCount == 1 ? '' : 's'})',
+                  style: _style(11, font: _bold),
+                ),
+                pw.Text(
+                  rupees(invoice.subtotalPaise),
+                  style: _style(11, font: _bold),
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            'Amount in words: ${Money.amountInWords(invoice.subtotalPaise)}',
+            style: _style(9.5, font: _italic),
+          ),
+          if (invoice.excludedPendingCount > 0) ...[
+            pw.SizedBox(height: 6),
+            pw.Text(
+              '${invoice.excludedPendingCount} amount-pending bill(s) '
+              'excluded — they will appear once priced.',
+              style: _style(9, font: _italic, color: pdf.PdfColors.grey700),
+            ),
+          ],
+          pw.SizedBox(height: 28),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('Received by', style: _style(10)),
+              pw.Text('For $businessName', style: _style(10, font: _bold)),
+            ],
+          ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
 }

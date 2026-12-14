@@ -121,14 +121,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows all eight desktop destinations', (tester) async {
+    testWidgets('shows all ten desktop destinations', (tester) async {
       await pumpApp(tester);
       final rail = tester.widget<DesktopRail>(find.byType(DesktopRail));
       expect(rail.destinations.map((destination) => destination.id), [
         'home',
         'bills',
+        'invoices',
         'customers',
         'money',
+        'remittance',
         'reports',
         'shipments',
         'complaints',

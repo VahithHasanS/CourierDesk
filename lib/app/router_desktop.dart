@@ -12,7 +12,9 @@ import '../features/desktop/bills/bills_desktop_workspace.dart';
 import '../features/desktop/complaints/complaints_desktop_workspace.dart';
 import '../features/desktop/dashboard/dashboard_desktop_workspace.dart';
 import '../features/desktop/customers/customers_desktop_workspace.dart';
+import '../features/desktop/invoices/invoices_desktop_workspace.dart';
 import '../features/desktop/money/money_desktop_workspace.dart';
+import '../features/desktop/remittance/remittances_desktop_workspace.dart';
 import '../features/desktop/reports/reports_desktop_workspace.dart';
 import '../features/desktop/settings/settings_desktop_workspace.dart';
 import '../features/desktop/shipments/shipments_desktop_workspace.dart';
@@ -73,7 +75,8 @@ GoRouter buildDesktopRouter(Ref ref) {
           child: navigationShell,
         ),
         // Branch order must match kDesktopDestinations: home, bills,
-        // customers, money, reports, shipments, complaints, settings.
+        // invoices, customers, money, remittance, reports, shipments,
+        // complaints, settings.
         branches: [
           StatefulShellBranch(
             routes: [
@@ -97,6 +100,14 @@ GoRouter buildDesktopRouter(Ref ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/invoices',
+                builder: (context, state) => const InvoicesDesktopWorkspace(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/customers',
                 // Desktop composition; mobile keeps CustomersScreen.
                 builder: (context, state) => const CustomersDesktopWorkspace(),
@@ -108,6 +119,15 @@ GoRouter buildDesktopRouter(Ref ref) {
               GoRoute(
                 path: '/money',
                 builder: (context, state) => const MoneyDesktopWorkspace(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/remittance',
+                builder: (context, state) =>
+                    const RemittancesDesktopWorkspace(),
               ),
             ],
           ),

@@ -49,7 +49,7 @@ class DesktopDestination {
   int get hashCode => id.hashCode;
 }
 
-/// The eight desktop destinations (DESKTOP.md §5.1).
+/// The ten desktop destinations (DESKTOP.md §5.1, +Invoices/Remittance).
 ///
 /// Kept as data so the shell renders whatever the router hosts; the mobile
 /// shell keeps its own five.
@@ -71,6 +71,14 @@ const List<DesktopDestination> kDesktopDestinations = [
     group: DesktopDestinationGroup.workspace,
   ),
   DesktopDestination(
+    id: 'invoices',
+    label: 'Invoices',
+    location: '/invoices',
+    icon: Icons.description_outlined,
+    selectedIcon: Icons.description_rounded,
+    group: DesktopDestinationGroup.workspace,
+  ),
+  DesktopDestination(
     id: 'customers',
     label: 'Customers',
     location: '/customers',
@@ -84,6 +92,14 @@ const List<DesktopDestination> kDesktopDestinations = [
     location: '/money',
     icon: Icons.account_balance_wallet_outlined,
     selectedIcon: Icons.account_balance_wallet_rounded,
+    group: DesktopDestinationGroup.finance,
+  ),
+  DesktopDestination(
+    id: 'remittance',
+    label: 'Remittance',
+    location: '/remittance',
+    icon: Icons.price_check_outlined,
+    selectedIcon: Icons.price_check_rounded,
     group: DesktopDestinationGroup.finance,
   ),
   DesktopDestination(

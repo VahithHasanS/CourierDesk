@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Added — Desktop Remittance & Invoices screens (Phase 3)
+
+- Two new desktop destinations (rail grows to ten; Ctrl+9 / Ctrl+0). Remittance previews a day/week/month/custom period live (booked, commission, payable, excluded pending) and saves it as a frozen statement you can print or delete. Invoices pick a customer and period, preview priced bills, then issue an auto-numbered invoice (INV-<year>-<seq>) with frozen lines, printable as an A5 PDF. Mobile tabs and complaint upgrades follow next.
+
 ### Added — Remittance & invoice foundations (Phase 3, schema v7)
 
 - New stored records land below the UI: remittance statements and customer invoices (Drift schema v7, backup format v5, two new sync entities with server migration 0003). Both snapshot their figures at creation — amount-pending bills are excluded and counted, invoice lines freeze at issue — and sync between phone and desktop like bills. Screens, PDFs and the production server deploy follow in the next slice.

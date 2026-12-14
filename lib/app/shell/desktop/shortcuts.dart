@@ -132,6 +132,8 @@ const List<LogicalKeyboardKey> _destinationKeys = [
   LogicalKeyboardKey.digit6,
   LogicalKeyboardKey.digit7,
   LogicalKeyboardKey.digit8,
+  LogicalKeyboardKey.digit9,
+  LogicalKeyboardKey.digit0,
 ];
 
 /// Every desktop shortcut, grouped for the help sheet.

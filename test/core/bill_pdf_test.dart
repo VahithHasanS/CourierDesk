@@ -67,6 +67,65 @@ void main() {
       expect(statementBytes.length, greaterThan(1500));
     });
 
+    test('remittance statement and invoice PDFs generate', () async {
+      final remittanceBytes = await BillPdf.buildRemittanceStatement(
+        businessName: 'PC-4 Courier Desk',
+        remittance: Remittance(
+          id: 'r1',
+          periodStart: DateTime(2026, 12, 1),
+          periodEnd: DateTime(2026, 12, 7),
+          grossPaise: 1757400,
+          commissionPaise: 439350,
+          payablePaise: 1318050,
+          billCount: 9,
+          bookingCount: 82,
+          excludedPendingCount: 1,
+          createdAt: DateTime(2026, 12, 8),
+        ),
+      );
+      expect(String.fromCharCodes(remittanceBytes.take(4)), '%PDF');
+      expect(remittanceBytes.length, greaterThan(1500));
+
+      final invoiceBytes = await BillPdf.buildInvoice(
+        businessName: 'PC-4 Courier Desk',
+        invoice: Invoice(
+          id: 'i1',
+          number: 'INV-2026-0001',
+          customerId: 'c1',
+          customerName: 'Ravi Kumar',
+          customerPhone: '9842099887',
+          fromDate: DateTime(2026, 12, 1),
+          toDate: DateTime(2026, 12, 31),
+          subtotalPaise: 235000,
+          billCount: 2,
+          excludedPendingCount: 1,
+          lines: [
+            InvoiceLine(
+              billId: 'b1',
+              billNo: 'CD-1',
+              date: DateTime(2026, 12, 3),
+              toName: 'Meena',
+              toCity: 'Chennai',
+              actualPaise: 185000,
+              paidPaise: 100000,
+            ),
+            InvoiceLine(
+              billId: 'b2',
+              billNo: 'CD-2',
+              date: DateTime(2026, 12, 12),
+              toName: 'Karthik',
+              toCity: 'Salem',
+              actualPaise: 50000,
+              paidPaise: 50000,
+            ),
+          ],
+          createdAt: DateTime(2026, 12, 31),
+        ),
+      );
+      expect(String.fromCharCodes(invoiceBytes.take(4)), '%PDF');
+      expect(invoiceBytes.length, greaterThan(2000));
+    });
+
     test('rupees formatting uses Rs. with Indian grouping', () {
       expect(BillPdf.rupees(185000), 'Rs. 1,850');
       expect(BillPdf.rupees(185050), 'Rs. 1,850.50');

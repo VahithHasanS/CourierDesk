@@ -255,7 +255,7 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 | `Ctrl+P` | Print selected |
 | `Ctrl+S` | Save composer |
 | `Ctrl+Shift+Enter` | Save & new |
-| `Ctrl+1..8` | Jump to destination |
+| `Ctrl+1..9`, `Ctrl+0` | Jump to destination (rail order) |
 | `Ctrl+R` | Sync now |
 | `Ctrl+,` | Settings |
 | `Ctrl+/` | Shortcut help |
