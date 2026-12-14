@@ -4,6 +4,8 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-15
+
 ### Changed — Desktop premium UI pass (D5.2a)
 
 - One page chrome on every desktop destination: a shared `DesktopWorkspaceHeader` (large title, one muted summary line, right-aligned actions, optional toolbar, bottom hairline) and a shared `DesktopSearchField` (sunken surface, leading glyph, clear button only with text, theme focus ring). Bills, Customers, Complaints, Shipments, Reports and Money now compose both instead of carrying per-screen headers; the extra dividers are gone.

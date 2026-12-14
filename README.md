@@ -6,7 +6,7 @@ CourierDesk is the daily operations cockpit for the PC-4 courier branch in Namak
 
 **v1.2.0 shipped (2026-12-13, git tag `v1.2.0`)** — offline-first Android app with opt-in cloud sync to the owner's instabox server.
 
-**v2.0.0 in progress** — Linux and Windows desktop editions from the same codebase, with a keyboard-first shell, dense grids and the same ledger. Branch `feat/desktop`; spec [`docs/DESKTOP.md`](docs/DESKTOP.md), board [`docs/DESKTOP_TASKS.md`](docs/DESKTOP_TASKS.md). See [`docs/STATE.md`](docs/STATE.md) for the live task board and [`docs/SYNC.md`](docs/SYNC.md) for the sync system.
+**v2.0.0 shipped (2026-12-15, git tag `v2.0.0`)** — Linux and Windows desktop editions from the same codebase, with a keyboard-first shell, dense grids and the same ledger; plus Remittance statements, customer Invoices, complaint Tracking IDs and role-based logins. Spec [`docs/DESKTOP.md`](docs/DESKTOP.md), board [`docs/DESKTOP_TASKS.md`](docs/DESKTOP_TASKS.md), artifacts and checksums in [`docs/RELEASE.md`](docs/RELEASE.md). See [`docs/STATE.md`](docs/STATE.md) for the live task board and [`docs/SYNC.md`](docs/SYNC.md) for the sync system.
 
 ## Key facts
 

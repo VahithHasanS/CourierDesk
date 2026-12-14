@@ -107,26 +107,25 @@ Linux and Windows ship from the same codebase as Android, at the same version
 ### Linux
 
 ```sh
-flutter build linux --release
-# bundle: build/linux/x64/release/bundle
-tool/package_linux.sh        # D5: .deb + AppImage + checksums
+tool/build_linux_packages.sh        # release build + .deb + AppImage
 ```
 
-Artifacts: `courierdesk_2.0.0_amd64.deb`, `CourierDesk-2.0.0-x86_64.AppImage`,
-plus SHA-256 sums. Install/uninstall and a "run from folder" path are
-documented in the release notes. App id: `in.pc4.courierdesk`.
+Artifacts: `courierdesk_2.0.0+6_amd64.deb`, `CourierDesk-2.0.0-x86_64.AppImage`.
+Install: `sudo dpkg -i courierdesk_2.0.0+6_amd64.deb`; remove:
+`sudo dpkg -r courierdesk` (user data in XDG dirs is kept). The AppImage
+runs from any folder, no install. App id: `com.example.courierdesk`
+(same as Android).
 
 ### Windows
 
 ```powershell
-flutter build windows --release
-# runner: build\windows\x64\runner\Release
-tool\package_windows.ps1    # D5: portable zip + Inno Setup installer
+.\tool\build_windows_packages.ps1   # release build + zip + installer
 ```
 
-Artifacts: `CourierDesk-2.0.0-windows-x64.zip` and
-`CourierDesk-2.0.0-setup.exe`, plus SHA-256 sums. Binaries are **unsigned**
-in v2.0.0: SmartScreen will warn, and that is documented rather than hidden.
+Artifacts: `CourierDesk-2.0.0-portable.zip` and
+`CourierDesk-Setup-2.0.0.exe` (per-user Inno Setup install), produced by
+CI's windows job and the script above. Binaries are **unsigned** in
+v2.0.0: SmartScreen will warn, and that is documented rather than hidden.
 
 ### Verification rules
 
@@ -155,6 +154,29 @@ Keep the previous signed APK. Reinstall it over the new version only if the sign
 - Certificate SHA-256 (public): `cb35b93beebb6b5965f04899cbcbf54a80a0af9939c8a3ab07d029d00927e8dc`
 - Verified: `apksigner verify --print-certs` ✓, `flutter analyze` clean, `flutter test` 93/93, debug APK builds.
 - Device verification: installed and live-tested on SM A146B (Android 15) — onboarding, bill create/print/part-pay, restart persistence, backup export/restore/reset cycle, reminder permission + scheduled alarm, share-sheet backup. All passed (see journal 2026-12-11).
+
+### v2.0.0 — 2026-12-15
+
+- Version: `2.0.0+6`, git tag `v2.0.0`. Desktop edition (Linux + Windows)
+  plus the folded-in Phase 3/4 features (Remittance, Invoices, complaint
+  Tracking ID/raise-from-bill, roles & admin-approved resets); schema v8,
+  backup v5, server migrations 0003–0005 (all deployed to the pilot box).
+- Android APK: `app-release.apk` (79.0 MB), SHA-256
+  `8a91123894b59ac81658e177aa10917d71b113b15b7f8b94e4b8a5d03f29b9be`;
+  signing unchanged (certificate SHA-256
+  `cb35b93beebb6b5965f04899cbcbf54a80a0af9939c8a3ab07d029d00927e8dc`).
+  Installs over 1.2.0 with data retained (verified on SM A146B).
+- Linux: `courierdesk_2.0.0+6_amd64.deb` SHA-256
+  `6a2dc28c66573f2b871854023a7f9054401847a110ebc8aef86e8f719866dee9`;
+  `CourierDesk-2.0.0-x86_64.AppImage` SHA-256
+  `23af3d3ba177665780dc0b63a7d53de235b391e60ec216f3988c386698655b58`.
+  Verified by extract/install/run + AppImage extract/run (D5.3).
+- Windows: portable zip + setup exe from CI's windows job
+  (`courierdesk-windows-release` artifacts) — **unsigned**, runtime QA
+  pending on the owner's PC.
+- Verified: 459 tests green, `tool/verify.sh` + `desktop_check.sh` pass,
+  D5.5 QA matrix (waivers recorded), on-device sign-in/sync + Phase 3
+  flows on SM A146B. Rollback point remains `v1.2.0`.
 
 ## Server redeploy (instabox pilot)
 
