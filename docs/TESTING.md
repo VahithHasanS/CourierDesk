@@ -180,8 +180,8 @@ Desktop-specific automated tests (D1/D2 implemented; each later task adds its ow
 - Roles: session role persistence + admin pass-throughs (engine, fake API), business-profile staff lock, Users screen approval flow, forgot-password request/reset (widget, `settings/roles_test`).
 - Mobile Phase 3: Remit create/freeze, Invoices pick/preview/issue, raise-from-bill prefill + autocomplete, 320@2.0 overflow for both new views (`mobile_phase3_test`).
 
-Planned with their tasks (not implemented yet): auto-backup scheduling and
-retention, PIN hashing/backoff, desktop reminder planning incl. quiet hours (D4).
+Implemented in D4 (see the bullets above): auto-backup scheduling and
+retention, PIN hashing/backoff, desktop reminder planning incl. quiet hours.
 
 At the D3 close the suite was 354 tests; later tasks add their own.
 
@@ -261,7 +261,7 @@ Target 80%+ for domain and data layers. Widget coverage is behaviour-based; do n
 - Migration: schema v3→v4 covered by the hand-built v1/v2 migration
   tests opening with the v4 database plus guarded column adds.
 - Live device QA: airplane-mode creates sync after reconnect (manual
-  checklist in RELEASE runbook).
+  checklist at the end of this file).
 
 ## Server & sync testing (2026-12-13)
 

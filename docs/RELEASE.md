@@ -1,6 +1,6 @@
 # Release
 
-Last updated: 2026-12-11 14:08 IST
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 ## Release path for v1
 
@@ -124,8 +124,11 @@ runs from any folder, no install. App id: `com.example.courierdesk`
 
 Artifacts: `CourierDesk-2.0.0-portable.zip` and
 `CourierDesk-Setup-2.0.0.exe` (per-user Inno Setup install), produced by
-CI's windows job and the script above. Binaries are **unsigned** in
-v2.0.0: SmartScreen will warn, and that is documented rather than hidden.
+CI's windows job and the script above. CI is configured for this; the
+first packaging run at the tag was still in progress at the D5.7 audit —
+confirm the run is green before pointing anyone at the artifacts.
+Binaries are **unsigned** in v2.0.0: SmartScreen will warn, and that is
+documented rather than hidden.
 
 ### Verification rules
 
@@ -172,8 +175,10 @@ Keep the previous signed APK. Reinstall it over the new version only if the sign
   `23af3d3ba177665780dc0b63a7d53de235b391e60ec216f3988c386698655b58`.
   Verified by extract/install/run + AppImage extract/run (D5.3).
 - Windows: portable zip + setup exe from CI's windows job
-  (`courierdesk-windows-release` artifacts) — **unsigned**, runtime QA
-  pending on the owner's PC.
+  (`courierdesk-windows-release` artifacts) — CI configured; first
+  packaging run at the tag in progress at the D5.7 audit (GitHub API),
+  so artifact availability was not yet verified. **Unsigned**; runtime
+  QA pending on the owner's PC.
 - Verified: 459 tests green, `tool/verify.sh` + `desktop_check.sh` pass,
   D5.5 QA matrix (waivers recorded), on-device sign-in/sync + Phase 3
   flows on SM A146B. Rollback point remains `v1.2.0`.

@@ -1,6 +1,6 @@
 # Open Questions
 
-Last updated: 2026-12-13 IST (handover pass — see Resolved)
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 Answers here are **not to be invented**. If a feature depends on one, build the configurable path and show a setup prompt.
 
@@ -32,13 +32,16 @@ Answers here are **not to be invented**. If a feature depends on one, build the 
 ## Desktop edition
 
 - **Windows runtime QA date:** the owner's Windows PC is the only runtime
-  verification path; CI compiles only. Needed before tag `v2.0.0`.
+  verification path; CI compiles/packages only. Still pending after the
+  `v2.0.0` tag (waived for release in the D5.5 QA matrix) — install, launch,
+  uninstall and Windows Hello remain to be exercised there.
 - **Code-signing certificate:** not available in v2.0.0 (unsigned binaries,
   documented SmartScreen warning). Needed later for clean installs.
 - **Printer:** A5 output should be confirmed on the branch's actual printer
   (also outstanding for mobile).
-- **Desktop branding:** window icon and installer artwork use the existing
-  CourierDesk mark; a real business logo is still missing (see Q-04).
+- **Desktop branding:** the new parcel icon (`assets/icons/icon-1024.png`) is
+  used for the Linux packages, the Windows installer/exe and the regenerated
+  Android mipmaps. A real *business* logo for PDFs is still missing (see Q-04).
 
 ## Resolved
 

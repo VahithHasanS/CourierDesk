@@ -1,6 +1,6 @@
 # Project Memory
 
-Last updated: 2026-12-14 IST (D3 notes)
+Last updated: 2026-12-15 IST (v2.0.0 / D5.7 audit)
 
 Durable facts about the business, the user and the environment. Keep this file short and true. Do not put transient task status here; that belongs in `STATE.md`.
 
@@ -63,7 +63,7 @@ Durable facts about the business, the user and the environment. Keep this file s
 
 - Never invent a commission rate: the confirmed rate is 25% (ADR-014), snapshotted per bill.
 - A real redacted sample bill is still needed.
-- Business name, logo and bill-number format are still needed.
+- A business logo image for PDFs is still needed (Q-04). Branch name/address/phone/GSTIN are editable in Settings and printed on PDFs; bill numbers use the `CD-YYMM-####` default (Q-05).
 - The physical Android phone (SM A146B, serial RZCW72092ND) is available for real-device testing; there is no emulator.
 
 ## Cloud pilot (instabox, 2026-12-13)
@@ -124,8 +124,10 @@ Durable facts about the business, the user and the environment. Keep this file s
   `docs/AGENT_PLAYBOOK.md`, `docs/BUILD.md`,
   `docs/DESIGN_SYSTEM_DESKTOP.md`, `docs/evidence/`.
 - CI (`.github/workflows/ci.yml`) runs gate, Linux release build, Windows
-  release compile and Android debug build. Repo pushed 2026-12-13; CI green on
-  `feat/desktop` including the Windows compile.
+  compile + packaging (zip + Inno installer) and Android debug build. Repo
+  pushed 2026-12-13; CI was green on `feat/desktop` including the Windows
+  compile. The first Windows *packaging* run at tag `v2.0.0` was still in
+  progress at the D5.7 audit (GitHub API) — do not claim it green until seen.
 - CI runner rules learned the hard way: never point `PUB_CACHE` inside the
   workspace (the docs link scan then reads pub package sources), and
   `windows-latest` has no `unzip`, which `subosito/flutter-action` needs.
@@ -149,7 +151,7 @@ Durable facts about the business, the user and the environment. Keep this file s
   mobile shell and desktop tests must override `appPlatformProvider`.
   Xvfb has no window manager, so rail/menu clicks need a real pointer tool
   (no `xdotool` installed; a small XTest helper works).
-- Desktop routing (D1.4): `lib/app/router_desktop.dart` holds the eight-branch
+- Desktop routing (D1.4; ten branches since Phase 3): `lib/app/router_desktop.dart` holds the ten-branch
   desktop router; `routerProvider` in `router.dart` selects it by
   `appPlatformProvider`, and the mobile router is `buildMobileRouter` with
   unchanged routes. The shell maps a location that names a destination to its
@@ -189,3 +191,21 @@ Durable facts about the business, the user and the environment. Keep this file s
   feeding both the `Shortcuts` bindings and the `Ctrl+/` help sheet; never add a
   binding outside it (the conflict test only sees the registry). Delete yields to
   focused text fields through an Action whose `isEnabled` checks `EditableText`.
+  Destination digits are generated from `kDesktopDestinations` (ten entries:
+  `Ctrl+1..9`, `Ctrl+0`).
+
+## v2.0.0 release facts (2026-12-15)
+
+- Tag `v2.0.0` at version 2.0.0+6 on `feat/desktop`; `v1.2.0` is the rollback point.
+- Client schema **v8**, backup format **v5**; server migrations 0003
+  (remittances/invoices), 0004 (complaint tracking_id), 0005 (reset requests)
+  all deployed to box-663e0b. ADR-036/037/038.
+- Roles: seeded owner = admin; staff locks and admin-approved reset codes
+  shipped (Phase 4). Sign-in is unified — email + password, device name
+  auto-derived ("This phone"/"This computer"); session role persists with
+  `/me` backfill.
+- New parcel icon (`assets/icons/icon-1024.png`) drives the Linux packages,
+  Windows `.ico`/installer and the regenerated Android mipmaps.
+- Waivers carried after release: Windows runtime QA (owner PC), office-printer
+  A5 test, physical tablet pass, live screen-reader pass, Phase-4-on-phone
+  install check (USB reconnect). See `docs/evidence/desktop/d5.5-qa-matrix.md`.

@@ -1,6 +1,6 @@
 # Desktop Task Board
 
-Last updated: 2026-12-14 IST (D2 complete)
+Last updated: 2026-12-15 IST (D5.6 done; D5.7 audit in progress)
 Branch: `feat/desktop`
 Target: v2.0.0 (Linux + Windows)
 Spec: [`DESKTOP.md`](DESKTOP.md)
@@ -32,7 +32,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 ```
 
 - Mobile regression stays green.
-- No schema, server protocol or business-rule change.
+- No schema, server protocol or business-rule change (Phase 3/4 fold-ins are the documented exception: ADR-036 schema v7/v8 + server 0003–0005, wire machinery unchanged).
 - No new dependency without an ADR and a desktop-support check.
 - Evidence recorded in `docs/evidence/desktop/` and linked from `STATE.md`.
 
@@ -414,7 +414,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Goal: Dues, payments, settlements, cash book, expenses.
 - Acceptance: statement print/export; amount-pending excluded.
 - Evidence: screenshots + tests.
-- Done note: the four sections are full-width grids; the cash book is the payments tab's method split for now and recording settlements stays on mobile.
+- Done note: the four sections are full-width grids; the cash book is the payments tab's method split for now and recording settlements stays on mobile. (Phase 3 later added Remittance statements on desktop and mobile — ADR-036.)
 
 ### D3.4 — Reports desktop
 - Status: DONE (2026-12-14) — [`evidence/desktop/d3.4-reports-desktop.md`](evidence/desktop/d3.4-reports-desktop.md)
@@ -423,7 +423,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Goal: Wide reports, drill-down, export/print.
 - Acceptance: numbers match Insights; CSV/PDF; drill-down filters.
 - Evidence: screenshots + export files.
-- Done note: the numbers are literally Insights' output; the drill-down also narrows the CSV. The trend/aging charts from mobile are still missing here.
+- Done note: the numbers are literally Insights' output; the drill-down also narrows the CSV. The trend/aging charts from mobile are still missing here. (Phase 2 later added the daily-bookings chart, dues-aging panel and top-owing card — evidence `p2-reports-visuals.md`.)
 
 ### D3.5 — Dashboard desktop
 - Status: DONE (2026-12-14) — [`evidence/desktop/d3.5-dashboard-desktop.md`](evidence/desktop/d3.5-dashboard-desktop.md)
@@ -496,8 +496,6 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Acceptance: all gates; docs.
 - Evidence: `tool/verify.sh` and `tool/desktop_check.sh` PASSED; all D4 tasks have evidence files.
 
-### D5 — Hardening and release
-
 ---
 
 ## D5 — Hardening and release
@@ -541,7 +539,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Depends: D3.6
 - Goal: keyboard-only, focus, contrast, semantics, text scale.
 - Acceptance: WCAG AA contrast; no keyboard traps; recorded.
-- Evidence: checklist + screenshots.
+- Evidence: [`evidence/desktop/d5.2-accessibility.md`](evidence/desktop/d5.2-accessibility.md)
 
 ### D5.3 — Linux packaging
 - Status: DONE (2026-12-15) — script + .deb/AppImage verified by extract/install/run; see evidence
@@ -549,15 +547,15 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Depends: D5.1
 - Goal: `.deb` + AppImage + desktop entry/icon.
 - Acceptance: install/uninstall/launch on a clean Linux user; checksums.
-- Evidence: artifact + install log.
+- Evidence: [`evidence/desktop/d5.3-linux-packaging.md`](evidence/desktop/d5.3-linux-packaging.md)
 
 ### D5.4 — Windows packaging
-- Status: DONE (2026-12-15) — script+ISS+CI shipped; installer compile verified by CI, runtime QA on owner PC
+- Status: DONE* (2026-12-15) — script+ISS+CI shipped; first CI packaging run at the `v2.0.0` tag was in progress at the D5.7 audit (not yet verified green), runtime QA on owner PC
 - Size: M
 - Depends: D5.1
 - Goal: portable zip + Inno Setup installer.
 - Acceptance: run on a real Windows PC; uninstall works; SmartScreen note.
-- Evidence: artifact + screenshots.
+- Evidence: [`evidence/desktop/d5.4-windows-packaging.md`](evidence/desktop/d5.4-windows-packaging.md)
 
 ### D5.5 — QA matrix
 - Status: DONE (2026-12-15) — waivers recorded; see evidence
@@ -565,10 +563,10 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Depends: D5.3, D5.4
 - Goal: Full manual + automated matrix.
 - Acceptance: every row in TESTING passed or waived with a reason.
-- Evidence: filled evidence sheet.
+- Evidence: [`evidence/desktop/d5.5-qa-matrix.md`](evidence/desktop/d5.5-qa-matrix.md)
 
 ### D5.6 — v2.0.0 release
-- Status: TODO
+- Status: DONE (2026-12-15) — tag `v2.0.0`; APK/.deb/AppImage checksummed in `RELEASE.md`; Windows artifacts via CI (first packaging run pending verification at D5.7 audit)
 - Size: S
 - Depends: D5.5
 - Goal: Version bump, tag, release notes, Android regression APK.

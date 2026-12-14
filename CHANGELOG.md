@@ -24,7 +24,7 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ### Added — Windows packages (D5.4)
 
-- `tool/build_windows_packages.ps1` produces the portable zip and compiles the Inno Setup installer (per-user install, shortcuts, uninstaller) from `tool/windows/courierdesk.iss`; CI's windows job now builds and uploads both. The Windows executable icon is the new parcel mark. Installer compilation is verified by CI; install/launch QA runs on the owner's Windows PC.
+- `tool/build_windows_packages.ps1` produces the portable zip and compiles the Inno Setup installer (per-user install, shortcuts, uninstaller) from `tool/windows/courierdesk.iss`; CI's windows job is configured to build and upload both (the first packaging run at the `v2.0.0` tag was still in progress at the D5.7 audit — installer compilation is **not yet verified**). The Windows executable icon is the new parcel mark. Install/launch QA runs on the owner's Windows PC.
 
 ### Added — Linux packages (D5.3)
 
@@ -112,7 +112,7 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - The push endpoint now strips server-managed `updated_at`/`deleted_at` from the client field list before building the upsert. Bulk documents send `updatedAt`, which previously produced the column twice and PostgreSQL rejected the whole statement; queued bulk documents now push cleanly.
 - Verified against the live instabox deployment (`/healthz` OK, desktop outbox drained 37 → 0).
 
-### Added — Desktop edition foundation (v2.0.0, in progress)
+### Added — Desktop edition foundation (v2.0.0 foundation slice)
 
 - Linux and Windows desktop editions from the same Flutter codebase, Drift database and sync engine. Desktop gets a separate shell and router so the shipped Android navigation cannot regress.
 - Handover documentation set: `DESKTOP.md` (spec), `DESKTOP_TASKS.md` (executable D0–D5 board with acceptance and evidence), `AGENT_PLAYBOOK.md` (working method for any model), `BUILD.md` (toolchains), `DESIGN_SYSTEM_DESKTOP.md` (tokens/components), evidence template and index.

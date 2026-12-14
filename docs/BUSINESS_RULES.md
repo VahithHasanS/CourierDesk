@@ -1,6 +1,6 @@
 # Business Rules
 
-Last updated: 2026-12-11 14:06 IST
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 This file is the financial source of truth. Read it before touching money, bills, payments, commission or reports.
 
@@ -115,6 +115,10 @@ Let `r` = branch commission rate in basis points, `A` = actual paise, `K` = actu
   downward (next = max existing + 1 for that year; see code).
 - Both are ordinary synced records: created on either platform they appear
   on the other; deleting one tombstones it through sync.
+- **Complaint Tracking ID (schema v8):** a complaint may carry the small-bill
+  Tracking ID it refers to — entered manually in the complaint sheet or
+  auto-filled by raise-from-bill. It is a reference only: it never changes
+  bill tracking, statuses or money. Older backups restore it as null.
 
 ## Revenue, profit and reports
 
@@ -194,9 +198,12 @@ Definitions used everywhere:
 - Deletes sync as tombstones and purge after 90 days. Typed RESET bumps
   the account sync epoch; stale devices wipe and re-pull instead of
   resurrecting cleared rows.
-- One owner login per account in v1 (staff role exists in schema);
-  each device holds its own rotating refresh token and can be revoked
-  independently. Sync is off until the owner signs in on a device.
+- Accounts have roles since Phase 4 (v2.0.0): `owner` = admin (manages
+  users, approves password-reset codes), `staff` (normal sync; cannot open
+  user management and sees Business profile + commission read-only — the
+  server guard is authoritative). Each device holds its own rotating
+  refresh token and can be revoked independently. Sync is off until a
+  user signs in on a device. See `SYNC.md` §Roles.
 
 ## Editing and deleting bills
 
@@ -217,6 +224,8 @@ Definitions used everywhere:
   no "set amount" or "mark paid" batch action.
 - Payments are recorded per bill through the ledger; a batch action may not
   create, edit or delete payment rows.
-- Deleting bills stays per-bill with confirmation; batch delete is out of scope.
+- Batch delete exists on the desktop Bills workspace only: count-confirmation
+  first, then the same per-bill cascade/tombstone as single delete. There is
+  still no batch money edit of any kind.
 - Amount-pending CREDIT bills remain excluded from gross, commission and
   outstanding totals on every desktop surface, exactly as on mobile.

@@ -1,6 +1,6 @@
 # Desktop Design System
 
-Last updated: 2026-12-14 IST (D2 implementation notes)
+Last updated: 2026-12-15 IST (D5.7 audit)
 Applies to: Linux and Windows desktop, v2.0.0
 Companion: [`UX_UI.md`](UX_UI.md), [`DESKTOP.md`](DESKTOP.md)
 
@@ -22,12 +22,13 @@ discipline for tables, money and totals.
 
 | Mode | Row height | Base body | Label | Control |
 |---|---|---|---|---|
-| Compact (default) | 36 px | 13 px | 11 px | 32 px |
-| Comfortable | 44 px | 14 px | 12 px | 36 px |
+| Compact | 36 px | 13 px | 11 px | 32 px |
+| Comfortable (shipped default) | 44 px | 14 px | 12 px | 36 px |
 
-- Desktop targets **compact** by default; the user can switch in Appearance.
-  Today it follows the shared density setting (see §14) until D4 makes compact
-  the desktop default.
+- Desktop follows the shared density setting (Appearance); the shipped
+  default is comfortable on every platform. Compact is a user choice — no
+  desktop-forced default was made in D4 (`withDesktopTheme` receives
+  `settings.density`, see §14).
 - Mobile densities are unchanged.
 - Text scale multiplies these values; layouts must reflow, not clip.
 
@@ -211,7 +212,7 @@ visible. Test contrast.
 - Bottom-left, above the status area, 4 s, one action max.
 - Destructive actions never rely on undo alone.
 
-### 7.14 Stats strip
+### 7.13 Stats strip
 - A quiet divided panel above a grid (same surface/border family as the grid
   and the batch bar): value over a muted label per cell, tabular figures,
   dividers between cells, cells scale down instead of overflowing.
@@ -225,7 +226,7 @@ visible. Test contrast.
 - Scopes: Bills = kind + date + source; Customers = account + only-dues +
   booked-in date range. Search text never moves a strip on any screen.
 
-### 7.13 Workspace header
+### 7.14 Workspace header
 - One shared header on every desktop destination (`DesktopWorkspaceHeader`):
   large title (`headlineMedium`, w800), one muted summary line, page actions
   on the right and an optional toolbar row underneath.
@@ -303,8 +304,8 @@ Examples:
   is a `ThemeExtension` layered over the shared palette, never a fork of it.
 - Contrast is enforced by `test/desktop/desktop_contrast_test.dart` for every
   palette in light, dark and AMOLED (WCAG AA: 4.5:1 text, 3:1 UI).
-- Compact density is available today through the Appearance setting; making it
-  the desktop default is a D4 settings decision.
+- Density follows the Appearance setting on desktop too (`settings.density`,
+  shipped default comfortable); compact was not made a desktop-forced default.
 - `DesktopDataGrid` (`lib/core/widgets/desktop/data_grid/`) implements §7.4/§9
   (D2.1): sticky header, pinned first column, resize, menu-based reorder/hide,
   caller-owned selection and keyboard navigation. Column layout and sort persist
@@ -314,7 +315,7 @@ Examples:
   composer; the sheet is opt-in.
 - Saved views and composer drafts are local-only (`desktop.views.*`,
   `desktop.draft.*`) and never enter the sync payload.
-- The shared page chrome (§7.13/§7.5) is
+- The shared page chrome (§7.14/§7.5) is
   `lib/core/widgets/desktop/desktop_workspace_header.dart` and
   `desktop_search_field.dart`; its contract is tested in
   `test/desktop/workspace_chrome_test.dart` and every workspace composes it.

@@ -1,8 +1,8 @@
 # CourierDesk Desktop Edition
 
-Last updated: 2026-12-14 IST (D3 complete)
-Status: **D3 complete** (Customers, Complaints, Money, Reports and Dashboard workspaces); D4 next
-Target release: **v2.0.0** (Linux + Windows, same codebase as Android)
+Last updated: 2026-12-15 IST (D5.7 audit)
+Status: **v2.0.0 shipped** (tag `v2.0.0`, 2026-12-15) — D5.7 final docs audit in progress; Windows runtime QA on the owner's PC still pending
+Release: **v2.0.0** (Linux + Windows, same codebase as Android)
 
 This document is the product, UX and technical specification for the desktop
 edition. It is the source of truth for what desktop does and does **not** do.
@@ -29,9 +29,9 @@ for the jobs that are painful on a phone:
 
 | Platform | Status | Notes |
 |---|---|---|
-| Android phone/tablet | Shipped (v1.2.0) | The existing mobile UI is not redesigned by the desktop work |
-| Linux desktop | Target v2.0.0 | Primary development and QA platform on this machine |
-| Windows desktop | Target v2.0.0 | Compile + runtime verification on a real Windows PC; CI compiles every push |
+| Android phone/tablet | Shipped (v1.2.0; rebuilt as 2.0.0+6) | The existing mobile UI is not redesigned by the desktop work |
+| Linux desktop | Shipped v2.0.0 | Primary development and QA platform on this machine; `.deb` + AppImage verified by extract/install/run |
+| Windows desktop | Shipped v2.0.0 (unsigned) | Portable zip + Inno installer via CI packaging script (first run at tag in progress at D5.7 audit); runtime verification still needs the owner's Windows PC |
 | Web (Chrome) | Development preview only | In-memory data; not a supported desktop target |
 | macOS | Not targeted | The architecture allows it later; no QA commitment |
 
@@ -115,18 +115,22 @@ the bottom navigation bar.
 
 ## 5. Navigation
 
-### 5.1 Destinations (desktop-first 8)
+### 5.1 Destinations (desktop-first 10)
+
+Rail order is `kDesktopDestinations` (`lib/app/shell/desktop/desktop_destination.dart`); shortcuts are `Ctrl+1..9`, `Ctrl+0` in this order. Invoices and Remittance were added in Phase 3 (rail grew 8 → 10).
 
 | # | Destination | Purpose |
 |---|---|---|
 | 1 | Home | Dashboard, attention items, quick actions |
 | 2 | Bills | Small + bulk bills, filters, batch actions |
-| 3 | Customers | Customer list, analytics, history |
-| 4 | Shipments | Small-bill tracking stages and updates |
-| 5 | Money | Dues, payments, settlements, cash book, expenses |
-| 6 | Reports | Booked-by, account, payment, revenue, P&L, exports |
-| 7 | Complaints | Complaints, follow-ups, status |
-| 8 | Settings | Appearance, business, sync, data, notifications, about |
+| 3 | Invoices | Customer invoices: period preview, issue, print |
+| 4 | Customers | Customer list, analytics, history |
+| 5 | Money | Dues, payments, cash book, expenses |
+| 6 | Remittance | Period remittance statements: preview, create, print, delete |
+| 7 | Reports | Booked-by, account, payment, revenue, P&L, exports |
+| 8 | Shipments | Small-bill tracking stages and updates |
+| 9 | Complaints | Complaints, follow-ups, status |
+| 10 | Settings | Appearance, business, sync, data, notifications, about |
 
 Mobile keeps its existing five-destination shell. The desktop rail is additive.
 
@@ -214,9 +218,10 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 - Export CSV/PDF, print, save preset (Tier 2 for custom presets).
 
 ### 6.9 Complaints
-- Grid: date, customer, category, priority, status, follow-up.
-- Detail: description, follow-up, resolution, linked customer.
-- Create/edit dialog; resolve action; reminder participation.
+- Grid: date, customer, category, priority, status, follow-up, description, tracking ID (`—` when none).
+- Stats strip above the grid (Total / Open / Follow-up due / High priority / Logged this month); follow-up cells read `Today` / `Overdue Nd` while unresolved.
+- Detail: description, follow-up, resolution, linked customer, tracking ID.
+- Create/edit dialog (customer autocomplete; raise-from-bill prefill incl. tracking ID); resolve action; reminder participation.
 
 ### 6.10 Settings
 - Categories: Appearance, Business profile, Cloud sync, Data & backup,
@@ -227,6 +232,11 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 ### 6.11 Onboarding
 - Same three steps, wider layout, keyboard focus order, live commission example.
 - No desktop-only business questions.
+
+### 6.12 Remittance and Invoices (Phase 3 destinations)
+- **Remittance**: Today / This week / This month / Custom period preview (gross, commission, payable, amount-pending excluded and counted) → frozen statement → grid + detail with print/delete. Statements snapshot figures at creation (`BUSINESS_RULES.md`, ADR-036).
+- **Invoices**: customer menu (billable customers only) + period presets → priced-bill preview → auto-numbered issue (`INV-<year>-<seq>`, lines frozen) → grid + line detail with A5 print.
+- Mobile mirrors both: Money gains a Remit segment; Bills gains an Invoices segment (picker sheet, preview, issue, detail with print/share/delete).
 
 ## 7. Command palette
 
@@ -266,7 +276,7 @@ Mobile keeps its existing five-destination shell. The desktop rail is additive.
 | `Delete` | Delete selected (confirm) |
 
 Implemented in D1.7 (the registry in `lib/app/shell/desktop/shortcuts.dart` is
-the source of truth): `Ctrl 1–8`, `Ctrl K`, `Ctrl /`, `Ctrl N`, `Ctrl Shift N`,
+the source of truth; destination digits are generated from the ten-entry rail): `Ctrl+1..9`, `Ctrl+0`, `Ctrl K`, `Ctrl /`, `Ctrl N`, `Ctrl Shift N`,
 `Ctrl P`, `Ctrl E`, `Delete` and `Ctrl R`. The composer handles `Ctrl+Enter` /
 `Ctrl+Shift+Enter` itself (D2.6, embedded mode), and the grid handles arrows,
 `Home`/`End`, `Space` and `Enter` (D2.1). Still unwired: `Ctrl+F` (list search),
@@ -301,9 +311,9 @@ documented search/help/save/close combinations.
 
 - Reuse the seven palettes, light/dark/system, AMOLED, text scale and reduced
   motion from mobile.
-- Desktop target density is **compact**. Comfortable is available; compact
-  becomes the desktop default in the D4 settings work (today it follows the
-  shared density setting).
+- Desktop density follows the shared density setting (Appearance), whose
+  shipped default is comfortable; compact is a user choice, not a forced
+  desktop default (`withDesktopTheme` receives `settings.density`).
 - Hover, focus, pressed, selected and disabled states are distinct and tested.
 - Focus ring is visible on every interactive element; keyboard focus is never
   hidden.
@@ -317,7 +327,7 @@ documented search/help/save/close combinations.
 - Batch print, export, WhatsApp and copy for selected bills.
 - Three-pane workspace with resizable panes.
 - Dashboard comparison + drill-down reports.
-- Auto-backup with retention and drag-drop restore.
+- Auto-backup with retention (restore via file picker; drag-and-drop restore is blocked by a dependency conflict — `desktop_drop` needs dbus 0.7 or Flutter ≥ 3.47.7 — see D4.3).
 - In-app notification centre.
 - App lock with PIN and optional Windows Hello.
 - Diagnostics panel and data-folder access.
@@ -338,7 +348,7 @@ file associations, Tamil UI.
 | Secure storage | libsecret/keyring; session fallback | DPAPI | Say when tokens are not persisted |
 | App lock | PIN | PIN + Windows Hello | Idle auto-lock |
 | Backup | Local files + auto-backup while running | Same | Plain JSON, no encryption |
-| Sync | Same engine as mobile | Same engine | No protocol change |
+| Sync | Same engine as mobile | Same engine | Same push/pull machinery; Phase 3/4 added entities + server migrations 0003–0005, no wire-protocol redesign |
 | Deep links | `wa.me` via browser/WhatsApp | Same | Only with a usable number |
 
 Limitations are user-visible in Settings and release notes. Never hide them.
@@ -384,14 +394,15 @@ comfortable. Motion: on and reduced.
 
 ## 15. Out of scope for v2.0.0
 
-- Server protocol or database schema changes.
 - Multi-window and system tray.
 - Auto-update.
 - Attachments/MinIO.
 - Tamil UI.
-- Multi-branch/staff roles.
+- Multi-branch tenancy.
 - macOS support.
 - Cloud providers other than the owner's instabox backend.
+
+Superseded during v2.0.0 (owner-approved, ADR-036 and Phase 4): database schema did change (Drift v7 remittances/invoices, v8 complaint tracking ID; backup v5; server migrations 0003–0005) while the sync wire machinery stayed the same, and staff roles with a Users & access UI shipped. Multi-branch remains out of scope.
 
 ## 16. Related documents
 
@@ -405,4 +416,4 @@ comfortable. Motion: on and reduced.
 - [`TESTING.md`](TESTING.md) — test matrix and evidence
 - [`RELEASE.md`](RELEASE.md) — build and release runbook
 - [`DECISIONS.md`](DECISIONS.md) — ADR-026…035
-- [`SYNC.md`](SYNC.md) — cloud sync (unchanged protocol)
+- [`SYNC.md`](SYNC.md) — cloud sync (same wire machinery; entities/migrations 0003–0005 added)

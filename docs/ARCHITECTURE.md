@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-14 IST (desktop D3 complete)
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 ## Stack
 
@@ -55,7 +55,7 @@ lib/
   app/
     app.dart
     router.dart            mobile router (buildMobileRouter)
-    router_desktop.dart    desktop router (eight branches in DesktopShell)
+    router_desktop.dart    desktop router (ten branches in DesktopShell)
     shell/
       adaptive_shell.dart  Android phone + tablet
       desktop/             DesktopShell, rail, top bar, breadcrumbs, shortcuts + help
@@ -74,6 +74,7 @@ lib/
     widgets/               shared widgets (desktop/ master–detail, splitter, data grid)
   features/
     bills/  complaints/  customers/  dashboard/  money/  onboarding/  reports/  settings/
+    desktop/  desktop workspaces (bills, invoices, remittance, customers, money, reports, shipments, complaints, dashboard, settings)
 test/
   core/  desktop/  responsive/  settings/  widget_test.dart
 tool/
@@ -92,7 +93,7 @@ Each feature owns its routes, providers, widgets and tests. Shared visual primit
 
 ## Routing
 
-- `go_router` with `StatefulShellRoute.indexedStack` for the five mobile tabs; the desktop router (`lib/app/router_desktop.dart`) hosts eight branches inside `DesktopShell`.
+- `go_router` with `StatefulShellRoute.indexedStack` for the five mobile tabs; the desktop router (`lib/app/router_desktop.dart`) hosts ten branches inside `DesktopShell` (Invoices + Remittance added in Phase 3).
 - Tablet and desktop master–detail use child routes with an optional selected id.
 - Deep links: `/bills/:id`, `/customers/:id`, `/shipments/:id`, `/reports?period=...`.
 - Guards: onboarding incomplete, app locked.
@@ -158,7 +159,7 @@ board: `docs/DESKTOP_TASKS.md`; toolchains: `docs/BUILD.md`; ADR-026..035.
 
 ### What is shared (unchanged)
 
-- Drift database (schema v6), migrations, DAOs, models, money/insights logic.
+- Drift database (schema v8), migrations, DAOs, models, money/insights logic.
 - Cloud sync engine (`lib/core/sync/`), outbox, conflicts, secure-token seams.
 - Feature controllers/providers, PDF service, barcode/QR, WhatsApp helpers.
 - Design tokens, palettes, typography, light/dark/AMOLED, text scale.
@@ -177,14 +178,14 @@ lib/core/platform/          platform capability ports (no dart:io in shared code
   file_save_service.dart    save dialogs + data-folder reveal
   notifications_port.dart   scheduled (Windows) vs in-app (Linux)
   secure_storage_port.dart  keyring availability + session fallback
-  lock_service.dart         lock contract; real PIN/Windows Hello in D4
+  lock_service.dart         lock contract; PIN + Windows Hello implemented in D4 (`lib/core/security/`)
 lib/core/preferences/       AppPreferences (business/theme) + UiPreferences (layout only)
 lib/app/shell/desktop/      DesktopShell, rail, top command bar, breadcrumbs, shortcuts + help sheet
 lib/core/command_palette/   palette overlay, fuzzy matcher, command index
 lib/app/router_desktop.dart desktop routes (mobile routes untouched)
 lib/app/theme/desktop_theme.dart  desktop interaction states, component chrome, dense type + tabular figures
 lib/core/widgets/desktop/   master–detail scaffold + splitter, data_grid/ (DesktopDataGrid)
-lib/features/desktop/       desktop compositions: dashboard/, bills/, customers/, money/, reports/, shipments/, complaints/
+lib/features/desktop/       desktop compositions: dashboard/, bills/, invoices/, customers/, money/, remittance/, reports/, shipments/, complaints/, settings/
 ```
 
 Rules:
@@ -210,7 +211,7 @@ Rules:
 
 ### Data and protocol
 
-- No schema change and no sync-protocol change for v2.0.0 (ADR-035).
+- Schema v7/v8 + backup v5 and server migrations 0003–0005 landed in v2.0.0 under ADR-036/Phase 4 (ADR-035 superseded in part); the sync wire machinery (push/pull/conflicts/epoch) is unchanged, with new entities riding it.
 - Desktop UI preferences (window bounds, splitter widths, column layout,
   saved views, density) are local-only and must never enter the sync payload.
 

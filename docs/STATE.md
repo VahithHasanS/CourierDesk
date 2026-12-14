@@ -1,8 +1,8 @@
 # Project State
 
-Last updated: 2026-12-15 00:58 IST
-Session: desktop-2026-12-14
-Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
+Last updated: 2026-12-15 IST (D5.7 audit)
+Session: desktop-2026-12-15
+Phase: **2.0 — Desktop edition (Linux + Windows) shipped** on branch `feat/desktop` (tag `v2.0.0`, version 2.0.0+6, includes the Android build at the same version); Android v1.2.0 remains the rollback point and is protected by regression tests. D5.7 final docs audit in progress.
 Overall status: IN PROGRESS
 
 ## Current milestone
@@ -11,7 +11,7 @@ Overall status: IN PROGRESS
 
 Spec [`DESKTOP.md`](DESKTOP.md) · executable board [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) · method [`AGENT_PLAYBOOK.md`](AGENT_PLAYBOOK.md).
 
-Owner decisions: Windows PC **+** GitHub Actions verification · version **2.0.0+6** · **Tier 1 core** scope · hybrid design (Linear polish + Tally density) · native title bar, min 900×600 · Linux `.deb` + AppImage, Windows portable zip + Inno Setup · 8 desktop destinations · PIN lock everywhere + Windows Hello on Windows.
+Owner decisions: Windows PC **+** GitHub Actions verification · version **2.0.0+6** · **Tier 1 core** scope · hybrid design (Linear polish + Tally density) · native title bar, min 900×600 · Linux `.deb` + AppImage, Windows portable zip + Inno Setup · 10 desktop destinations (8 originally; Invoices + Remittance added in Phase 3) · PIN lock everywhere + Windows Hello on Windows.
 
 Exit criteria:
 
@@ -19,8 +19,8 @@ Exit criteria:
 - Virtualised bills/customers/shipments/money grids with saved views, multi-select and batch print/export/WhatsApp.
 - Bill detail tabs and composer sheet on the same ledger; mobile behaviour unchanged (desktop changes additive).
 - Desktop dashboard, reports with drill-down, settings, sync panel, auto-backup, notification centre, app lock.
-- Linux and Windows builds + installers, CI green, full QA matrix, tag `v2.0.0`.
-- No schema, sync-protocol or business-rule change; Android regression suite green.
+- Linux and Windows builds + installers, CI green, full QA matrix, tag `v2.0.0`. (CI configured; the first Windows packaging run at the tag was still in progress at the D5.7 audit — see Verification.)
+- No sync-protocol (wire machinery) change; schema moved v6→v8 and backup to v5 under ADR-036/Phase 4 (ADR-035 superseded in part); Android regression suite green.
 
 ### Prior milestone: Release-first v1.0 hardening (Phase 1.5), owner-approved 2026-12-11
 
@@ -103,7 +103,7 @@ Exit criteria:
 | P3-UI-MOB | Phase 3 mobile UI + complaint upgrades | COMPLETE | Money Remit segment + RemittanceView; Bills Invoices segment + InvoicesMobileView (picker/preview/issue/detail print+share); complaint sheet customer autocomplete + raise-from-bill (mobile detail ×2 + desktop pane) | build |
 | P3-UI-DESK | Phase 3 desktop UI: Remittance + Invoices destinations | COMPLETE | 10 rail destinations (Ctrl+1..9,0), two branches; period preview + create/print/delete; customer picker + invoice preview/issue/print; statements service + A5 PDFs unit-tested; live screenshots verified | build |
 | P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke + production box deploy verified; UI next | build |
-| P5-REL | D5.6 v2.0.0 release (tag, artifacts, checksums) | COMPLETE | 2.0.0+6 APK/.deb/AppImage built+checksummed, Windows via CI; RELEASE.md record; tag v2.0.0 | build |
+| P5-REL | D5.6 v2.0.0 release (tag, artifacts, checksums) | COMPLETE | 2.0.0+6 APK/.deb/AppImage built+checksummed, Windows via CI (first packaging run at tag in progress at D5.7 audit — not yet verified green); RELEASE.md record; tag v2.0.0 | build |
 | P5-QA | D5.5 QA matrix (459 tests + device/packaging evidence) | COMPLETE* | matrix sheet with pass/waived rows; *windows runtime, printer, tablet-device, AT and Phase-4-on-phone rows waived/pending with reasons | build |
 | P5-WIN | D5.4 Windows packaging (portable zip + Inno installer) | COMPLETE* | script + .iss + parcel .ico + CI packaging/upload; *installer compile lands on CI, runtime QA on owner PC | build |
 | P5-LINUX | D5.3 Linux packaging (.deb + AppImage) | COMPLETE | tool/build_linux_packages.sh; both artifacts verified by extract/install/run on Ubuntu; new parcel icon (Android mipmaps regenerated too) | build |
@@ -119,7 +119,7 @@ Exit criteria:
 | P2-CUST | Phase 2: Customers booked-in date filter + stats strip | COMPLETE | All/This month/Last 30/Custom range by booking date; Customers/With dues/Credit/Bookings/Outstanding/Avg due strip (account+dues+date scope); shared DesktopStatsStrip + DesktopFilterMenuButton extracted, Bills rewired | build |
 | P2-BILLS | Phase 2: Bills stats strip parity with mobile (small + bulk) | COMPLETE | Bills/Bookings/Gross/Collected/Due strip, kind+date+source scope, bulk documents-done cell; unit + widget tests; golden + live screenshot inspected | build |
 | D5.2b | Desktop toolbar + grid polish: one-row filter chips, 36 px search field, grid panel + column fit | COMPLETE | Chips shrink-wrap/keyboard/semantics; search decorator paints full 36 px; grid panel with borders/scrollbars, columns fit or scroll (never ellipsise headers); pane/floor tuning on 5 workspaces; 407 tests + goldens with icons; screenshots inspected | build |
-| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.2) | Ditto | build |
+| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.7 audit) | Ditto | build |
 
 ## Done this session
 
@@ -484,7 +484,7 @@ Exit criteria:
 4. **Phase 4 — Roles & login** — COMPLETE 2026-12-14 (server + client; seeded owner is the first admin). On-device re-check pending: phone dropped off USB before the Phase-4 build install — reconnect USB debugging and confirm 'Users & access' appears (legacy session learns its role via /me at startup).
 5. **D5.2 Accessibility** — COMPLETE 2026-12-14 (see evidence/desktop/d5.2-accessibility.md).
 6. **D5.3 Linux packaging** — COMPLETE 2026-12-15 (see evidence/desktop/d5.3-linux-packaging.md).
-7. **D5.4 Windows packaging** — COMPLETE 2026-12-15 (CI compiles installer; owner-PC runtime QA pending).
+7. **D5.4 Windows packaging** — COMPLETE* 2026-12-15 (script + Inno Setup shipped; first CI packaging run at the tag in progress at D5.7 audit, not yet verified green; owner-PC runtime QA pending).
 8. **D5.5 QA matrix** — COMPLETE 2026-12-15 (evidence/desktop/d5.5-qa-matrix.md; waivers recorded).
 9. **D5.6 v2.0.0 release** — COMPLETE 2026-12-15 (tag `v2.0.0`, signs + checksums in RELEASE.md).
 10. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
@@ -497,26 +497,26 @@ Owner device trial PASSED on SM A146B (2026-12-11). v1.2.0 cloud sync shipped 20
 3. Set the optional GitHub Actions `HEALTH_URL` secret for the redundant watchdog.
 4. Print one bill on the office printer (A5 paper-size selection); confirm a due reminder fires for a real unpaid bill after 7 days.
 5. Evaluate free-plan pause/cooldown impact over a week; decide paid always-on hosting if gaps hurt.
-Then Phase 2: attachments (MinIO), shipment-event history, customer merge, global search, 10k-bill performance, desktop (C6) spike, tablet QA when hardware exists.
+Then: attachments (MinIO), customer merge, tablet QA when hardware exists. (Shipment-event history, 10k-bill performance and desktop have since shipped — see the task board above.)
 
 ## Blocked / needs input
 
-- **GitHub:** pushed and CI is green on `feat/desktop` (`bdd13d6`). `main` is behind; merging is a later decision.
-- **Windows runtime QA:** requires the owner's Windows PC; CI only compiles.
+- **GitHub:** pushed on `feat/desktop`; tag `v2.0.0` at `2ddeeb5`. CI configured for gate + Linux build + Windows packaging + Android debug; the run at the tag (API run 49370598414) was still **in progress** when checked during the D5.7 audit, so “CI green” is not claimed for the packaging steps yet. `main` is behind; merging is a later decision.
+- **Windows runtime QA:** requires the owner's Windows PC; CI only compiles/packages.
 
 Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox free-plan pauses/cooldowns can delay sync (offline-first absorbs it); owner password rotation still pending (see Next up). Still useful to collect: business logo for PDFs (Q-04 remainder), partner names/tracking URLs (Q-08), a printer test for A5 output. Physical device (SM A146B) available for iteration via USB.
 
 ## Verification
 
-- `flutter test`: all 407 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts, desktop theme, filter chip and grid fitting).
-- Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 407 tests + docs gate all pass.
-- Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
+- `flutter test`: **459 tests pass** at the D5.5 QA matrix (2026-12-15; see [`evidence/desktop/d5.5-qa-matrix.md`](evidence/desktop/d5.5-qa-matrix.md)). The D5.7 audit is docs-only and did not re-run the suite.
+- Linux desktop: release `.deb` + AppImage built and verified by extract/install/run (D5.3); debug build launches under Xvfb.
+- `tool/verify.sh` + `tool/desktop_check.sh`: green at D5.5 (459 tests). Re-run `tool/docs_check.sh` after the D5.7 audit edits before claiming the docs gate.
+- Windows desktop: CI configured to compile and package (zip + Inno installer); the run at tag `v2.0.0` was in progress at the D5.7 audit (GitHub API), so installer compilation is **not yet verified**; runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).
 - Chrome preview: works on http://localhost:8099 with CourierDesk branding.
 - Physical device: app launches on SM A146B (Android 15, 1080×2408) with Impeller backend.
-- `tool/docs_check.sh`: passes with 0 warnings.
+- `tool/docs_check.sh`: green at D5.5; the D5.7 audit edits must be re-checked with it before this is claimed again (the audit subagent had no shell access — parent to run).
 
 ## Handoff notes
 

@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-12-13 12:35 IST
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 Architecture Decision Records. New decisions are appended, never rewritten. Format: context, decision, consequences.
 
@@ -232,6 +232,9 @@ access tokens are short-lived HS256 JWTs (15 min); refresh tokens are
 opaque, rotating, hashed at rest per device, and reuse of a rotated
 token revokes the device. One login across devices in v1 (staff role in
 schema, no staff UI yet).
+(2026-12-14 update) Phase 4 supersedes the last clause: staff UI shipped
+(Users & access, staff business-profile lock, admin-approved reset codes) —
+see ADR-037.
 
 ## ADR-024 — Conflicts: server copy wins by default, user resolves; payments immutable
 
@@ -270,6 +273,8 @@ bottom bar. Destinations: Home, Bills, Customers, Shipments, Money,
 Reports, Complaints, Settings. Mobile keeps its five-destination shell.
 Desktop has room for first-class Reports/Shipments; hiding them to match
 mobile would waste the form factor.
+(2026-12-14 update) Phase 3 grows the rail from eight to ten destinations
+(Invoices after Bills, Remittance after Money; `Ctrl+9`/`Ctrl+0`). ADR-036.
 
 ## ADR-028 — Virtualised two-dimensional grid via `two_dimensional_scrollables`
 
@@ -364,3 +369,27 @@ for a period at creation — amount-pending bills are excluded and counted,
 never estimated. Invoices are auto-numbered per calendar year
 (`INV-<year>-<seq>`), priced bills only, lines frozen at issue. Roles &
 login (Phase 4) need no schema change (server `role` column already exists).
+
+## ADR-037 — Roles and admin-approved password reset (Phase 4)
+
+Accepted 2026-12-14. Accounts carry a server-enforced role (`owner` = admin,
+`staff`); admin routes require `owner` (403 otherwise). The owner manages
+users from Users & access (create/disable/enable/direct reset; self- and
+last-admin-disable refused; devices revoked on disable/reset). Password
+recovery has no email: a staff user files a request, an admin approves it
+and hands over a 6-digit code (15 minutes, single-use, hash-only storage).
+Client-side the session role persists (`cd.role`, `/me` backfill for legacy
+sessions); staff see Business profile + commission read-only. Server
+migrations 0004 (complaint tracking, ADR-038) + 0005 (reset requests),
+deployed to the pilot box; no client schema change. Sign-in stays unified:
+email + password, device name auto-derived.
+
+## ADR-038 — Complaint Tracking ID (schema v8)
+
+Accepted 2026-12-14. Complaints gain an optional `tracking_id`: the
+small-bill Tracking ID the complaint refers to. Entered manually in the
+complaint sheet or auto-filled by raise-from-bill (with customer, bill no
+and route/account/AWB seed); shown on the mobile complaint tile and the
+desktop grid/detail. Client Drift v8 (pragma-guarded column), BackupCodec
+carries `trackingId` (older files restore as null), server migration 0004.
+Reference only — it never alters bill tracking or money.

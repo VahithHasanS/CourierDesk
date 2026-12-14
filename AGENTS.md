@@ -7,7 +7,7 @@ This file is loaded automatically by OpenCode. It is the contract for every huma
 - **Product:** CourierDesk — an offline-first courier branch operations app.
 - **Branch:** PC-4, Namakkal, Tamil Nadu, India.
 - **Stack:** Flutter 3.47.5 · Dart 3.13.4 · Riverpod · go_router · Drift (SQLite) · Material 3.
-- **Platforms:** Android phone and tablet (shipped, v1.2.0); **Linux and Windows desktop (v2.0.0, in progress)** from the same codebase.
+- **Platforms:** Android phone and tablet (shipped, v1.2.0; rebuilt as 2.0.0+6); **Linux and Windows desktop (v2.0.0, shipped 2026-12-15, tag `v2.0.0`)** from the same codebase. Windows runtime QA on the owner's PC is still pending (see `docs/STATE.md`).
 - **Release:** signed APK sideload for Android; `.deb` + AppImage for Linux and portable zip + Inno Setup installer for Windows. Play Store is a future option.
 - **Language:** English now, Tamil-ready from day one.
 - **Currency / timezone:** INR (stored as integer paise), Asia/Kolkata.
@@ -119,7 +119,7 @@ lib/
   core/         database, errors, extensions, services, shared widgets, utils
   core/platform/       platform capability ports (window, share, notifications, lock)  [D1+]
   core/widgets/desktop/ master–detail splitter + desktop data grid           [D1+/D2]
-  features/     dashboard, bills, customers, tracking, money, reports, complaints, settings
+  features/     dashboard, bills, customers, tracking, money, reports, complaints, settings, desktop/ (desktop workspaces)
   l10n/         localisation
   core/sync/    offline-first sync engine (outbox, coordinator, API client)
 server/         Fastify+PostgreSQL backend (deployed on instabox, see docs/SYNC.md)
@@ -128,7 +128,7 @@ assets/         fonts, images, illustrations
 test/           unit, widget, golden, integration, responsive
 tool/           developer scripts (docs_check, check_env, verify, desktop_check)
 docs/           durable project memory (incl. DESKTOP.md, DESKTOP_TASKS.md, AGENT_PLAYBOOK.md)
-.github/        CI: gate, Linux build, Windows compile, Android debug
+.github/        CI: gate, Linux build, Windows packaging (zip + Inno installer), Android debug
 ```
 
 Dependency rule: `features` may depend on `core` and their own layers; `core` never depends on a feature. Domain logic never imports Flutter widgets. Platform-specific code sits behind interfaces.

@@ -1,6 +1,6 @@
 # Requirements
 
-Last updated: 2026-12-13 IST (desktop D1)
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 Requirement IDs are stable. Acceptance criteria are written as observable behaviour. When a requirement changes, update this file and `docs/STATE.md`.
 
@@ -76,7 +76,7 @@ Requirement IDs are stable. Acceptance criteria are written as observable behavi
 |---|---|---|
 | FR-MON-01 | Each bill snapshots commission rate, commission amount and courier payable. | Changing a rate later does not alter old bills. |
 | FR-MON-02 | Commission rules are configurable per partner and/or source with effective dates. | Rates can be percentage or fixed; overlapping rules resolve deterministically. |
-| FR-MON-03 | Record a weekly remittance with date, partner, period, amount, method and reference. | Payable, remitted and outstanding update immediately. |
+| FR-MON-03 | Record a weekly remittance with date, partner, period, amount, method and reference. | Payable, remitted and outstanding update immediately. (v2.0.0 remittance *statements* snapshot the payable per period and are not proof of payment — dispatching money stays outside the app; see `BUSINESS_RULES.md`.) |
 | FR-MON-04 | The app shows courier payable and commission at risk. | Unpaid bills with commission are flagged; no figures are fabricated when the rate is unset. |
 
 ### Tracking
@@ -147,11 +147,14 @@ FR above; it adds a second way to use the same data.
 | FR-DESK-08 | Customers, complaints, shipments, money and reports as desktop workspaces with drill-down. | Numbers match Insights exactly; exports/prints work; charts responsive. |
 | FR-DESK-09 | Dashboard with KPIs, period comparison, attention list, sync/backup health. | Widget visibility persists; no overflow at any matrix size. |
 | FR-DESK-10 | Desktop settings: appearance, business, sync, data/backup, notifications, lock, diagnostics. | "Open data folder", reset layout, copy diagnostics; every existing setting reachable. |
-| FR-DESK-11 | Auto-backup with retention and drag-drop restore preview. | Runs while the app is open; retention honoured; restore validates before replacing. |
+| FR-DESK-11 | Auto-backup with retention and restore preview. | Runs while the app is open; retention honoured; restore via file picker validates before replacing. Drag-and-drop restore is blocked by a dependency conflict (D4.3) and is not claimed. |
 | FR-DESK-12 | Notifications: Windows native scheduling; Linux in-app scheduler + notification centre. | Reminders fire as documented; quiet hours honoured; Linux limitation stated in UI. |
 | FR-DESK-13 | App lock: PBKDF2 PIN, failed-attempt backoff, idle auto-lock, optional Windows Hello. | Lock on launch and idle; cannot be bypassed; Linux offers PIN only. |
 | FR-DESK-14 | Packaging: Linux `.deb` + AppImage; Windows portable zip + Inno Setup installer. | Install, run, upgrade and uninstall on a clean machine; SHA-256 published. |
-| FR-DESK-15 | Same codebase, schema and sync protocol as Android. | No migration added; sync round-trip desktop↔phone verified; Android tests green. |
+| FR-DESK-15 | Same codebase and sync wire machinery as Android. | Drift schema v8 + backup v5 + server migrations 0003–0005 deployed (ADR-036/Phase 4 — ADR-035 superseded in part); Android tests green. |
+| FR-DESK-16 | Remittance + Invoices destinations (Phase 3), mirrored on mobile (Money Remit segment, Bills Invoices segment). | Period previews exclude amount-pending bills (counted, never estimated); statements/invoices freeze figures/lines at creation; both sync as ordinary records. |
+| FR-DESK-17 | Phase 2 per-screen analytics parity (Bills/Customers/Complaints/Shipments stats strips, Money tab analytics + breakdowns, Reports trend/aging/top-owing, Dashboard banner/deltas/activity feed). | Figures come from the same Insights/metrics providers as mobile; strip scopes are search-independent where documented. |
+| FR-SYNC-08 | Roles: owner (admin) manages users; staff are locked out of user management and business-profile editing; admin-approved forgot-password codes. | Server-enforced (`requireAdmin`); 6-digit codes single-use, 15 minutes; session role persisted client-side with `/me` backfill. |
 
 ## Non-functional requirements
 
@@ -188,4 +191,4 @@ FR above; it adds a second way to use the same data.
 
 ## Out of scope for v1
 
-Multi-branch tenancy UI, staff-role management UI (schema supports owner/staff), attachment sync (MinIO phase), courier API tracking, OCR, COD/extra charges, Windows/Linux builds, Play Store publishing.
+Multi-branch tenancy UI, attachment sync (MinIO phase), courier API tracking, OCR, COD/extra charges, Play Store publishing. (Superseded for v2.0.0: Windows/Linux desktop builds and the staff-role management UI shipped — see FR-DESK and FR-SYNC-08.)

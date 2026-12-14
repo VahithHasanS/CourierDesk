@@ -1,6 +1,6 @@
 # Build and Toolchain Guide
 
-Last updated: 2026-12-13 IST
+Last updated: 2026-12-15 IST (D5.7 audit)
 Verified on: Ubuntu 26.04.1 LTS (GNOME Wayland), Flutter 3.47.5, Dart 3.13.4
 
 This guide covers Android (existing), Linux desktop (primary development) and
@@ -156,8 +156,8 @@ Workflow: `.github/workflows/ci.yml`.
 | Job | Runner | What it proves |
 |---|---|---|
 | `gate` | ubuntu-latest | format, analyze, test, docs check |
-| `linux-build` | ubuntu-latest | Linux release build + package |
-| `windows-build` | windows-latest | Windows release compile |
+| `linux-build` | ubuntu-latest | Linux release build + tarball (the `.deb`/AppImage are packaged locally by `tool/build_linux_packages.sh`, not by this job) |
+| `windows-build` | windows-latest | Windows release compile + packaging script (portable zip + Inno installer, uploaded as artifacts) |
 | `android-debug` | ubuntu-latest | Android debug build |
 
 CI installs the same apt packages. Windows CI compiles only; runtime QA is manual
@@ -201,7 +201,7 @@ flutter build linux --debug   # regenerates generated_plugin_registrant
 | `libsecret` missing at build | `sudo apt install libsecret-1-dev libjsoncpp-dev` |
 | `libnotify` missing | `sudo apt install libnotify-dev` |
 | Printing plugin fails | `sudo apt install libcups2-dev` and ensure `pkg-config --exists cups` |
-| `docs_check` fails on pino links | `rm -rf server/node_modules server/dist` |
+| `docs_check` fails on pino links | Fixed: the checker skips `node_modules`/`dist` — if it recurs, pull the latest `tool/docs_check.sh` rather than deleting trees |
 | Web build breaks after desktop imports | Move desktop-only code behind conditional imports/stubs |
 | `flutter test` passes but desktop overflows | Add desktop sizes to the widget test; use `LayoutBuilder` |
 | Window invisible on second monitor | Clamp restored bounds in `window_manager` |
@@ -241,9 +241,11 @@ ImageMagick (`convert`) and `dpkg-deb`. Verification record:
 `CourierDesk-<version>-portable.zip`, and compiles
 `tool/windows/courierdesk.iss` (Inno Setup 6) into
 `CourierDesk-Setup-<version>.exe` when ISCC is available — per-user
-install (no admin), shortcuts, uninstaller. CI's windows job runs the
-same script (`-SkipBuild` after its release build) and uploads both
-artifacts. The exe icon is the parcel mark
+install (no admin), shortcuts, uninstaller. CI's windows job is configured
+to run the same script (`-SkipBuild` after its release build) and upload
+both artifacts; the first packaging run at tag `v2.0.0` was still in
+progress at the D5.7 audit, so treat CI artifact availability as pending
+until that run is green. The exe icon is the parcel mark
 (`windows/runner/resources/app_icon.ico`, generated from
 `assets/icons/icon-1024.png`). Runtime install QA is on the owner's
 Windows PC; see `docs/evidence/desktop/d5.4-windows-packaging.md`.

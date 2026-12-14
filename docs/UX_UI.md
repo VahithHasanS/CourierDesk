@@ -1,6 +1,6 @@
 # UX, UI and Design System
 
-Last updated: 2026-12-14 IST (desktop D5.2a visual pass)
+Last updated: 2026-12-15 IST (D5.7 audit)
 
 ## Design intent
 
@@ -41,12 +41,12 @@ Phone bottom tabs:
 1. **Home** — dashboard and attention items.
 2. **Bills** — segmented Bookings / Shipments; search and filters.
 3. **Customers** — list, dues, history.
-4. **Money** — Dues, Payments, Cash book, Expenses.
+4. **Money** — Dues, Payments, Cash book, Expenses, Remit (Phase 3 segment: period preview → create statement → print/delete).
 5. **More** — Complaints, Reports, Settings, business profile, data, help.
 
 Centre FAB: **New Bill**. Long-press or expand shows New Customer, Record Payment, Update Tracking.
 
-Tablet rail uses the same five destinations as the phone (Home, Bills, Customers, Money, More). Bills and Customers open a list/detail split. The eight-destination rail is desktop-only (`DesktopShell`, see [`DESKTOP.md`](DESKTOP.md)).
+Tablet rail uses the same five destinations as the phone (Home, Bills, Customers, Money, More). Bills and Customers open a list/detail split. The ten-destination rail is desktop-only (`DesktopShell`, see [`DESKTOP.md`](DESKTOP.md)).
 
 ## Screen catalogue
 
@@ -194,8 +194,9 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
 ## Cloud sync screens (2026-12-13)
 
 - **Settings → Cloud sync** (`/more/cloud-sync`): intro hero card, then
-  either the sign-in form (email, password, device name, server URL
-  prefilled with the instabox published URL) or the signed-in view:
+  either the sign-in form (email, password, server URL prefilled with the
+  instabox published URL; the device name is auto-derived — "This phone" /
+  "This computer" — there is no separate sync identity) or the signed-in view:
   account card, status card (phase, last synced, pending uploads,
   conflicts; Sync now button), conflicts list with side-by-side local vs
   cloud summaries and **Keep mine / Use cloud** actions, and Security
@@ -269,3 +270,23 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
   rest of the app, instead of a blank gap.
 - Selection is never signalled by colour alone (weight + border), chips are
   reachable with Tab/Enter/Space, and semantics announce a chip's label once.
+
+## Phase 3 mobile + Phase 4 roles (2026-12-14/15)
+
+- **Money → Remit segment** (phone): period preview, create frozen statement,
+  print, delete — same flows as the desktop Remittance destination.
+- **Bills → Invoices segment** (phone): customer picker sheet, period
+  presets, priced-bill preview, issue, detail sheet with Print/Share PDF/Delete.
+  The Bills pane scrolls as one surface (header slivers + bill slivers) so the
+  list gets the full screen height.
+- **Complaint sheet upgrades**: customer-name autocomplete from the customer
+  book (name/phone match, avatar rows), an optional Tracking ID field, and
+  raise-from-bill prefill (customer, bill no, route/account/tracking/AWB seed)
+  from mobile bill details (small + bulk) and the desktop detail pane.
+- **Roles & login (Phase 4)**: the owner (admin) gets **Users & access**
+  (mobile Cloud sync; desktop Settings category) to create/disable staff
+  accounts, reset passwords directly and approve forgot-password codes
+  (6 digits, shown once). Staff cannot open user management and see Business
+  profile + commission read-only. Sign-in is unified: email + password only,
+  device name auto-derived, session role persisted (`/me` backfills legacy
+  sessions).

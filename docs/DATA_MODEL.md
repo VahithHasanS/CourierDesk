@@ -1,6 +1,6 @@
 # Data Model
 
-Last updated: 2026-12-14 IST (schema v6; desktop D2 notes)
+Last updated: 2026-12-15 IST (schema v8; D5.7 audit)
 
 ## Conventions
 
@@ -12,7 +12,7 @@ Last updated: 2026-12-14 IST (schema v6; desktop D2 notes)
 - Booleans are integers in SQLite; Drift maps them.
 - Rates stored in basis points (1% = 100 bp) and snapshotted on bills.
 - Migrations are versioned and tested. Never edit a released migration.
-- Schema version is now 6 (see `lib/core/database/app_database.dart`). Migration coverage lives in `test/core/migration_test.dart`; backup round-trips in `test/core/backup_codec_test.dart`.
+- Schema version is now **8** (see `lib/core/database/app_database.dart`: `schemaVersion => 8`); backup format is **v5**. Migration coverage lives in `test/core/migration_test.dart`; backup round-trips in `test/core/backup_codec_test.dart`.
 
 ## Entity relationship
 
@@ -34,7 +34,7 @@ erDiagram
   COMPLAINTS ||--o{ COMPLAINT_FOLLOWUPS : has
 ```
 
-## Implemented in Drift (core tables, v1–v3)
+## Implemented in Drift (core tables)
 
 `lib/core/database/app_database.dart` (generated `app_database.g.dart`) is live and wired into the Riverpod controllers: startup loads all rows into the `initial*Provider`s, and every mutation (register/payment/tracking/customer/expense/complaint writes, clear-all, replace-all) persists back. Money stays integer paise; enums store their Dart names; primary keys are the existing text IDs.
 
@@ -44,7 +44,7 @@ erDiagram
 | `bill_payments_table` | payment history per bill (v2) | Auditable rows (amount/method/paid_at/note). Register writes an opening row when paid>0; recordPayment appends rows; migration backfilled one opening row per previously-paid bill; bill status derives from sums |
 | `bulk_documents_table` | per-document status and consignee for bulk bills | New in v3: id, bill_id, to_name, to_city, to_phone, to_pincode, to_address, tracking_id?, status (ShipmentStatus, default booked), created_at, updated_at. Each row = one document within a bulk bill. |
 | `expenses_table` | expenses | category stored by enum name |
-| `complaints_table` | complaints | priority/status by enum name, nullable follow-up |
+| `complaints_table` | complaints | priority/status by enum name, nullable follow-up, `tracking_id` column (v8, nullable) |
 
 | Column | Type | Notes |
 |---|---|---|
@@ -349,7 +349,7 @@ carries `trackingId` (older files restore as null).
 
 ## Desktop edition (v2.0.0)
 
-Desktop reads and writes the same Drift database (schema v7 since ADR-036)
+Desktop reads and writes the same Drift database (schema v8: v7 since ADR-036, plus the v8 complaint `tracking_id`)
 through the same DAOs and controllers. Desktop-only UI preferences (window
 bounds, splitter widths, column layout, density, saved views, composer drafts)
 are stored in local preferences, are not part of any synced entity, and must

@@ -36,6 +36,10 @@ Pilot ingress: the instabox published URL for port 8080.
 | `POST /v1/sync/push` | access | Batch of ops (≤200), per-op results |
 | `GET /v1/sync/pull?since=&limit=&epoch=` | access | Delta page from the change feed |
 | `GET /v1/sync/status` | access | Latest seq, epoch, server time |
+| `GET/POST /v1/admin/users`, `POST /v1/admin/users/:id/access`, `POST /v1/admin/users/:id/reset-password` | owner | User management (Phase 4) |
+| `GET /v1/admin/reset-requests`, `POST /v1/admin/reset-requests/:id/approve` | owner | Approve password-reset requests (mints the code) |
+| `POST /v1/auth/request-reset` | — | Files a password-reset request (always answers ok) |
+| `POST /v1/auth/reset-with-code` | — | Resets the password with an admin-approved 6-digit code |
 
 Errors: `{ "error": { "code": "...", "message": "..." } }` with 400
 validation, 401 auth, 429 login rate-limit.
@@ -49,12 +53,13 @@ rotating, stored hashed per device (90 days sliding).
 POST /v1/sync/push
 { "protocol": 1, "ops": [
   { "mutationId": "019…uuidv7", "entity": "bills", "entityId": "b-…",
-    "op": "upsert", "baseSeq": 12, "payload": { …BackupCodec v3 shape… } }
+    "op": "upsert", "baseSeq": 12, "payload": { …BackupCodec v5 shape… } }
 ]}
 ```
 
-Payloads use exactly the `BackupCodec` v3 JSON shapes (bills, payments,
-bulk documents, customers, expenses, complaints). The server validates
+Payloads use exactly the `BackupCodec` v5 JSON shapes (bills, payments,
+bulk documents, customers, expenses, complaints, bill activity,
+remittances, invoices). The server validates
 with Zod schemas mirroring those shapes: money is integer paise ≥ 0,
 quantity 1–5000, `actualKnown: false` only for CREDIT accounts.
 
@@ -146,8 +151,9 @@ recommendation: a paid always-on plan or small VPS (see DECISIONS).
 
 - Server: nightly `pg_dump` (custom format) on the box +
   `instabox pull` copies to the owner PC. Restore drill per release.
-- Device: existing plain-JSON backup v3 remains the disaster path and
-  now also carries `bulkDocuments` (it always carried bills/payments).
+- Device: plain-JSON backup **v5** is the disaster path (carries bills,
+  payments, bulk documents, customers, expenses, complaints, bill activity,
+  remittances and invoices; v1–v4 files still restore).
 
 ## Sync analysis & indicators
 
@@ -213,8 +219,10 @@ signed out by a reset).
 
 ## Desktop clients (v2.0.0)
 
-No protocol change. Desktop uses the same auth, outbox, push/pull, conflict and
-epoch-reset flow as Android. The only platform differences are seams:
+No protocol (wire machinery) change. Desktop uses the same auth, outbox, push/pull, conflict and
+epoch-reset flow as Android; sign-in is unified — email + password only,
+with the device name auto-derived client-side ("This phone" / "This
+computer", no separate sync identity). The only platform differences are seams:
 secure-token storage (libsecret/DPAPI with a session fallback when no keyring
 exists) and connectivity detection. Desktop never sends UI preferences, window
 state or saved views to the server.
