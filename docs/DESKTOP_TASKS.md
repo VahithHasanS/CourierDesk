@@ -454,12 +454,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the six existing settings screens are hosted unchanged in the shell, and the two desktop-only pages add window/layout reset, the data folder and copyable diagnostics.
 
 ### D4.2 — Sync UI desktop
-- Status: TODO
+- Status: DONE (2026-12-14) for the panel — [`evidence/desktop/d4.2-sync-panel.md`](evidence/desktop/d4.2-sync-panel.md); live round-trip pending owner QA
 - Size: M
 - Depends: D1.1
 - Goal: Sign-in/status/conflicts/interval in desktop UI.
 - Acceptance: desktop↔phone round-trip; no protocol change.
 - Evidence: live sync evidence.
+- Done note: the panel (status, pending by entity, conflicts, events, sync now) is implemented and tested; the protocol is untouched. The live round-trip needs the owner's phone and pilot account, so it stays an owner QA step.
 
 ### D4.3 — Auto-backup and drag-drop restore
 - Status: TODO

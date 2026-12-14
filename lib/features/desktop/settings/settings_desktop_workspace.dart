@@ -18,12 +18,14 @@ import '../../settings/presentation/business_screen.dart';
 import '../../settings/presentation/cloud_sync_screen.dart';
 import '../../settings/presentation/data_screen.dart';
 import '../../settings/presentation/notifications_screen.dart';
+import 'sync_activity_page.dart';
 
 /// Categories of the desktop settings shell.
 enum SettingsCategory {
   appearance('Appearance', Icons.palette_outlined),
   business('Business profile', Icons.storefront_outlined),
   sync('Cloud sync', Icons.cloud_sync_outlined),
+  syncActivity('Sync activity', Icons.sync_rounded),
   data('Backup & import', Icons.backup_outlined),
   reminders('Reminders', Icons.notifications_none_rounded),
   window('Window & layout', Icons.desktop_windows_outlined),
@@ -139,6 +141,7 @@ class _SettingsDesktopWorkspaceState
             SettingsCategory.appearance => const AppearanceScreen(),
             SettingsCategory.business => const BusinessProfileScreen(),
             SettingsCategory.sync => const CloudSyncScreen(),
+            SettingsCategory.syncActivity => const SyncActivityPage(),
             SettingsCategory.data => const DataScreen(),
             SettingsCategory.reminders => const NotificationsScreen(),
             SettingsCategory.window => const WindowLayoutPage(),

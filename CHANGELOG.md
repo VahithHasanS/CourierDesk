@@ -180,6 +180,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - The Settings branch of the desktop router hosts it; mobile keeps its More hub.
 - 6 new tests (360 total).
 
+### Added — Desktop D4.2: sync activity panel
+
+- Settings → Sync activity on desktop: current sync state, pending uploads by entity, the conflict inbox with Keep mine / Use cloud, recent sync events and Sync now. Sign-in, password change and sign-out stay in Cloud sync.
+- It reads the existing sync engine only; the protocol and server are unchanged.
+- 2 new tests (362 total); the live desktop↔phone round-trip remains an owner QA step.
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

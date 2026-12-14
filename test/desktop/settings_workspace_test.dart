@@ -128,6 +128,36 @@ void main() {
     expect(find.text('Diagnostics copied.'), findsOneWidget);
   });
 
+  testWidgets('sync activity shows the local state and asks to sign in', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Sync activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Local only'), findsOneWidget);
+    expect(find.textContaining('No conflicts'), findsOneWidget);
+    expect(find.textContaining('Nothing yet'), findsOneWidget);
+
+    await tester.tap(find.text('Sync now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in from Cloud sync first.'), findsOneWidget);
+  });
+
+  testWidgets('sync activity does not overflow at 900 px, 2.0 text', (
+    tester,
+  ) async {
+    await pump(tester, size: const Size(900, 700));
+    await tester.tap(find.text('Sync activity'));
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {
     await pump(tester, size: const Size(900, 700));
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
