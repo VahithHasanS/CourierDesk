@@ -560,7 +560,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Evidence: artifact + screenshots.
 
 ### D5.5 — QA matrix
-- Status: TODO
+- Status: DONE (2026-12-15) — waivers recorded; see evidence
 - Size: L
 - Depends: D5.3, D5.4
 - Goal: Full manual + automated matrix.

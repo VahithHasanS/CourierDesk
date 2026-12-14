@@ -263,6 +263,7 @@ void main() {
       Size(1280, 800),
       Size(1440, 900),
       Size(1920, 1080),
+      Size(2560, 1440),
     ]) {
       testWidgets(
         'no overflow at ${size.width.toInt()}x${size.height.toInt()}',

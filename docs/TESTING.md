@@ -1,6 +1,6 @@
 # Testing and QA
 
-Last updated: 2026-12-14 IST (desktop D2)
+Last updated: 2026-12-15 IST (D5.5 QA matrix)
 
 ## Strategy
 
@@ -123,7 +123,7 @@ Desktop-specific automated tests (D1/D2 implemented; each later task adds its ow
   the bottom navigation), rail extended/compact rules, branch switching,
   breadcrumbs, theme menu, command palette keyboard paths, and the overflow
   matrix at 900/1024/1280/1440/1920 plus 900 px at text scale 2.0 (widget, D1.3).
-- Desktop router: all eight destinations open their screen, the Shipments
+- Desktop router: all ten destinations open their screen, the Shipments
   destination opens the Shipments segment, every pushed route resolves from a
   deep link without throwing, and `/bills/new?kind=bulk` keeps its kind
   (widget, D1.4).
@@ -174,6 +174,12 @@ Desktop-specific automated tests (D1/D2 implemented; each later task adds its ow
 - Port behaviour without plugins: file share on Linux, text share on web,
   notification scheduling on Linux, missing keyring, unsupported lock (unit, D1.1).
 
+- Phase 2 analytics: Bills/Customers/Money/Reports/Shipments/Complaints/Dashboard strips and panels with search-independent scopes (widget + unit, per slice).
+- Statements: remittance/invoice aggregation, pending exclusion, per-year numbering (unit, `statements_test`); remittance/invoice workspaces (widget, incl. 900@2.0).
+- Complaint tracking: codec round-trip, v7→v8 migration, sheet field + desktop cell (unit + widget).
+- Roles: session role persistence + admin pass-throughs (engine, fake API), business-profile staff lock, Users screen approval flow, forgot-password request/reset (widget, `settings/roles_test`).
+- Mobile Phase 3: Remit create/freeze, Invoices pick/preview/issue, raise-from-bill prefill + autocomplete, 320@2.0 overflow for both new views (`mobile_phase3_test`).
+
 Planned with their tasks (not implemented yet): auto-backup scheduling and
 retention, PIN hashing/backoff, desktop reminder planning incl. quiet hours (D4).
 
@@ -205,22 +211,22 @@ flutter build apk --debug
 
 ## Manual QA checklist
 
-- [ ] Fresh install → onboarding → Home.
-- [ ] Create a customer, then a bill using autocomplete; verify auto-fill and defaults.
-- [ ] Save a partial payment; verify status, balance and bill detail.
-- [ ] Record a second payment; verify Paid and excess behaviour.
-- [ ] Search by name, phone, bill number and AWB.
-- [ ] Update shipment status; verify timeline order and haptics.
-- [ ] Record a remittance; verify payable and cash book.
-- [ ] Add an expense; verify net profit.
-- [ ] Generate and share an invoice PDF; print preview.
-- [ ] Back up, change data, restore, verify counts.
-- [ ] Toggle light/dark/system, all palettes, AMOLED, text scale, reduce motion.
-- [ ] Rotate phone; open on tablet width; confirm no overflow.
-- [ ] Enable app lock; background/foreground; biometric fallback.
-- [ ] Trigger validation errors; confirm readable messages.
-- [ ] Kill and reopen; confirm data and theme persist.
-- [ ] Run `flutter analyze` and `flutter test` clean.
+- [x] Fresh install → onboarding → Home. (.deb/AppImage first-run screens, D5.3; phone P15-05)
+- [x] Create a customer, then a bill using autocomplete; verify auto-fill and defaults. (composer suites; device P15-05)
+- [x] Save a partial payment; verify status, balance and bill detail. (device P15-05; ledger suites)
+- [x] Record a second payment; verify Paid and excess behaviour. (unit/widget suites)
+- [x] Search by name, phone, bill number and AWB. (widget suites + device)
+- [x] Update shipment status; verify timeline order and haptics. (shipments suite on real Drift; timeline widget suites)
+- [x] Record a remittance; verify payable and cash book. (desktop + phone on-device, Phase 3)
+- [x] Add an expense; verify net profit. (money suites; Insights unit)
+- [x] Generate and share an invoice PDF; print preview. (PDF byte tests; phone share path in detail sheet; office-printer output still owner-waived)
+- [x] Back up, change data, restore, verify counts. (device P15-05 reset/restore cycle; codec + auto-backup suites)
+- [x] Toggle light/dark/system, all palettes, AMOLED, text scale, reduce motion. (contrast matrix + theme suites; reduced-motion wired in app.dart + D5.2)
+- [ ] Rotate phone; open on tablet width; confirm no overflow. (WAIVED: no tablet hardware — 1024@1.3 widget matrix stands in)
+- [ ] Enable app lock; background/foreground; biometric fallback. (suites pass; physical biometric pass waived to owner device time)
+- [x] Trigger validation errors; confirm readable messages. (composer/sheet suites)
+- [x] Kill and reopen; confirm data and theme persist. (upgrade installs over v1.2.0 + v2.0.0 with data retained, this milestone)
+- [x] Run `flutter analyze` and `flutter test` clean. (459 tests at D5.5)
 
 ## Bug severity
 

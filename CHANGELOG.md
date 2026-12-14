@@ -16,6 +16,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - The mobile Bills pane (small and bulk) now scrolls as one surface: title, stats, search, tabs and filters scroll away together and the bill list gets the full screen height instead of a small fixed viewport. Layout, order and design are otherwise unchanged.
 
+### Changed — QA matrix recorded (D5.5)
+
+- The full 459-test suite plus device/packaging evidence is recorded row-by-row in `docs/evidence/desktop/d5.5-qa-matrix.md`, with explicit waivers (Windows runtime QA, office-printer output, physical tablet, live screen-reader pass, Phase-4 phone re-check pending USB). The desktop responsive matrix now includes 2560×1440.
+
 ### Added — Windows packages (D5.4)
 
 - `tool/build_windows_packages.ps1` produces the portable zip and compiles the Inno Setup installer (per-user install, shortcuts, uninstaller) from `tool/windows/courierdesk.iss`; CI's windows job now builds and uploads both. The Windows executable icon is the new parcel mark. Installer compilation is verified by CI; install/launch QA runs on the owner's Windows PC.
