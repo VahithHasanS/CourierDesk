@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-15 IST (D5.7 audit)
 Session: desktop-2026-12-15
-Phase: **2.0 — Desktop edition (Linux + Windows) shipped** on branch `feat/desktop` (tag `v2.0.0`, version 2.0.0+6, includes the Android build at the same version); Android v1.2.0 remains the rollback point and is protected by regression tests. D5.7 final docs audit in progress.
+Phase: **2.0 — Desktop edition (Linux + Windows) shipped** on branch `feat/desktop` (tag `v2.0.0`, version 2.0.0+6, includes the Android build at the same version); Android v1.2.0 remains the rollback point and is protected by regression tests. D5.7 final docs audit complete.
 Overall status: IN PROGRESS
 
 ## Current milestone
@@ -119,7 +119,7 @@ Exit criteria:
 | P2-CUST | Phase 2: Customers booked-in date filter + stats strip | COMPLETE | All/This month/Last 30/Custom range by booking date; Customers/With dues/Credit/Bookings/Outstanding/Avg due strip (account+dues+date scope); shared DesktopStatsStrip + DesktopFilterMenuButton extracted, Bills rewired | build |
 | P2-BILLS | Phase 2: Bills stats strip parity with mobile (small + bulk) | COMPLETE | Bills/Bookings/Gross/Collected/Due strip, kind+date+source scope, bulk documents-done cell; unit + widget tests; golden + live screenshot inspected | build |
 | D5.2b | Desktop toolbar + grid polish: one-row filter chips, 36 px search field, grid panel + column fit | COMPLETE | Chips shrink-wrap/keyboard/semantics; search decorator paints full 36 px; grid panel with borders/scrollbars, columns fit or scroll (never ellipsise headers); pane/floor tuning on 5 workspaces; 407 tests + goldens with icons; screenshots inspected | build |
-| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.7 audit) | Ditto | build |
+| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | COMPLETE (D5.7 audit done; windows CI first packaging run pending result) | Ditto | build |
 
 ## Done this session
 
@@ -487,7 +487,7 @@ Exit criteria:
 7. **D5.4 Windows packaging** — COMPLETE* 2026-12-15 (script + Inno Setup shipped; first CI packaging run at the tag in progress at D5.7 audit, not yet verified green; owner-PC runtime QA pending).
 8. **D5.5 QA matrix** — COMPLETE 2026-12-15 (evidence/desktop/d5.5-qa-matrix.md; waivers recorded).
 9. **D5.6 v2.0.0 release** — COMPLETE 2026-12-15 (tag `v2.0.0`, signs + checksums in RELEASE.md).
-10. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
+10. **D5.7 Final docs audit** — COMPLETE 2026-12-15 (20 files reconciled by docs-sync audit; parent ran docs_check green; CI windows packaging first run still pending result at close).
 
 **Mobile / pilot (owner actions, unchanged):**
 

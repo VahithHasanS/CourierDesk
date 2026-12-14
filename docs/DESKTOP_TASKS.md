@@ -1,6 +1,6 @@
 # Desktop Task Board
 
-Last updated: 2026-12-15 IST (D5.6 done; D5.7 audit in progress)
+Last updated: 2026-12-15 IST (v2.0.0 shipped; D5.7 audit done)
 Branch: `feat/desktop`
 Target: v2.0.0 (Linux + Windows)
 Spec: [`DESKTOP.md`](DESKTOP.md)
@@ -574,7 +574,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Evidence: tag + checksums.
 
 ### D5.7 — Final docs audit
-- Status: TODO
+- Status: DONE (2026-12-15, with CI caveat — see below)
 - Depends: D5.6
 - Goal: Run the `docs-sync` audit; close gaps.
 - Acceptance: docs check 0; STATE/journal final; no stale claims.
