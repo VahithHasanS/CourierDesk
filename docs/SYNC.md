@@ -185,6 +185,20 @@ The server must run migration 0003 before clients push these entities —
 older servers reject unknown entities per-op and the client keeps them
 queued offline-first.
 
+## Roles & password reset (Phase 4, server 0005)
+
+Accounts have roles (`owner` = admin, `staff`). The JWT carries the role;
+admin routes (`/v1/admin/*`) require `owner` server-side (403 otherwise):
+list/create users, disable/enable (self-disable and last-admin-disable
+refused, devices revoked), direct password reset. Password recovery has
+no email: `POST /v1/auth/request-reset` always answers ok (no account
+enumeration) and files a pending request; an admin approves it in Users &
+access, which mints a 6-digit code shown **once** to the admin (15-minute,
+single-use, hash-only storage); the user submits it via
+`/v1/auth/reset-with-code`. Staff clients hide user management and lock
+business-profile/commission editing; the server guard is authoritative
+for user management. The seeded owner from `seed.ts` is the first admin.
+
 ## Desktop clients (v2.0.0)
 
 No protocol change. Desktop uses the same auth, outbox, push/pull, conflict and

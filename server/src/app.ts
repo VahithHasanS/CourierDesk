@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import Fastify, {
   type FastifyInstance,
@@ -46,6 +46,26 @@ const refreshSchema = z.object({
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(200),
+});
+
+const createUserSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8).max(200),
+  role: z.enum(['owner', 'staff']),
+});
+
+const adminResetSchema = z.object({
+  newPassword: z.string().min(8).max(200),
+});
+
+const requestResetSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetWithCodeSchema = z.object({
+  email: z.string().email(),
+  code: z.string().regex(/^\d{6}$/),
   newPassword: z.string().min(8).max(200),
 });
 
@@ -111,6 +131,44 @@ export function buildApp(config: Config, pool: pg.Pool): FastifyInstance {
     return reply
       .code(401)
       .send({ error: { code: 'unauthorized', message: 'Sign in required' } });
+  }
+
+  function forbidden(reply: FastifyReply) {
+    return reply
+      .code(403)
+      .send({ error: { code: 'forbidden', message: 'Admin only' } });
+  }
+
+  /// Admin = the account owner role. Staff may use every business feature
+  /// but never user management (server-enforced, not just hidden in UI).
+  async function requireAdmin(
+    req: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<AccessClaims | null> {
+    const claims = await requireAuth(req);
+    if (!claims) {
+      unauthorized(reply);
+      return null;
+    }
+    if (claims.role !== 'owner') {
+      forbidden(reply);
+      return null;
+    }
+    return claims;
+  }
+
+  async function revokeUserDevices(userId: string, exceptDevice?: string) {
+    await pool.query(
+      `UPDATE devices SET revoked_at = now()
+        WHERE user_id = $1 AND revoked_at IS NULL${
+          exceptDevice ? ' AND id <> $2' : ''
+        }`,
+      exceptDevice ? [userId, exceptDevice] : [userId],
+    );
+  }
+
+  function hashResetCode(userId: string, code: string): string {
+    return hashToken(`${userId}:${code}`);
   }
 
   async function issueSession(
@@ -203,8 +261,8 @@ export function buildApp(config: Config, pool: pg.Pool): FastifyInstance {
       }
       return reply.code(401).send({ error: { code: 'unauthorized', message: 'Sign in again' } });
     }
-    const { rows: userRows } = await pool.query<{ role: string }>(
-      'SELECT role FROM users WHERE id = $1',
+    const { rows: userRows } = await pool.query<{ email: string; role: string }>(
+      'SELECT email, role FROM users WHERE id = $1',
       [device.user_id],
     );
     const nextRefresh = newRefreshToken();
@@ -224,7 +282,16 @@ export function buildApp(config: Config, pool: pg.Pool): FastifyInstance {
       },
       config.accessTokenMinutes,
     );
-    return { accessToken, refreshToken: nextRefresh, deviceId };
+    return {
+      accessToken,
+      refreshToken: nextRefresh,
+      deviceId,
+      user: {
+        id: device.user_id,
+        email: userRows[0]?.email ?? '',
+        role: userRows[0]?.role ?? 'owner',
+      },
+    };
   });
 
   app.post('/v1/auth/logout', async (req, reply) => {
@@ -325,6 +392,293 @@ export function buildApp(config: Config, pool: pg.Pool): FastifyInstance {
       serverTime: new Date().toISOString(),
       entities: ENTITIES,
     };
+  });
+
+  // --- Password reset (no email: admin-approved codes) -------------------
+
+  app.post('/v1/auth/request-reset', async (req, reply) => {
+    const ip = req.ip || 'unknown';
+    if (limiter.tooMany(`reset:${ip}`)) {
+      return reply.code(429).send({
+        error: { code: 'rate_limited', message: 'Too many attempts. Try again in a minute.' },
+      });
+    }
+    const parsed = requestResetSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: 'validation', message: 'Enter a valid email' },
+      });
+    }
+    // Always answer ok: never reveal whether the account exists.
+    const { rows } = await pool.query<{
+      id: string;
+      account_id: string;
+      disabled_at: Date | null;
+    }>('SELECT id, account_id, disabled_at FROM users WHERE lower(email) = lower($1)', [
+      parsed.data.email,
+    ]);
+    const user = rows[0];
+    if (user && !user.disabled_at) {
+      await pool.query(
+        'DELETE FROM reset_requests WHERE user_id = $1 AND used_at IS NULL',
+        [user.id],
+      );
+      await pool.query(
+        'INSERT INTO reset_requests (id, account_id, user_id) VALUES ($1, $2, $3)',
+        [randomUUID(), user.account_id, user.id],
+      );
+    }
+    return { ok: true };
+  });
+
+  app.post('/v1/auth/reset-with-code', async (req, reply) => {
+    const ip = req.ip || 'unknown';
+    if (limiter.tooMany(`code:${ip}`)) {
+      return reply.code(429).send({
+        error: { code: 'rate_limited', message: 'Too many attempts. Try again in a minute.' },
+      });
+    }
+    const parsed = resetWithCodeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: 'validation', message: 'Check the code and new password' },
+      });
+    }
+    const invalid = () =>
+      reply.code(400).send({
+        error: { code: 'invalid_code', message: 'That code is invalid or has expired' },
+      });
+    const { rows: userRows } = await pool.query<{ id: string }>(
+      'SELECT id FROM users WHERE lower(email) = lower($1) AND disabled_at IS NULL',
+      [parsed.data.email],
+    );
+    const user = userRows[0];
+    if (!user) return invalid();
+    const { rows: reqRows } = await pool.query<{
+      id: string;
+      code_hash: string;
+    }>(
+      `SELECT id, code_hash FROM reset_requests
+        WHERE user_id = $1 AND used_at IS NULL AND code_hash IS NOT NULL
+          AND expires_at > now()
+        ORDER BY requested_at DESC LIMIT 1`,
+      [user.id],
+    );
+    const request = reqRows[0];
+    if (!request) return invalid();
+    const presented = Buffer.from(
+      hashResetCode(user.id, parsed.data.code),
+      'hex',
+    );
+    const stored = Buffer.from(request.code_hash, 'hex');
+    if (
+      presented.length !== stored.length ||
+      !timingSafeEqual(presented, stored)
+    ) {
+      return invalid();
+    }
+    const hash = await hashPassword(parsed.data.newPassword);
+    await pool.query('UPDATE users SET password_hash = $2 WHERE id = $1', [
+      user.id,
+      hash,
+    ]);
+    await pool.query('UPDATE reset_requests SET used_at = now() WHERE id = $1', [
+      request.id,
+    ]);
+    await revokeUserDevices(user.id);
+    return { ok: true };
+  });
+
+  // --- Admin: user management ------------------------------------------------
+
+  app.get('/v1/admin/users', async (req, reply) => {
+    const claims = await requireAdmin(req, reply);
+    if (!claims) return;
+    const { rows } = await pool.query<{
+      id: string;
+      email: string;
+      role: string;
+      disabled_at: Date | null;
+      created_at: Date;
+    }>(
+      `SELECT id, email, role, disabled_at, created_at FROM users
+        WHERE account_id = $1 ORDER BY created_at, email`,
+      [claims.acc],
+    );
+    return {
+      users: rows.map((u) => ({
+        id: u.id,
+        email: u.email,
+        role: u.role,
+        disabled: u.disabled_at !== null,
+        createdAt: u.created_at,
+      })),
+    };
+  });
+
+  app.post('/v1/admin/users', async (req, reply) => {
+    const claims = await requireAdmin(req, reply);
+    if (!claims) return;
+    const parsed = createUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: 'validation', message: 'Enter a valid email, password (8+ chars) and role' },
+      });
+    }
+    const { rows: existing } = await pool.query<{ id: string }>(
+      'SELECT id FROM users WHERE lower(email) = lower($1)',
+      [parsed.data.email],
+    );
+    if (existing.length > 0) {
+      return reply.code(409).send({
+        error: { code: 'conflict', message: 'An account with that email already exists' },
+      });
+    }
+    const id = randomUUID();
+    const hash = await hashPassword(parsed.data.password);
+    await pool.query(
+      'INSERT INTO users (id, account_id, email, password_hash, role) VALUES ($1, $2, $3, $4, $5)',
+      [id, claims.acc, parsed.data.email, hash, parsed.data.role],
+    );
+    return { user: { id, email: parsed.data.email, role: parsed.data.role } };
+  });
+
+  app.post('/v1/admin/users/:id/access', async (req, reply) => {
+    const claims = await requireAdmin(req, reply);
+    if (!claims) return;
+    const targetId = (req.params as { id: string }).id;
+    const parsed = z
+      .object({ disabled: z.boolean() })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: 'validation', message: 'disabled must be a boolean' },
+      });
+    }
+    const { rows } = await pool.query<{ role: string; disabled_at: Date | null }>(
+      'SELECT role, disabled_at FROM users WHERE id = $1 AND account_id = $2',
+      [targetId, claims.acc],
+    );
+    const target = rows[0];
+    if (!target) {
+      return reply.code(404).send({
+        error: { code: 'not_found', message: 'User not found' },
+      });
+    }
+    if (parsed.data.disabled) {
+      if (targetId === claims.sub) {
+        return reply.code(400).send({
+          error: { code: 'validation', message: 'You cannot disable your own account' },
+        });
+      }
+      if (target.role === 'owner') {
+        const { rows: owners } = await pool.query<{ count: string }>(
+          `SELECT count(*)::text AS count FROM users
+            WHERE account_id = $1 AND role = 'owner' AND disabled_at IS NULL`,
+          [claims.acc],
+        );
+        if (Number(owners[0].count) <= 1) {
+          return reply.code(409).send({
+            error: { code: 'conflict', message: 'The last admin cannot be disabled' },
+          });
+        }
+      }
+      await pool.query('UPDATE users SET disabled_at = now() WHERE id = $1', [targetId]);
+      await revokeUserDevices(targetId);
+    } else {
+      await pool.query('UPDATE users SET disabled_at = NULL WHERE id = $1', [targetId]);
+    }
+    return { ok: true };
+  });
+
+  app.post('/v1/admin/users/:id/reset-password', async (req, reply) => {
+    const claims = await requireAdmin(req, reply);
+    if (!claims) return;
+    const parsed = adminResetSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: 'validation', message: 'Password must be at least 8 characters' },
+      });
+    }
+    const targetId = (req.params as { id: string }).id;
+    const { rows } = await pool.query<{ id: string }>(
+      'SELECT id FROM users WHERE id = $1 AND account_id = $2',
+      [targetId, claims.acc],
+    );
+    if (rows.length === 0) {
+      return reply.code(404).send({
+        error: { code: 'not_found', message: 'User not found' },
+      });
+    }
+    const hash = await hashPassword(parsed.data.newPassword);
+    await pool.query('UPDATE users SET password_hash = $2 WHERE id = $1', [
+      targetId,
+      hash,
+    ]);
+    await revokeUserDevices(targetId, targetId === claims.sub ? claims.dev : undefined);
+    return { ok: true };
+  });
+
+  app.get('/v1/admin/reset-requests', async (req, reply) => {
+    const claims = await requireAdmin(req, reply);
+    if (!claims) return;
+    const { rows } = await pool.query<{
+      id: string;
+      email: string;
+      requested_at: Date;
+      approved: boolean;
+      expires_at: Date | null;
+    }>(
+      `SELECT r.id, u.email, r.requested_at, r.code_hash IS NOT NULL AS approved,
+              r.expires_at
+         FROM reset_requests r JOIN users u ON u.id = r.user_id
+        WHERE r.account_id = $1 AND r.used_at IS NULL
+        ORDER BY r.requested_at DESC LIMIT 50`,
+      [claims.acc],
+    );
+    return {
+      requests: rows.map((r) => ({
+        id: r.id,
+        email: r.email,
+        requestedAt: r.requested_at,
+        approved: r.approved,
+        expiresAt: r.expires_at,
+      })),
+    };
+  });
+
+  app.post('/v1/admin/reset-requests/:id/approve', async (req, reply) => {
+    const claims = await requireAdmin(req, reply);
+    if (!claims) return;
+    const requestId = (req.params as { id: string }).id;
+    const { rows } = await pool.query<{
+      user_id: string;
+      code_hash: string | null;
+      used_at: Date | null;
+    }>(
+      'SELECT user_id, code_hash, used_at FROM reset_requests WHERE id = $1 AND account_id = $2',
+      [requestId, claims.acc],
+    );
+    const request = rows[0];
+    if (!request || request.used_at) {
+      return reply.code(404).send({
+        error: { code: 'not_found', message: 'Reset request not found' },
+      });
+    }
+    if (request.code_hash) {
+      return reply.code(409).send({
+        error: { code: 'conflict', message: 'This request already has a code' },
+      });
+    }
+    const code = String(randomInt(100000, 1000000));
+    await pool.query(
+      `UPDATE reset_requests
+          SET code_hash = $2, expires_at = now() + interval '15 minutes'
+        WHERE id = $1`,
+      [requestId, hashResetCode(request.user_id, code)],
+    );
+    // The plaintext code leaves the server exactly once, to the admin.
+    return { code };
   });
 
   return app;
