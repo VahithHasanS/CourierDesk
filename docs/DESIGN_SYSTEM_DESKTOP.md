@@ -93,14 +93,21 @@ visible. Test contrast.
 - Top bar 56 px, rail 72/236 px, content fills the rest. Implemented as
   `DesktopShell`/`DesktopRail`/`DesktopTopBar` (D1.3); the rail extends only
   when the window is ≥ 1400 px **and** text scale ≤ 1.3.
-- Breadcrumbs truncate from the left, never wrap.
-- Global search looks like a field but opens the palette; `Ctrl+K` hint on the right.
+- Shell chrome sits on an elevated surface with a panel hairline; the content
+  area is plain surface, so the page header owns the only divider.
+- Breadcrumbs truncate from the left, never wrap; the current page is a quiet
+  pill so the trail reads at a glance.
+- Global search looks like a field but opens the palette ("Search bills,
+  customers, actions…"); `Ctrl+K` hint on the right.
 - Sync chip: icon + short state; amber pending, red attention, green synced.
-- Account menu: name, role, settings, lock, sign out.
+- Account menu: name, role, settings, lock, sign out; avatar keeps the palette
+  gradient so it is recognisable across themes.
 
 ### 7.2 Left rail
 - Group labels (Workspace, Finance, Operations, System) in extended mode.
-- Icon + label; selected item has a filled pill and a leading 3 px accent.
+- Icon + label; selected item has a calm filled pill and a leading 3 px accent
+  (no saturated block).
+- The rail surface carries a soft palette gradient and a 1 px panel border.
 - Badge support for attention counts (complaints, conflicts).
 - Icon-only mode uses tooltips; selected state remains obvious.
 - Brand mark at top; sync state and profile at the bottom.
@@ -116,13 +123,16 @@ visible. Test contrast.
 - Footer: `↑↓ navigate · ↵ open · esc close`.
 
 ### 7.4 Data grid
-- Header: sunken background, 1 px bottom border, sort chevron, resize handle on hover.
+- Header: `desktop.tableHeader` surface, 1 px panel hairline, caps-style
+  label with the sort chevron; resize handle on hover.
 - First column pinned (bill no / name); horizontal scroll for the rest.
-- Row: hover background; selected background + leading accent; focus ring.
+- Row: hover background; selected background + a 3 px leading accent bar;
+  the keyboard-focused row adds a 7 % primary tint; focus ring on the cell.
+- Row dividers use `rowDivider` at 65 % so 10 000 rows stay calm.
 - Cell padding 12 px horizontal; money right aligned; status as pill.
 - Row actions appear on hover/focus in a fixed trailing cell; they must not
   shift columns.
-- Empty: icon + one-line explanation + primary action.
+- Empty: boxed icon, one-line title, one-line explanation, primary action.
 - Loading: 6 skeleton rows with the same column widths.
 - Error: inline message + retry, never a blank grid.
 - Batch bar floats above the grid, shows count, actions and clear.
@@ -132,6 +142,9 @@ visible. Test contrast.
 - One aligned row at wide widths; wraps to two rows below 1200 px.
 - Active filters are visible; "Clear all" appears only when something is active.
 - Filter buttons open anchored popovers, not full-screen sheets.
+- Search is the shared `DesktopSearchField`: 260 px (32/36 px by density) on a
+  sunken surface with a leading search glyph and a clear button that only
+  exists while there is text.
 
 ### 7.6 Master–detail
 - Splitter: 8 px hit area, 1 px visual line, hover/drag accent, keyboard arrows.
@@ -162,9 +175,11 @@ visible. Test contrast.
 - Empty state: "No data for this period" + date hint.
 
 ### 7.10 KPI cards
-- Label, value (tabular), delta with arrow + sign, caption.
+- Icon chip, label, value (tabular figures), delta with arrow + sign, caption.
 - Delta colour + icon + text; never colour alone.
-- One hero card allowed on Home; the rest are calm surfaces.
+- One hero card allowed on Home; the rest are calm surfaces. The hero may use
+  the single approved gradient; every other card is a low-contrast panel with
+  the panel hairline and no shadow.
 
 ### 7.11 Notification centre
 - Bell opens a 360 px popover: planned reminders, recent sync events, backup
@@ -176,6 +191,17 @@ visible. Test contrast.
 ### 7.12 Toasts/snackbars
 - Bottom-left, above the status area, 4 s, one action max.
 - Destructive actions never rely on undo alone.
+
+### 7.13 Workspace header
+- One shared header on every desktop destination (`DesktopWorkspaceHeader`):
+  large title (`headlineMedium`, w800), one muted summary line, page actions
+  on the right and an optional toolbar row underneath.
+- The header paints its own bottom hairline; pages must not add a second
+  divider between the header and the content.
+- The summary line never wraps: counts and money ellipsise instead.
+- Page actions are right-aligned and ordered secondary → primary.
+- Below 1000 px the same header is used; toolbars wrap and the title stays one
+  line, so nothing clips at 900 px or text scale 2.0.
 
 ## 8. Interaction states
 
@@ -255,6 +281,14 @@ Examples:
   composer; the sheet is opt-in.
 - Saved views and composer drafts are local-only (`desktop.views.*`,
   `desktop.draft.*`) and never enter the sync payload.
+- The shared page chrome (§7.13/§7.5) is
+  `lib/core/widgets/desktop/desktop_workspace_header.dart` and
+  `desktop_search_field.dart`; its contract is tested in
+  `test/desktop/workspace_chrome_test.dart` and every workspace composes it.
+- `withDesktopTheme()` also styles the card/dialog/menu/tooltip/snackbar and
+  tab surfaces, so restyling happens once in `desktop_theme.dart`.
+- Goldens at 1024×700, 1280×800 and 1440×900 are the visual regression net;
+  regenerate only deliberately with `flutter test --update-goldens`.
 
 ## 15. Related documents
 

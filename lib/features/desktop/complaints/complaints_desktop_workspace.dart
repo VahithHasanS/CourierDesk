@@ -8,6 +8,8 @@ import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../complaints/presentation/complaints_screen.dart'
@@ -66,8 +68,6 @@ class _ComplaintsDesktopWorkspaceState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final all = ref.watch(complaintsProvider);
     final filtered = _filtered(all);
     final open = all.where((c) => c.status != ComplaintStatus.resolved).length;
@@ -86,118 +86,48 @@ class _ComplaintsDesktopWorkspaceState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            Space.sm,
-            Space.md,
-            Space.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        DesktopWorkspaceHeader(
+          title: 'Complaints',
+          subtitle: '${all.length} total · $open open · $high high priority',
+          actions: [
+            FilledButton.icon(
+              onPressed: () async {
+                await showComplaintSheet(context, ref);
+                _afterChange();
+              },
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Log complaint'),
+            ),
+          ],
+          toolbar: Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Complaints',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          '${all.length} total · $open open · $high high priority',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () async {
-                      await showComplaintSheet(context, ref);
-                      _afterChange();
-                    },
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Log complaint'),
-                  ),
-                ],
+              DesktopSearchField(
+                controller: _searchController,
+                hintText: 'Search customer, category, bill…',
+                onChanged: (value) => setState(() => _query = value),
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                },
               ),
-              const SizedBox(height: Space.sm),
-              Wrap(
-                spacing: Space.xs,
-                runSpacing: Space.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 240,
-                    height: 36,
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) => setState(() => _query = value),
-                      style: theme.textTheme.bodySmall,
-                      decoration: InputDecoration(
-                        hintText: 'Search customer, category, bill…',
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: Space.sm,
-                        ),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 17),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 32,
-                        ),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                iconSize: 15,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                        suffixIconConstraints: const BoxConstraints(
-                          minWidth: 28,
-                        ),
-                        filled: true,
-                        fillColor: context.palette.sunkenSurface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.sm),
-                          borderSide: BorderSide(color: scheme.outlineVariant),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.sm),
-                          borderSide: BorderSide(color: scheme.outlineVariant),
-                        ),
-                      ),
-                    ),
-                  ),
-                  for (final (label, value) in [
-                    ('All', null),
-                    for (final status in ComplaintStatus.values)
-                      (status.label, status),
-                  ])
-                    _Chip(
-                      label: value == null
-                          ? label
-                          : '$label · ${all.where((c) => c.status == value).length}',
-                      selected: _status == value,
-                      onTap: () => setState(() => _status = value),
-                    ),
-                ],
-              ),
+              for (final (label, value) in [
+                ('All', null),
+                for (final status in ComplaintStatus.values)
+                  (status.label, status),
+              ])
+                _Chip(
+                  label: value == null
+                      ? label
+                      : '$label · ${all.where((c) => c.status == value).length}',
+                  selected: _status == value,
+                  onTap: () => setState(() => _status = value),
+                ),
             ],
           ),
         ),
-        Divider(height: 1, color: scheme.outlineVariant),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'complaints-workspace',

@@ -13,6 +13,7 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../features/bills/presentation/bill_detail_screen.dart'
     show showPaymentSheet;
 import '../../money/presentation/money_screen.dart' show showExpenseSheet;
@@ -43,8 +44,6 @@ class _MoneyDesktopWorkspaceState extends ConsumerState<MoneyDesktopWorkspace>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final bills = ref.watch(billsProvider);
     final payments = ref.watch(paymentsProvider);
     final expenses = ref.watch(expensesProvider);
@@ -63,43 +62,25 @@ class _MoneyDesktopWorkspaceState extends ConsumerState<MoneyDesktopWorkspace>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.md, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Money',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              Text(
-                '${Money.format(outstanding)} outstanding · '
-                '${Money.format(collectedThisMonth)} collected this month · '
-                '${Money.format(spentThisMonth)} spent',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: const [
-                  Tab(height: 40, text: 'Dues'),
-                  Tab(height: 40, text: 'Payments'),
-                  Tab(height: 40, text: 'Expenses'),
-                  Tab(height: 40, text: 'Settlement'),
-                ],
-              ),
+        DesktopWorkspaceHeader(
+          title: 'Money',
+          subtitle:
+              '${Money.format(outstanding)} outstanding · '
+              '${Money.format(collectedThisMonth)} collected this month · '
+              '${Money.format(spentThisMonth)} spent',
+          toolbar: TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            tabs: const [
+              Tab(height: 36, text: 'Dues'),
+              Tab(height: 36, text: 'Payments'),
+              Tab(height: 36, text: 'Expenses'),
+              Tab(height: 36, text: 'Settlement'),
             ],
           ),
         ),
-        Divider(height: 1, color: scheme.outlineVariant),
         Expanded(
           child: TabBarView(
             controller: _tabs,

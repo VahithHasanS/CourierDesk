@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/documents/bill_pdf.dart';
 import '../../../core/platform/platform_providers.dart';
@@ -19,6 +20,8 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
@@ -150,8 +153,6 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final bills = ref.watch(billsProvider);
     final documents = ref.watch(bulkDocumentsProvider);
     final kind = ref.watch(billKindTabProvider);
@@ -179,173 +180,134 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            Space.sm,
-            Space.md,
-            Space.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        DesktopWorkspaceHeader(
+          title: 'Bills',
+          subtitle:
+              '${filtered.length} shown · ${Money.format(totalAmount)} booked · '
+              '${Money.format(totalDue)} due'
+              '${amountPending > 0 ? ' · $amountPending amount pending' : ''}',
+          actions: [
+            _ViewsButton(
+              views: ref.watch(billsSavedViewsProvider),
+              onApply: _applyView,
+              onSave: _saveCurrentView,
+              onManage: _manageViews,
+            ),
+            FilledButton.icon(
+              onPressed: () => _newBill(context, kind),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(kind == BillKind.bulk ? 'New bulk bill' : 'New bill'),
+            ),
+          ],
+          toolbar: Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bills',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          '${filtered.length} shown · ${Money.format(totalAmount)} booked · '
-                          '${Money.format(totalDue)} due'
-                          '${amountPending > 0 ? ' · $amountPending amount pending' : ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Space.sm),
-                  _ViewsButton(
-                    views: ref.watch(billsSavedViewsProvider),
-                    onApply: _applyView,
-                    onSave: _saveCurrentView,
-                    onManage: _manageViews,
-                  ),
-                  const SizedBox(width: Space.xs),
-                  FilledButton.icon(
-                    onPressed: () => _newBill(context, kind),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: Text(
-                      kind == BillKind.bulk ? 'New bulk bill' : 'New bill',
-                    ),
-                  ),
+              AppSegmented<BillKind>(
+                segments: const [
+                  AppSegment(value: BillKind.small, label: 'Small bills'),
+                  AppSegment(value: BillKind.bulk, label: 'Bulk bills'),
                 ],
+                selected: kind,
+                onChanged: (value) =>
+                    ref.read(billKindTabProvider.notifier).select(value),
               ),
-              const SizedBox(height: Space.sm),
-              Wrap(
-                spacing: Space.xs,
-                runSpacing: Space.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  AppSegmented<BillKind>(
-                    segments: const [
-                      AppSegment(value: BillKind.small, label: 'Small bills'),
-                      AppSegment(value: BillKind.bulk, label: 'Bulk bills'),
-                    ],
-                    selected: kind,
-                    onChanged: (value) =>
-                        ref.read(billKindTabProvider.notifier).select(value),
-                  ),
-                  _SearchField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
-                    onClear: () {
-                      _searchController.clear();
-                      setState(() => _query = '');
-                    },
-                  ),
-                  _FilterButton(
-                    icon: Icons.calendar_today_outlined,
-                    label:
-                        _datePreset == BillsDatePreset.custom &&
-                            _customRange != null
-                        ? '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}'
-                        : _datePreset.label,
-                    active: _datePreset != BillsDatePreset.all,
-                    onSelected: (value) {
-                      if (value == BillsDatePreset.custom.name) {
-                        _pickCustomRange();
-                        return;
-                      }
-                      setState(() {
-                        _datePreset = BillsDatePreset.values.firstWhere(
-                          (preset) => preset.name == value,
-                        );
-                      });
-                    },
-                    items: [
-                      for (final preset in BillsDatePreset.values)
-                        if (preset != BillsDatePreset.custom)
-                          (preset.name, preset.label, null),
-                      (BillsDatePreset.custom.name, 'Custom…', null),
-                    ],
-                    onClear: _datePreset == BillsDatePreset.all
-                        ? null
-                        : () =>
-                              setState(() => _datePreset = BillsDatePreset.all),
-                  ),
-                  _FilterButton(
-                    icon: Icons.storefront_outlined,
-                    label: _source ?? 'All sources',
-                    active: _source != null,
-                    onSelected: (value) => setState(() => _source = value),
-                    items: [
-                      ('__all__', 'All sources', null),
-                      for (final source in sources) (source, source, null),
-                    ],
-                    onClear: _source == null
-                        ? null
-                        : () => setState(() => _source = null),
-                  ),
-                  if (kind == BillKind.small)
-                    _FilterButton(
-                      icon: Icons.payments_outlined,
-                      label: _paymentFilter == BookingFilter.all
-                          ? 'Any payment'
-                          : _paymentFilter.name,
-                      active: _paymentFilter != BookingFilter.all,
-                      onSelected: (value) => setState(
-                        () => _paymentFilter = BookingFilter.values.firstWhere(
-                          (filter) => filter.name == value,
-                        ),
-                      ),
-                      items: [
-                        for (final filter in BookingFilter.values)
-                          (filter.name, _paymentLabel(filter), null),
-                      ],
-                      onClear: _paymentFilter == BookingFilter.all
-                          ? null
-                          : () => setState(
-                              () => _paymentFilter = BookingFilter.all,
-                            ),
-                    )
-                  else
-                    _FilterButton(
-                      icon: Icons.payments_outlined,
-                      label: _bulkFilter == BulkFilter.all
-                          ? 'Any status'
-                          : _bulkFilter.name,
-                      active: _bulkFilter != BulkFilter.all,
-                      onSelected: (value) => setState(
-                        () => _bulkFilter = BulkFilter.values.firstWhere(
-                          (filter) => filter.name == value,
-                        ),
-                      ),
-                      items: [
-                        for (final filter in BulkFilter.values)
-                          (filter.name, _bulkLabel(filter), null),
-                      ],
-                      onClear: _bulkFilter == BulkFilter.all
-                          ? null
-                          : () => setState(() => _bulkFilter = BulkFilter.all),
-                    ),
+              DesktopSearchField(
+                controller: _searchController,
+                hintText: 'Search bills, people, AWB…',
+                onChanged: (value) => setState(() => _query = value),
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                },
+              ),
+              _FilterButton(
+                icon: Icons.calendar_today_outlined,
+                label:
+                    _datePreset == BillsDatePreset.custom &&
+                        _customRange != null
+                    ? '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}'
+                    : _datePreset.label,
+                active: _datePreset != BillsDatePreset.all,
+                onSelected: (value) {
+                  if (value == BillsDatePreset.custom.name) {
+                    _pickCustomRange();
+                    return;
+                  }
+                  setState(() {
+                    _datePreset = BillsDatePreset.values.firstWhere(
+                      (preset) => preset.name == value,
+                    );
+                  });
+                },
+                items: [
+                  for (final preset in BillsDatePreset.values)
+                    if (preset != BillsDatePreset.custom)
+                      (preset.name, preset.label, null),
+                  (BillsDatePreset.custom.name, 'Custom…', null),
                 ],
+                onClear: _datePreset == BillsDatePreset.all
+                    ? null
+                    : () => setState(() => _datePreset = BillsDatePreset.all),
               ),
+              _FilterButton(
+                icon: Icons.storefront_outlined,
+                label: _source ?? 'All sources',
+                active: _source != null,
+                onSelected: (value) => setState(() => _source = value),
+                items: [
+                  ('__all__', 'All sources', null),
+                  for (final source in sources) (source, source, null),
+                ],
+                onClear: _source == null
+                    ? null
+                    : () => setState(() => _source = null),
+              ),
+              if (kind == BillKind.small)
+                _FilterButton(
+                  icon: Icons.payments_outlined,
+                  label: _paymentFilter == BookingFilter.all
+                      ? 'Any payment'
+                      : _paymentFilter.name,
+                  active: _paymentFilter != BookingFilter.all,
+                  onSelected: (value) => setState(
+                    () => _paymentFilter = BookingFilter.values.firstWhere(
+                      (filter) => filter.name == value,
+                    ),
+                  ),
+                  items: [
+                    for (final filter in BookingFilter.values)
+                      (filter.name, _paymentLabel(filter), null),
+                  ],
+                  onClear: _paymentFilter == BookingFilter.all
+                      ? null
+                      : () =>
+                            setState(() => _paymentFilter = BookingFilter.all),
+                )
+              else
+                _FilterButton(
+                  icon: Icons.payments_outlined,
+                  label: _bulkFilter == BulkFilter.all
+                      ? 'Any status'
+                      : _bulkFilter.name,
+                  active: _bulkFilter != BulkFilter.all,
+                  onSelected: (value) => setState(
+                    () => _bulkFilter = BulkFilter.values.firstWhere(
+                      (filter) => filter.name == value,
+                    ),
+                  ),
+                  items: [
+                    for (final filter in BulkFilter.values)
+                      (filter.name, _bulkLabel(filter), null),
+                  ],
+                  onClear: _bulkFilter == BulkFilter.all
+                      ? null
+                      : () => setState(() => _bulkFilter = BulkFilter.all),
+                ),
             ],
           ),
         ),
-        Divider(height: 1, color: scheme.outlineVariant),
         if (_selected.length > 1)
           BillsBatchBar(
             count: _selected.length,
@@ -1114,12 +1076,12 @@ class _ViewsButton extends StatelessWidget {
         ),
       ],
       child: Container(
-        height: 36,
+        height: DesktopTheme.of(context).controlHeight,
         padding: const EdgeInsets.symmetric(horizontal: Space.sm),
         decoration: BoxDecoration(
           color: context.palette.sunkenSurface,
-          borderRadius: BorderRadius.circular(Radii.sm),
-          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: context.palette.outlineSoft),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1133,58 +1095,6 @@ class _ViewsButton extends StatelessWidget {
             Text('Views', style: theme.textTheme.labelSmall),
             const Icon(Icons.arrow_drop_down_rounded, size: 16),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.controller,
-    required this.onChanged,
-    required this.onClear,
-  });
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: 240,
-      height: 36,
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        style: Theme.of(context).textTheme.bodySmall,
-        decoration: InputDecoration(
-          hintText: 'Search bills, people, AWB…',
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-          prefixIcon: const Icon(Icons.search_rounded, size: 17),
-          prefixIconConstraints: const BoxConstraints(minWidth: 32),
-          suffixIcon: controller.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  iconSize: 15,
-                  onPressed: onClear,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-          suffixIconConstraints: const BoxConstraints(minWidth: 28),
-          filled: true,
-          fillColor: context.palette.sunkenSurface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Radii.sm),
-            borderSide: BorderSide(color: scheme.outlineVariant),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Radii.sm),
-            borderSide: BorderSide(color: scheme.outlineVariant),
-          ),
         ),
       ),
     );
@@ -1233,15 +1143,15 @@ class _FilterButton extends StatelessWidget {
           ),
       ],
       child: Container(
-        height: 36,
+        height: DesktopTheme.of(context).controlHeight,
         padding: const EdgeInsets.symmetric(horizontal: Space.sm),
         decoration: BoxDecoration(
           color: active
               ? scheme.primaryContainer.withValues(alpha: 0.6)
               : context.palette.sunkenSurface,
-          borderRadius: BorderRadius.circular(Radii.sm),
+          borderRadius: BorderRadius.circular(Radii.md),
           border: Border.all(
-            color: active ? scheme.primary : scheme.outlineVariant,
+            color: active ? scheme.primary : context.palette.outlineSoft,
           ),
         ),
         child: Row(

@@ -51,4 +51,5 @@ screenshots and manual QA notes.
 | D4.3 auto-backup | [`d4.3-auto-backup.md`](d4.3-auto-backup.md) | 2026-12-14 | PASS: 371 tests; drag-and-drop blocked (dependency) |
 | D4.4 notifications | [`d4.4-notifications.md`](d4.4-notifications.md) | 2026-12-14 | PASS for rules + centre; live popup manual QA |
 | D4.5 app lock | [`d4.5-app-lock.md`](d4.5-app-lock.md) | 2026-12-14 | PASS for PIN + gate; Windows Hello needs the owner PC |
+| D5.2a premium UI/UX pass | [`d5.2a-ui-ux-pass.md`](d5.2a-ui-ux-pass.md) | 2026-12-14 | PASS: shared chrome on 6 workspaces, 392 tests, goldens regenerated; owner screenshots are visual authority |
 | D3.6 D3 milestone close | D3.1–D3.5 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-14 | PASS: `tool/verify.sh` (354 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |

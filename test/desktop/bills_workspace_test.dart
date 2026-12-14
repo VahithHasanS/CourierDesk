@@ -7,6 +7,8 @@ import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_search_field.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_workspace_header.dart';
 import 'package:courierdesk/features/bills/presentation/bill_composer_screen.dart';
 import 'package:courierdesk/features/bills/presentation/bill_detail_screen.dart';
 import 'package:courierdesk/features/desktop/bills/bill_detail_pane.dart';
@@ -160,6 +162,9 @@ void main() {
     expect(find.text('CD-BULK-0001'), findsNothing);
     expect(find.text('Ravi'), findsWidgets);
     expect(find.text('Meena'), findsOneWidget);
+    // Shared page chrome (D5.2a): one header, one search field, every page.
+    expect(find.byType(DesktopWorkspaceHeader), findsOneWidget);
+    expect(find.byType(DesktopSearchField), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 21:15 IST
+Last updated: 2026-12-14 22:10 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -99,7 +99,8 @@ Exit criteria:
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | COMPLETE (D2.1–D2.9) | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
-| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.1) | Ditto | build |
+| D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.2) | Ditto | build |
 
 ## Done this session
 
@@ -391,17 +392,25 @@ Exit criteria:
 - Docs that claimed a shipped mobile app lock are corrected: it is a UI gate, and the database file itself is not encrypted.
 - Tests 376 → **389** (9 unit + 4 widget). Evidence: [`evidence/desktop/d4.5-app-lock.md`](evidence/desktop/d4.5-app-lock.md).
 
+### D5.2a premium UI/UX pass
+
+- New shared page chrome in `lib/core/widgets/desktop/`: `DesktopWorkspaceHeader` (large title, one muted summary line, right actions, optional toolbar, bottom hairline) and `DesktopSearchField` (sunken, leading glyph, clear only with text, theme focus ring). Bills, Customers, Complaints, Shipments, Reports and Money compose both; their old per-screen headers and extra dividers are gone.
+- `desktop_theme.dart` refined: panel surface/border/shadow tokens, calmer dense type, table header/row dividers, dialog/menu/tooltip/snackbar/card/tab styling. The grid adds a 3 px selected accent, a primary tint on the focused row and a boxed empty state; the master–detail splitter uses the panel hairline.
+- Shell: gradient rail with hairline border and a calmer selected pill, elevated top bar, current-page breadcrumb pill; dashboard keeps the single gradient hero with icon-chip KPI tiles; Reports/Dashboard share the card language; Settings has a restyled rail; the command palette, composer sheet and bill-detail tabs share the same elevation/metrics.
+- Structural tests: `test/desktop/workspace_chrome_test.dart` (3) plus a Bills-workspace assertion that the shared chrome is composed. Goldens at 1024×700/1280×800/1440×900 + Bills/Customers 1440×900 regenerated deliberately; copied into [`evidence/desktop/d5.2a-ui-ux-pass.md`](evidence/desktop/d5.2a-ui-ux-pass.md).
+- Gates: `tool/verify.sh` PASSED (392/392 tests, docs 0 warnings); `flutter analyze` clean. Mobile presentation is untouched.
+- Honest limit: no hand-inspected screenshots this session (model cannot read images; X11 capture of the GL window returned mostly white). Owner screenshots remain the visual authority.
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D5.1** Performance pass (10k rows, cold start, charts).
-2. **D5.2** Accessibility pass (keyboard-only, focus, contrast, semantics, text scale).
-3. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
-4. **D5.4** Windows packaging (portable zip + Inno Setup installer).
-5. **D5.5** QA matrix (full manual + automated matrix).
-6. **D5.6** v2.0.0 release (version bump, tag, release notes, Android regression APK).
-7. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
+1. **D5.2** Accessibility pass (keyboard-only, focus, contrast, semantics, text scale).
+2. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
+3. **D5.4** Windows packaging (portable zip + Inno Setup installer).
+4. **D5.5** QA matrix (full manual + automated matrix).
+5. **D5.6** v2.0.0 release (version bump, tag, release notes, Android regression APK).
+6. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -422,9 +431,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 389 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 392 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 389 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 392 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

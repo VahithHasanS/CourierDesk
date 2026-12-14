@@ -171,21 +171,25 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
+                indicatorSize: TabBarIndicatorSize.tab,
+                labelPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
                 labelStyle: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
-                unselectedLabelStyle: theme.textTheme.labelMedium,
+                unselectedLabelStyle: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
                 tabs: [
-                  const Tab(height: 38, text: 'Overview'),
+                  const Tab(height: 36, text: 'Overview'),
                   Tab(
-                    height: 38,
+                    height: 36,
                     text: 'Payments (${bill.paidPaise > 0 ? '•' : '0'})',
                   ),
                   if (bill.isBulk)
-                    Tab(height: 38, text: 'Documents (${documents.length})')
+                    Tab(height: 36, text: 'Documents (${documents.length})')
                   else
-                    const Tab(height: 38, text: 'Documents'),
-                  const Tab(height: 38, text: 'Activity'),
+                    const Tab(height: 36, text: 'Documents'),
+                  const Tab(height: 36, text: 'Activity'),
                 ],
               ),
             ],

@@ -66,39 +66,63 @@ class _SettingsDesktopWorkspaceState
     return Row(
       children: [
         Container(
-          width: 240,
-          color: scheme.surfaceContainerLow,
+          width: 248,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            border: Border(
+              right: BorderSide(color: context.palette.outlineSoft),
+            ),
+          ),
           child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: Space.sm),
+            padding: const EdgeInsets.fromLTRB(
+              Space.xs,
+              Space.lg,
+              Space.xs,
+              Space.md,
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  Space.md,
-                  Space.xs,
-                  Space.md,
                   Space.sm,
+                  0,
+                  Space.sm,
+                  Space.md,
                 ),
-                child: Text(
-                  'Settings',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'WORKSPACE',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Settings',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               for (final category in SettingsCategory.values)
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.xs,
-                    vertical: 1,
-                  ),
+                  padding: const EdgeInsets.only(bottom: 2),
                   child: Material(
                     color: category == _category
-                        ? scheme.primaryContainer.withValues(alpha: 0.7)
+                        ? scheme.primaryContainer.withValues(alpha: 0.55)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(Radii.md),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(Radii.md),
+                      hoverColor: scheme.surfaceContainerHigh.withValues(
+                        alpha: 0.6,
+                      ),
                       onTap: () => setState(() => _category = category),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -111,7 +135,7 @@ class _SettingsDesktopWorkspaceState
                               category.icon,
                               size: 18,
                               color: category == _category
-                                  ? scheme.onPrimaryContainer
+                                  ? scheme.primary
                                   : scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: Space.sm),
@@ -130,6 +154,15 @@ class _SettingsDesktopWorkspaceState
                                 ),
                               ),
                             ),
+                            if (category == _category)
+                              Container(
+                                width: 3,
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: scheme.primary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
                           ],
                         ),
                       ),

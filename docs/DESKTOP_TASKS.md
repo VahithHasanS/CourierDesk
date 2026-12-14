@@ -503,15 +503,27 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 ## D5 — Hardening and release
 
 ### D5.1 — Performance pass
-- Status: IN PROGRESS
+- Status: DONE (2026-12-14) — closing gates recorded in the journal
 - Size: M
 - Depends: D2.8, D3.6
 - Goal: 10k rows, cold start, charts.
 - Acceptance: budgets recorded in TESTING; no regressions.
 - Evidence: profile numbers.
 
+### D5.2a — Premium UI/UX pass (desktop)
+- Status: DONE (2026-12-14)
+- Size: M
+- Depends: D4.6
+- Goal: one coherent, premium desktop chrome across every workspace.
+- Acceptance: shared page header + search field everywhere; one table style,
+  one card language, no extra dividers; mobile presentation unchanged; no
+  overflow at 900 px / text scale 2.0; analyzer clean; tests and goldens green.
+- Evidence: [`evidence/desktop/d5.2a-ui-ux-pass.md`](evidence/desktop/d5.2a-ui-ux-pass.md)
+  (regenerated goldens + shared-chrome tests; owner screenshots are the visual
+  authority).
+
 ### D5.2 — Accessibility pass
-- Status: TODO
+- Status: IN PROGRESS
 - Size: M
 - Depends: D3.6
 - Goal: keyboard-only, focus, contrast, semantics, text scale.

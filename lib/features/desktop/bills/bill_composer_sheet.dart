@@ -18,12 +18,16 @@ Future<void> showBillComposerSheet(
 }) {
   final windowWidth = MediaQuery.sizeOf(context).width;
   final sheetWidth = (windowWidth * 0.45).clamp(560.0, 760.0);
+  final scheme = Theme.of(context).colorScheme;
+  final outline =
+      Theme.of(context).extension<AppPaletteColors>()?.outlineSoft ??
+      scheme.outlineVariant;
 
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close bill form',
-    barrierColor: Colors.black.withValues(alpha: 0.4),
+    barrierColor: Colors.black.withValues(alpha: 0.45),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (context, animation, secondaryAnimation) {
       return Align(
@@ -32,10 +36,15 @@ Future<void> showBillComposerSheet(
           width: sheetWidth,
           height: double.infinity,
           child: Material(
-            elevation: 8,
+            color: scheme.surface,
+            elevation: 18,
+            shadowColor: Colors.black.withValues(alpha: 0.32),
             clipBehavior: Clip.antiAlias,
-            borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(Radii.lg),
+            shape: RoundedRectangleBorder(
+              borderRadius: const BorderRadius.horizontal(
+                left: Radius.circular(Radii.xl),
+              ),
+              side: BorderSide(color: outline),
             ),
             child: BillComposerScreen(
               kind: kind,

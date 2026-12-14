@@ -22,6 +22,11 @@ class _SyncActivityPageState extends ConsumerState<SyncActivityPage> {
   late Future<List<SyncEventRow>> _events = _loadEvents();
   late Future<List<SyncConflictRow>> _conflicts = _loadConflicts();
 
+  /// Inline outcome for a tap that cannot run (not signed in). It lives in
+  /// the status panel rather than a snackbar: the page can be swapped out
+  /// while the tap is being handled, and a snackbar lookup then crashed.
+  String? _notice;
+
   Future<List<SyncEventRow>> _loadEvents() =>
       ref.read(syncEngineProvider.notifier).loadEvents();
 
@@ -29,25 +34,20 @@ class _SyncActivityPageState extends ConsumerState<SyncActivityPage> {
       ref.read(syncEngineProvider.notifier).loadConflicts();
 
   Future<void> _syncNow() async {
-    final state = await ref.read(syncEngineProvider.notifier).syncNow();
+    // The status panel below shows the outcome (phase, message, pending
+    // counts), so no snackbar after the await: looking up a ScaffoldMessenger
+    // ancestor once the page may have been swapped out is unsafe and crashed.
+    if (!ref.read(syncEngineProvider).isSignedIn) {
+      setState(() => _notice = 'Sign in from Cloud sync first.');
+      return;
+    }
+    setState(() => _notice = null);
+    await ref.read(syncEngineProvider.notifier).syncNow();
     if (!mounted) return;
     setState(() {
       _events = _loadEvents();
       _conflicts = _loadConflicts();
     });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            state.phase == SyncPhase.signedOut
-                ? 'Sign in from Cloud sync first.'
-                : state.phase == SyncPhase.failed
-                ? 'Sync failed. It will retry automatically.'
-                : 'Sync finished.',
-          ),
-        ),
-      );
   }
 
   Future<void> _resolve(int conflictId, {required bool keepMine}) async {
@@ -141,6 +141,27 @@ class _SyncActivityPageState extends ConsumerState<SyncActivityPage> {
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.error,
                         ),
+                      ),
+                    ],
+                    if (_notice != null) ...[
+                      const SizedBox(height: Space.xs),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 14,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: Space.xxs),
+                          Flexible(
+                            child: Text(
+                              _notice!,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],

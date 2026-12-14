@@ -64,9 +64,24 @@ class DesktopRail extends StatelessWidget {
       groups.putIfAbsent(destinations[i].group, () => []).add(i);
     }
 
+    final isDark = scheme.brightness == Brightness.dark;
     return Container(
       width: width,
-      color: scheme.surfaceContainerLow,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border(right: BorderSide(color: context.palette.outlineSoft)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            scheme.surfaceContainerLow,
+            Color.alphaBlend(
+              scheme.primary.withValues(alpha: isDark ? 0.05 : 0.025),
+              scheme.surfaceContainerLow,
+            ),
+          ],
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Column(
@@ -77,6 +92,16 @@ class DesktopRail extends StatelessWidget {
               subtitle: brandSubtitle,
               onTap: onBrandTap,
             ),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: extended ? Space.md : Space.sm,
+              ),
+              child: Divider(
+                height: 1,
+                color: context.palette.outlineSoft.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: Space.xs),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
@@ -93,7 +118,7 @@ class DesktopRail extends StatelessWidget {
                       const _GroupSeparator(),
                     for (final index in entry.value)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
+                        padding: const EdgeInsets.only(bottom: 4),
                         child: _RailItem(
                           destination: destinations[index],
                           selected: index == selectedIndex,
@@ -102,7 +127,7 @@ class DesktopRail extends StatelessWidget {
                           onTap: () => onSelected(index),
                         ),
                       ),
-                    const SizedBox(height: Space.xs),
+                    SizedBox(height: extended ? Space.sm : Space.xs),
                   ],
                 ],
               ),
@@ -267,9 +292,7 @@ class _RailItemState extends State<_RailItem> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final selected = widget.selected;
-    final foreground = selected
-        ? scheme.onPrimaryContainer
-        : scheme.onSurfaceVariant;
+    final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
     final icon = Icon(
       selected ? widget.destination.selectedIcon : widget.destination.icon,
       size: 20,
@@ -279,11 +302,11 @@ class _RailItemState extends State<_RailItem> {
     final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Leading accent: the selection is never carried by fill alone.
         AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
           width: 3,
-          height: 18,
+          height: selected ? 20 : 0,
           decoration: BoxDecoration(
             color: selected ? scheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(2),
@@ -299,12 +322,16 @@ class _RailItemState extends State<_RailItem> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                letterSpacing: selected ? -0.1 : 0,
               ),
             ),
           ),
           if (widget.badge != null) _Badge(text: widget.badge!),
+        ] else if (widget.badge != null) ...[
+          const SizedBox(width: 4),
+          _Badge(text: widget.badge!),
         ],
       ],
     );
@@ -313,29 +340,42 @@ class _RailItemState extends State<_RailItem> {
       button: true,
       selected: selected,
       label: widget.destination.label,
-      child: Material(
-        color: selected
-            ? scheme.primaryContainer.withValues(alpha: 0.7)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.md),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onTap,
-          onFocusChange: (focused) => setState(() => _focused = focused),
-          hoverColor: scheme.surfaceContainerHigh,
-          focusColor: Colors.transparent,
-          child: Container(
-            height: 40,
-            padding: widget.extended
-                ? const EdgeInsets.only(right: Space.xs)
-                : null,
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Radii.md),
-              border: _focused
-                  ? Border.all(color: scheme.primary, width: 2)
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primary.withValues(alpha: 0.10)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.16)
+                : Colors.transparent,
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(Radii.md),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            hoverColor: scheme.onSurface.withValues(alpha: 0.04),
+            focusColor: Colors.transparent,
+            child: Container(
+              height: 42,
+              padding: widget.extended
+                  ? const EdgeInsets.only(right: Space.sm)
                   : null,
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: _focused
+                    ? Border.all(color: scheme.primary, width: 2)
+                    : null,
+              ),
+              child: widget.extended ? row : Center(child: row),
             ),
-            child: widget.extended ? row : Center(child: row),
           ),
         ),
       ),

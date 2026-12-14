@@ -156,10 +156,10 @@ class _DashboardDesktopWorkspaceState
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
-        Space.md,
-        Space.sm,
-        Space.md,
         Space.xl,
+        Space.lg,
+        Space.xl,
+        Space.xxl,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -167,39 +167,71 @@ class _DashboardDesktopWorkspaceState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Dashboard',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
+              Container(
+                padding: const EdgeInsets.all(Space.lg),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Radii.xl),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.alphaBlend(
+                        scheme.primary.withValues(alpha: 0.08),
+                        scheme.surfaceContainerLow,
+                      ),
+                      scheme.surfaceContainerLow,
+                    ],
+                  ),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Branch overview',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${setup.businessName} · ${Dates.date(now)} · '
-                          '${Money.format(collectedToday)} collected today',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          const SizedBox(height: 2),
+                          Text(
+                            'Dashboard',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            '${setup.businessName} · ${Dates.date(now)} · '
+                            '${Money.format(collectedToday)} collected today',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _customise(hidden),
-                    icon: const Icon(Icons.tune_rounded, size: 16),
-                    label: const Text('Customise'),
-                  ),
-                ],
+                    const SizedBox(width: Space.md),
+                    OutlinedButton.icon(
+                      onPressed: () => _customise(hidden),
+                      icon: const Icon(Icons.tune_rounded, size: 16),
+                      label: const Text('Customise'),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.lg),
               section(
                 DashboardSection.kpis,
                 Wrap(
@@ -237,9 +269,9 @@ class _DashboardDesktopWorkspaceState
                   ],
                 ),
               ),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.lg),
               section(DashboardSection.trend, _TrendCard(points: trend)),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.lg),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 1100;
@@ -274,34 +306,42 @@ class _DashboardDesktopWorkspaceState
                   );
                 },
               ),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.lg),
               section(
                 DashboardSection.quickActions,
-                Wrap(
-                  spacing: Space.xs,
-                  runSpacing: Space.xs,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => context.push('/bills/new'),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('New bill'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push('/bills/new?kind=bulk'),
-                      icon: const Icon(Icons.library_add_outlined, size: 18),
-                      label: const Text('New bulk bill'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.go('/money'),
-                      icon: const Icon(Icons.payments_outlined, size: 18),
-                      label: const Text('Record payment'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.go('/bills'),
-                      icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                      label: const Text('All bills'),
-                    ),
-                  ],
+                Container(
+                  padding: const EdgeInsets.all(Space.md),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                    color: scheme.surfaceContainerLow,
+                    border: Border.all(color: context.palette.outlineSoft),
+                  ),
+                  child: Wrap(
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => context.push('/bills/new'),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('New bill'),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => context.push('/bills/new?kind=bulk'),
+                        icon: const Icon(Icons.library_add_outlined, size: 18),
+                        label: const Text('New bulk bill'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => context.go('/money'),
+                        icon: const Icon(Icons.payments_outlined, size: 18),
+                        label: const Text('Record payment'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => context.go('/bills'),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                        label: const Text('All bills'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -348,7 +388,16 @@ class _Kpi extends StatelessWidget {
         color: hero ? null : scheme.surfaceContainerLow,
         gradient: hero ? colors.heroGradient : null,
         borderRadius: BorderRadius.circular(Radii.lg),
-        border: hero ? null : Border.all(color: scheme.outlineVariant),
+        border: hero ? null : Border.all(color: colors.outlineSoft),
+        boxShadow: hero
+            ? [
+                BoxShadow(
+                  color: colors.glow.withValues(alpha: 0.25),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,19 +405,37 @@ class _Kpi extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 15, color: muted),
-              const SizedBox(width: 5),
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: hero
+                      ? colors.heroForeground.withValues(alpha: 0.12)
+                      : scheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(
+                  icon,
+                  size: 14,
+                  color: hero ? colors.heroForeground : scheme.primary,
+                ),
+              ),
+              const SizedBox(width: Space.xs),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             value,
             maxLines: 1,
@@ -376,6 +443,8 @@ class _Kpi extends StatelessWidget {
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
               color: foreground,
+              letterSpacing: -0.3,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 2),
@@ -409,7 +478,7 @@ class _TrendCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: context.palette.outlineSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -703,7 +772,7 @@ class _Panel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: context.palette.outlineSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -712,6 +781,7 @@ class _Panel extends StatelessWidget {
             title,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.1,
             ),
           ),
           const SizedBox(height: Space.xs),

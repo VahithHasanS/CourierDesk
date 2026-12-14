@@ -10,6 +10,8 @@ import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../bills/presentation/bill_detail_screen.dart' show openWhatsAppFor;
 import '../../customers/presentation/customer_detail_screen.dart';
@@ -82,119 +84,50 @@ class _CustomersDesktopWorkspaceState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            Space.sm,
-            Space.md,
-            Space.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        DesktopWorkspaceHeader(
+          title: 'Customers',
+          subtitle:
+              '${all.length} customers · $withDues with dues · '
+              '${Money.format(totalDue)} outstanding',
+          actions: [
+            FilledButton.icon(
+              onPressed: () => showAddCustomerSheet(context, ref),
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+              label: const Text('New customer'),
+            ),
+          ],
+          toolbar: Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Customers',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          '${all.length} customers · $withDues with dues · '
-                          '${Money.format(totalDue)} outstanding',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => showAddCustomerSheet(context, ref),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: const Text('New customer'),
-                  ),
-                ],
+              DesktopSearchField(
+                controller: _searchController,
+                hintText: 'Search name, phone, city…',
+                onChanged: (value) => setState(() => _query = value),
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                },
               ),
-              const SizedBox(height: Space.sm),
-              Wrap(
-                spacing: Space.xs,
-                runSpacing: Space.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 240,
-                    height: 36,
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) => setState(() => _query = value),
-                      style: theme.textTheme.bodySmall,
-                      decoration: InputDecoration(
-                        hintText: 'Search name, phone, city…',
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: Space.sm,
-                        ),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 17),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 32,
-                        ),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                iconSize: 15,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                        suffixIconConstraints: const BoxConstraints(
-                          minWidth: 28,
-                        ),
-                        filled: true,
-                        fillColor: context.palette.sunkenSurface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.sm),
-                          borderSide: BorderSide(color: scheme.outlineVariant),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.sm),
-                          borderSide: BorderSide(color: scheme.outlineVariant),
-                        ),
-                      ),
-                    ),
-                  ),
-                  for (final (label, value) in [
-                    ('All accounts', null),
-                    ('Cash', 'CASH'),
-                    ('Credit', 'CREDIT'),
-                  ])
-                    _Chip(
-                      label: label,
-                      selected: _account == value,
-                      onTap: () => setState(() => _account = value),
-                    ),
-                  _Chip(
-                    label: 'Only dues',
-                    selected: _onlyDues,
-                    onTap: () => setState(() => _onlyDues = !_onlyDues),
-                  ),
-                ],
+              for (final (label, value) in [
+                ('All accounts', null),
+                ('Cash', 'CASH'),
+                ('Credit', 'CREDIT'),
+              ])
+                _Chip(
+                  label: label,
+                  selected: _account == value,
+                  onTap: () => setState(() => _account = value),
+                ),
+              _Chip(
+                label: 'Only dues',
+                selected: _onlyDues,
+                onTap: () => setState(() => _onlyDues = !_onlyDues),
               ),
             ],
           ),
         ),
-        Divider(height: 1, color: scheme.outlineVariant),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'customers-workspace',

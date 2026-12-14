@@ -189,23 +189,28 @@ class _CommandPaletteState extends State<CommandPalette> {
       ),
       child: Material(
         color: scheme.surfaceContainerHigh,
-        elevation: 6,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        elevation: 12,
+        shadowColor: Colors.black.withValues(alpha: 0.18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
         clipBehavior: Clip.antiAlias,
         child: Focus(
           onKeyEvent: _onKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
+              Container(
                 padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.sm, 0),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: scheme.outlineVariant),
+                  ),
+                ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    Icon(Icons.search_rounded, size: 20, color: scheme.primary),
                     const SizedBox(width: Space.sm),
                     Expanded(
                       child: TextField(
@@ -213,12 +218,13 @@ class _CommandPaletteState extends State<CommandPalette> {
                         autofocus: true,
                         onChanged: _onQueryChanged,
                         textInputAction: TextInputAction.go,
+                        style: theme.textTheme.bodyMedium,
                         decoration: InputDecoration(
                           hintText: widget.hintText,
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(
-                            vertical: Space.md,
+                            vertical: Space.lg,
                           ),
                         ),
                       ),
@@ -302,25 +308,39 @@ class _CommandRow extends StatelessWidget {
         onEnter: (_) => onHover(),
         child: Material(
           color: selected
-              ? scheme.primaryContainer.withValues(alpha: 0.75)
+              ? scheme.primaryContainer.withValues(alpha: 0.55)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.sm),
           child: InkWell(
             onTap: onRun,
             borderRadius: BorderRadius.circular(Radii.sm),
+            hoverColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.sm,
-                vertical: Space.xs,
+                vertical: 7,
               ),
               child: Row(
                 children: [
-                  Icon(
-                    item.icon,
-                    size: 19,
-                    color: selected
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSurfaceVariant,
+                  Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? scheme.primary.withValues(alpha: 0.15)
+                          : scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.7,
+                            ),
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                    ),
+                    child: Icon(
+                      item.icon,
+                      size: 17,
+                      color: selected
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(width: Space.sm),
                   Expanded(
@@ -334,6 +354,9 @@ class _CommandRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
+                            color: selected
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurface,
                           ),
                         ),
                         if (item.subtitle != null)

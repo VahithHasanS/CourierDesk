@@ -350,11 +350,12 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final desktop = DesktopTheme.of(context);
+    final base = hovered ? desktop.hoverSurface : scheme.surface;
     final color = selected
         ? desktop.selectedSurface
-        : hovered
-        ? desktop.hoverSurface
-        : scheme.surface;
+        : focused
+        ? Color.alphaBlend(scheme.primary.withValues(alpha: 0.07), base)
+        : base;
     return ColoredBox(color: color);
   }
 
@@ -366,6 +367,7 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final desktop = DesktopTheme.of(context);
     final columns = _visibleColumns;
     final rows = _sortedRows;
     final hasActions = widget.actions.isNotEmpty;
@@ -394,7 +396,15 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
       pinnedColumnCount: 1,
       rowBuilder: (index) {
         if (index == 0) {
-          return TableSpan(extent: FixedTableSpanExtent(headerExtent));
+          return TableSpan(
+            extent: FixedTableSpanExtent(headerExtent),
+            backgroundDecoration: TableSpanDecoration(
+              color: desktop.tableHeader,
+              border: TableSpanBorder(
+                trailing: BorderSide(color: desktop.panelBorder),
+              ),
+            ),
+          );
         }
         final dataIndex = index - 1;
         return TableSpan(
@@ -409,7 +419,10 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
           },
           backgroundDecoration: TableSpanDecoration(
             border: TableSpanBorder(
-              trailing: BorderSide(color: scheme.outlineVariant, width: 0.5),
+              trailing: BorderSide(
+                color: desktop.rowDivider.withValues(alpha: 0.65),
+                width: 0.5,
+              ),
             ),
           ),
         );
@@ -425,7 +438,9 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
           extent: FixedTableSpanExtent(_columnWidth(column)),
           backgroundDecoration: TableSpanDecoration(
             border: TableSpanBorder(
-              trailing: BorderSide(color: scheme.outlineVariant),
+              trailing: BorderSide(
+                color: desktop.panelBorder.withValues(alpha: 0.75),
+              ),
             ),
           ),
         );
@@ -520,8 +535,8 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
                         color: sorted
                             ? scheme.primary
                             : scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.3,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ),
@@ -704,7 +719,18 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
               right: 0,
               top: 0,
               bottom: 0,
-              child: VerticalDivider(width: 1, color: scheme.outlineVariant),
+              child: VerticalDivider(
+                width: 1,
+                color: desktop.panelBorder.withValues(alpha: 0.75),
+              ),
+            ),
+          if (isFirst && selected)
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 3,
+              child: ColoredBox(color: scheme.primary),
             ),
         ],
       ),
@@ -769,25 +795,39 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                error != null ? Icons.error_outline_rounded : widget.emptyIcon,
-                size: 32,
-                color: error != null ? scheme.error : scheme.onSurfaceVariant,
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                  border: Border.all(color: context.palette.outlineSoft),
+                ),
+                child: Icon(
+                  error != null
+                      ? Icons.error_outline_rounded
+                      : widget.emptyIcon,
+                  size: 26,
+                  color: error != null ? scheme.error : scheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: Space.sm),
+              const SizedBox(height: Space.md),
               Text(
                 error != null ? 'Could not load this list' : widget.emptyTitle,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(
                 error ?? widget.emptyMessage,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
+                  height: 1.5,
                 ),
               ),
               if (error != null && widget.onRetry != null) ...[

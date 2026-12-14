@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/app_providers.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 
 /// Layout-only master–detail scaffold used by the desktop (and wide tablet)
 /// workspaces.
@@ -121,7 +122,6 @@ class MasterDetailScaffoldState extends ConsumerState<MasterDetailScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -155,7 +155,10 @@ class MasterDetailScaffoldState extends ConsumerState<MasterDetailScaffold> {
                   const SizedBox.shrink(),
             ),
             if (showAside) ...[
-              VerticalDivider(width: 1, color: scheme.outlineVariant),
+              VerticalDivider(
+                width: 1,
+                color: DesktopTheme.of(context).panelBorder,
+              ),
               SizedBox(width: widget.asideWidth, child: widget.aside),
             ],
           ],
@@ -286,7 +289,9 @@ class _SplitterState extends State<_Splitter> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 120),
                     width: active ? 2 : 1,
-                    color: active ? scheme.primary : scheme.outlineVariant,
+                    color: active
+                        ? scheme.primary
+                        : DesktopTheme.of(context).panelBorder,
                   ),
                 ),
               ),

@@ -8,6 +8,7 @@ import '../../../core/settings/theme_settings.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../theme/app_tokens.dart';
+import '../../theme/desktop_theme.dart';
 import 'desktop_breadcrumbs.dart';
 
 /// Focus ring shared by the top-bar icon buttons.
@@ -54,12 +55,23 @@ class DesktopTopBar extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
+    final desktop = DesktopTheme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        color: Color.alphaBlend(
+          scheme.surfaceContainerLow.withValues(alpha: 0.92),
+          scheme.surface,
+        ),
+        border: Border(bottom: BorderSide(color: desktop.panelBorder)),
+        boxShadow: [
+          BoxShadow(
+            color: desktop.shadow.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+      padding: const EdgeInsets.symmetric(horizontal: Space.md),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -76,7 +88,6 @@ class DesktopTopBar extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const SizedBox(width: Space.xxs),
                 Flexible(
                   child: DesktopBreadcrumbs(
                     crumbs: desktopCrumbsFor(location),
@@ -84,7 +95,6 @@ class DesktopTopBar extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                const SizedBox(width: Space.xs),
                 if (showSearchField)
                   _SearchField(onTap: onSearch)
                 else
@@ -94,13 +104,14 @@ class DesktopTopBar extends ConsumerWidget {
                     style: desktopIconButtonStyle(context),
                     icon: const Icon(Icons.search_rounded, size: 20),
                   ),
-                const SizedBox(width: Space.xxs),
+                const SizedBox(width: Space.sm),
                 _SyncChip(showLabel: showSyncLabel),
-                const SizedBox(width: Space.xxs),
+                const SizedBox(width: Space.xs),
+                Container(width: 1, height: 22, color: desktop.panelBorder),
+                const SizedBox(width: Space.xs),
                 const _NotificationsButton(),
                 _ThemeButton(),
                 _AccountButton(onOpenLocation: onOpenLocation),
-                const SizedBox(width: Space.xxs),
               ],
             ),
           );
@@ -119,44 +130,51 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final palette = context.palette;
     return Tooltip(
       message: 'Search and commands (Ctrl+K)',
       child: Semantics(
         button: true,
         label: 'Search and commands',
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(Radii.sm),
-          child: Container(
-            width: DesktopSizes.searchFieldWidth,
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-            decoration: BoxDecoration(
-              color: context.palette.sunkenSurface,
-              borderRadius: BorderRadius.circular(Radii.sm),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search_rounded,
-                  size: 17,
-                  color: scheme.onSurfaceVariant,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(Radii.md),
+            child: Ink(
+              width: DesktopSizes.searchFieldWidth,
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+              decoration: BoxDecoration(
+                color: Color.alphaBlend(
+                  palette.sunkenSurface.withValues(alpha: 0.8),
+                  scheme.surface,
                 ),
-                const SizedBox(width: Space.xs),
-                Expanded(
-                  child: Text(
-                    'Search or jump to…',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: Border.all(color: palette.outlineSoft),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.search_rounded,
+                    size: 17,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Expanded(
+                    child: Text(
+                      'Search bills, customers, actions…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: Space.xxs),
-                _ShortcutHint(label: 'Ctrl K'),
-              ],
+                  const SizedBox(width: Space.xs),
+                  _ShortcutHint(label: 'Ctrl K'),
+                ],
+              ),
             ),
           ),
         ),
@@ -476,15 +494,24 @@ class _AccountButton extends ConsumerWidget {
         height: 30,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(Radii.sm),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              scheme.primary.withValues(alpha: 0.16),
+              scheme.primary.withValues(alpha: 0.06),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: scheme.primary.withValues(alpha: 0.22)),
         ),
         child: Text(
           initials.isEmpty ? 'CD' : initials,
           style: TextStyle(
-            color: scheme.onPrimaryContainer,
+            color: scheme.primary,
             fontSize: 11,
             fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
           ),
         ),
       ),
@@ -573,10 +600,15 @@ class DesktopMenuButton extends StatelessWidget {
 
     final menuStyle = MenuStyle(
       backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
-      elevation: const WidgetStatePropertyAll(3),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      elevation: const WidgetStatePropertyAll(10),
+      shadowColor: WidgetStatePropertyAll(Colors.black.withValues(alpha: 0.18)),
       padding: const WidgetStatePropertyAll(EdgeInsets.zero),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
       ),
     );
 

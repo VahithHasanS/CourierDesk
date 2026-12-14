@@ -14,6 +14,7 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 
 /// Period of the desktop report (the mobile enum has no custom range).
 enum _Period {
@@ -198,7 +199,6 @@ class _ReportsDesktopWorkspaceState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final range = _range();
     // The chart strip grows with the text, but the table keeps its share.
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
@@ -236,93 +236,58 @@ class _ReportsDesktopWorkspaceState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            Space.sm,
-            Space.md,
-            Space.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Reports',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          '$_periodLabel · ${metrics.billCount} bills · '
-                          '${Money.format(metrics.grossPaise)} booked · '
-                          '${Money.format(metrics.expensesPaise)} expenses',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _exportCsv(drillBills),
-                    icon: const Icon(Icons.table_view_outlined, size: 16),
-                    label: const Text('Export CSV'),
-                  ),
-                  const SizedBox(width: Space.xxs),
-                  FilledButton.tonalIcon(
-                    onPressed: () => _print(
-                      metrics: metrics,
-                      sources: sources,
-                      accounts: accounts,
-                      methods: methods,
-                      bills: scoped,
-                    ),
-                    icon: const Icon(Icons.print_outlined, size: 16),
-                    label: const Text('Print report'),
-                  ),
-                ],
+        DesktopWorkspaceHeader(
+          title: 'Reports',
+          subtitle:
+              '$_periodLabel · ${metrics.billCount} bills · '
+              '${Money.format(metrics.grossPaise)} booked · '
+              '${Money.format(metrics.expensesPaise)} expenses',
+          actions: [
+            TextButton.icon(
+              onPressed: () => _exportCsv(drillBills),
+              icon: const Icon(Icons.table_view_outlined, size: 16),
+              label: const Text('Export CSV'),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: () => _print(
+                metrics: metrics,
+                sources: sources,
+                accounts: accounts,
+                methods: methods,
+                bills: scoped,
               ),
-              const SizedBox(height: Space.sm),
-              Wrap(
-                spacing: Space.xxs,
-                runSpacing: Space.xxs,
-                children: [
-                  for (final period in [
-                    _Period.today,
-                    _Period.week,
-                    _Period.month,
-                    _Period.year,
-                  ])
-                    _Chip(
-                      label: period.label,
-                      selected: _period == period,
-                      onTap: () => setState(() {
-                        _period = period;
-                        _drill = null;
-                      }),
-                    ),
-                  _Chip(
-                    label: _period == _Period.custom && _customRange != null
-                        ? '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}'
-                        : 'Custom…',
-                    selected: _period == _Period.custom,
-                    onTap: _pickCustom,
-                  ),
-                ],
+              icon: const Icon(Icons.print_outlined, size: 16),
+              label: const Text('Print report'),
+            ),
+          ],
+          toolbar: Wrap(
+            spacing: Space.xxs,
+            runSpacing: Space.xxs,
+            children: [
+              for (final period in [
+                _Period.today,
+                _Period.week,
+                _Period.month,
+                _Period.year,
+              ])
+                _Chip(
+                  label: period.label,
+                  selected: _period == period,
+                  onTap: () => setState(() {
+                    _period = period;
+                    _drill = null;
+                  }),
+                ),
+              _Chip(
+                label: _period == _Period.custom && _customRange != null
+                    ? '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}'
+                    : 'Custom…',
+                selected: _period == _Period.custom,
+                onTap: _pickCustom,
               ),
             ],
           ),
         ),
-        Divider(height: 1, color: scheme.outlineVariant),
         Expanded(
           child: Column(
             children: [
@@ -534,12 +499,12 @@ class _Kpi extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Container(
-      width: 168,
-      padding: const EdgeInsets.all(Space.sm),
+      width: 176,
+      padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: context.palette.outlineSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -547,8 +512,17 @@ class _Kpi extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 4),
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(icon, size: 14, color: scheme.primary),
+              ),
+              const SizedBox(width: Space.xs),
               Expanded(
                 child: Text(
                   label,
@@ -556,18 +530,21 @@ class _Kpi extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(
+            style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -605,11 +582,11 @@ class _Breakdown extends StatelessWidget {
     final total = slices.fold<int>(0, (sum, s) => sum + s.amountPaise);
     return Container(
       width: 260,
-      padding: const EdgeInsets.all(Space.sm),
+      padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: context.palette.outlineSoft),
       ),
       child: SingleChildScrollView(
         child: Column(

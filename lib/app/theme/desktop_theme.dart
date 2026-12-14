@@ -22,6 +22,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
     required this.rowDivider,
     required this.tooltipSurface,
     required this.tooltipForeground,
+    required this.panelSurface,
+    required this.panelBorder,
+    required this.shadow,
   });
 
   final AppDensity density;
@@ -42,6 +45,11 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
   final Color tooltipSurface;
   final Color tooltipForeground;
 
+  /// Elevated panels (top bar/popovers/cards) and their hairline border.
+  final Color panelSurface;
+  final Color panelBorder;
+  final Color shadow;
+
   bool get isCompact => density == AppDensity.compact;
 
   /// Grid row height (DESIGN_SYSTEM_DESKTOP §2).
@@ -51,15 +59,49 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
   /// Control height for toolbars and filter buttons.
   double get controlHeight => isCompact ? 32 : 36;
 
-  /// Desktop type scale: display 28, title 22, large 18, body 15,
-  /// base 13, label 11.
+  /// Desktop type scale: tuned for a dense but premium operations surface.
   TextTheme applyTo(TextTheme base) => base.copyWith(
-    displaySmall: base.displaySmall?.copyWith(fontSize: 28),
-    headlineMedium: base.headlineMedium?.copyWith(fontSize: 22),
-    titleLarge: base.titleLarge?.copyWith(fontSize: 18),
-    bodyLarge: base.bodyLarge?.copyWith(fontSize: 15),
-    bodyMedium: base.bodyMedium?.copyWith(fontSize: 13),
-    labelSmall: base.labelSmall?.copyWith(fontSize: 11),
+    displaySmall: base.displaySmall?.copyWith(
+      fontSize: 30,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.8,
+      height: 1.15,
+    ),
+    headlineMedium: base.headlineMedium?.copyWith(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.4,
+      height: 1.2,
+    ),
+    titleLarge: base.titleLarge?.copyWith(
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.2,
+      height: 1.25,
+    ),
+    titleMedium: base.titleMedium?.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.1,
+    ),
+    bodyLarge: base.bodyLarge?.copyWith(fontSize: 14, height: 1.45),
+    bodyMedium: base.bodyMedium?.copyWith(fontSize: 13, height: 1.45),
+    bodySmall: base.bodySmall?.copyWith(fontSize: 12, height: 1.4),
+    labelLarge: base.labelLarge?.copyWith(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.1,
+    ),
+    labelMedium: base.labelMedium?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.1,
+    ),
+    labelSmall: base.labelSmall?.copyWith(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.2,
+    ),
   );
 
   /// Money and counters: tabular figures so digits never shift a column.
@@ -71,6 +113,7 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
 
   static DesktopTheme _fallback(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
     return DesktopTheme(
       density: AppDensity.compact,
       hoverSurface: scheme.surfaceContainerHigh,
@@ -82,6 +125,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       rowDivider: scheme.outlineVariant,
       tooltipSurface: scheme.inverseSurface,
       tooltipForeground: scheme.onInverseSurface,
+      panelSurface: scheme.surfaceContainerLow,
+      panelBorder: scheme.outlineVariant,
+      shadow: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
     );
   }
 
@@ -97,6 +143,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
     Color? rowDivider,
     Color? tooltipSurface,
     Color? tooltipForeground,
+    Color? panelSurface,
+    Color? panelBorder,
+    Color? shadow,
   }) {
     return DesktopTheme(
       density: density ?? this.density,
@@ -109,6 +158,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       rowDivider: rowDivider ?? this.rowDivider,
       tooltipSurface: tooltipSurface ?? this.tooltipSurface,
       tooltipForeground: tooltipForeground ?? this.tooltipForeground,
+      panelSurface: panelSurface ?? this.panelSurface,
+      panelBorder: panelBorder ?? this.panelBorder,
+      shadow: shadow ?? this.shadow,
     );
   }
 
@@ -134,6 +186,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
         other.tooltipForeground,
         t,
       )!,
+      panelSurface: Color.lerp(panelSurface, other.panelSurface, t)!,
+      panelBorder: Color.lerp(panelBorder, other.panelBorder, t)!,
+      shadow: Color.lerp(shadow, other.shadow, t)!,
     );
   }
 }
@@ -147,21 +202,28 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
 ThemeData withDesktopTheme(ThemeData base, {required AppDensity density}) {
   final scheme = base.colorScheme;
   final palette = base.extension<AppPaletteColors>();
+  final isDark = scheme.brightness == Brightness.dark;
   final desktop = DesktopTheme(
     density: density,
     hoverSurface: scheme.surfaceContainerHigh,
     pressedSurface: scheme.surfaceContainerHighest,
-    selectedSurface: scheme.primaryContainer,
+    selectedSurface: scheme.primaryContainer.withValues(
+      alpha: isDark ? 0.55 : 0.72,
+    ),
     selectedForeground: scheme.onPrimaryContainer,
     focusRing: scheme.primary,
     tableHeader: palette?.sunkenSurface ?? scheme.surfaceContainerLow,
     rowDivider: scheme.outlineVariant,
     tooltipSurface: scheme.inverseSurface,
     tooltipForeground: scheme.onInverseSurface,
+    panelSurface: scheme.surfaceContainerLow,
+    panelBorder: palette?.outlineSoft ?? scheme.outlineVariant,
+    shadow: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
   );
 
   final radiusMd = BorderRadius.circular(Radii.md);
   final radiusSm = BorderRadius.circular(Radii.sm);
+  final radiusLg = BorderRadius.circular(Radii.lg);
 
   return base.copyWith(
     extensions: [
@@ -172,84 +234,169 @@ ThemeData withDesktopTheme(ThemeData base, {required AppDensity density}) {
     ],
     textTheme: desktop.applyTo(base.textTheme),
     primaryTextTheme: desktop.applyTo(base.primaryTextTheme),
+    scaffoldBackgroundColor: scheme.surface,
+    cardTheme: base.cardTheme.copyWith(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: desktop.panelSurface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: radiusLg,
+        side: BorderSide(color: desktop.panelBorder),
+      ),
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      backgroundColor: scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.xl),
+        side: BorderSide(color: desktop.panelBorder),
+      ),
+      titleTextStyle: desktop
+          .applyTo(base.textTheme)
+          .titleLarge
+          ?.copyWith(color: scheme.onSurface),
+    ),
+    dividerTheme: DividerThemeData(
+      color: desktop.rowDivider,
+      thickness: 1,
+      space: 1,
+    ),
     scrollbarTheme: ScrollbarThemeData(
       thickness: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.hovered) ? 10 : 8,
       ),
       radius: const Radius.circular(5),
       crossAxisMargin: 2,
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        final baseColor = scheme.onSurfaceVariant;
+        if (states.contains(WidgetState.dragged)) {
+          return baseColor.withValues(alpha: 0.55);
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return baseColor.withValues(alpha: 0.38);
+        }
+        return baseColor.withValues(alpha: 0.22);
+      }),
       mainAxisMargin: 2,
-      thumbColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.dragged) ||
-                states.contains(WidgetState.hovered)
-            ? scheme.outline
-            : scheme.outlineVariant,
-      ),
       trackColor: const WidgetStatePropertyAll(Colors.transparent),
       trackBorderColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: Size(0, desktop.controlHeight),
+        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+        shape: RoundedRectangleBorder(borderRadius: radiusMd),
+        textStyle: desktop
+            .applyTo(base.textTheme)
+            .labelLarge
+            ?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: Size(0, desktop.controlHeight),
+        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+        side: BorderSide(color: desktop.panelBorder),
+        shape: RoundedRectangleBorder(borderRadius: radiusMd),
+        textStyle: desktop
+            .applyTo(base.textTheme)
+            .labelLarge
+            ?.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        minimumSize: const Size(36, 36),
+        padding: const EdgeInsets.all(8),
+        shape: RoundedRectangleBorder(borderRadius: radiusMd),
+      ),
+    ),
+    menuButtonTheme: MenuButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size(0, desktop.controlHeight)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: Space.sm),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: radiusSm),
+        ),
+      ),
+    ),
     tooltipTheme: TooltipThemeData(
-      waitDuration: const Duration(milliseconds: 450),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      waitDuration: const Duration(milliseconds: 350),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: scheme.inverseSurface,
+        color: desktop.tooltipSurface,
         borderRadius: radiusSm,
+        boxShadow: [
+          BoxShadow(
+            color: desktop.shadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       textStyle: base.textTheme.labelSmall?.copyWith(
-        color: scheme.onInverseSurface,
+        color: desktop.tooltipForeground,
         fontSize: 11,
+        fontWeight: FontWeight.w500,
       ),
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
-        elevation: const WidgetStatePropertyAll(3),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(8),
+        shadowColor: WidgetStatePropertyAll(desktop.shadow),
+        side: WidgetStatePropertyAll(BorderSide(color: desktop.panelBorder)),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: radiusMd),
         ),
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(vertical: 4),
+          EdgeInsets.symmetric(vertical: 6, horizontal: 6),
         ),
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: scheme.surfaceContainerHigh,
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: radiusMd),
-      textStyle: base.textTheme.bodySmall,
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surfaceContainerHigh,
       surfaceTintColor: Colors.transparent,
-      elevation: 3,
+      elevation: 8,
+      shadowColor: desktop.shadow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: radiusMd,
+        side: BorderSide(color: desktop.panelBorder),
       ),
-      titleTextStyle: base.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
+      textStyle: base.textTheme.bodySmall?.copyWith(
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w500,
       ),
-      contentTextStyle: base.textTheme.bodyMedium,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: scheme.inverseSurface,
+      contentTextStyle: base.textTheme.bodyMedium?.copyWith(
+        color: scheme.onInverseSurface,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: radiusMd),
+      elevation: 6,
     ),
     dataTableTheme: DataTableThemeData(
       headingRowColor: WidgetStatePropertyAll(desktop.tableHeader),
       headingRowHeight: desktop.rowHeight,
       dataRowMinHeight: desktop.rowHeight,
       dataRowMaxHeight: desktop.rowHeight,
-      horizontalMargin: Space.sm,
-      columnSpacing: Space.md,
+      horizontalMargin: Space.md,
+      columnSpacing: Space.lg,
       dividerThickness: 1,
       headingTextStyle: base.textTheme.labelSmall?.copyWith(
         color: scheme.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.4,
       ),
-      dataTextStyle: base.textTheme.bodySmall,
-    ),
-    dividerTheme: DividerThemeData(
-      color: scheme.outlineVariant,
-      thickness: 1,
-      space: 1,
+      dataTextStyle: base.textTheme.bodySmall?.copyWith(
+        color: scheme.onSurface,
+      ),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: scheme.primary,

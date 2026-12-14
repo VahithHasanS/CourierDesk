@@ -228,7 +228,6 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                     },
                     syncIndicator: _RailSyncIndicator(extended: extended),
                   ),
-                  VerticalDivider(width: 1, color: scheme.outlineVariant),
                   Expanded(
                     child: Column(
                       children: [
@@ -238,7 +237,12 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                           onOpenLocation: _openLocation,
                           onBreadcrumbSelected: _openLocation,
                         ),
-                        Expanded(child: widget.child),
+                        Expanded(
+                          child: ColoredBox(
+                            color: scheme.surface,
+                            child: widget.child,
+                          ),
+                        ),
                       ],
                     ),
                   ),

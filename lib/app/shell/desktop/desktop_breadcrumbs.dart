@@ -96,7 +96,8 @@ class DesktopBreadcrumbs extends StatelessWidget {
     );
     final currentStyle = style?.copyWith(
       color: scheme.onSurface,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.1,
     );
 
     final children = <Widget>[];
@@ -106,11 +107,11 @@ class DesktopBreadcrumbs extends StatelessWidget {
       if (i > 0) {
         children.add(
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: Icon(
               Icons.chevron_right_rounded,
-              size: 16,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+              size: 15,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
             ),
           ),
         );
@@ -125,12 +126,18 @@ class DesktopBreadcrumbs extends StatelessWidget {
         children.add(
           Flexible(
             flex: last ? 1 : 0,
-            child: InkWell(
-              onTap: () => onSelected!(crumb.location!),
-              borderRadius: BorderRadius.circular(Radii.sm),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: text,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => onSelected!(crumb.location!),
+                borderRadius: BorderRadius.circular(Radii.sm),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  child: text,
+                ),
               ),
             ),
           ),
@@ -139,8 +146,15 @@ class DesktopBreadcrumbs extends StatelessWidget {
         children.add(
           Flexible(
             flex: last ? 2 : 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: last
+                  ? BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                      border: Border.all(color: context.palette.outlineSoft),
+                    )
+                  : null,
               child: text,
             ),
           ),

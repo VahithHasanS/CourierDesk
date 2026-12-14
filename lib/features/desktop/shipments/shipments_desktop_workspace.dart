@@ -7,6 +7,8 @@ import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_search_field.dart';
+import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
@@ -58,8 +60,6 @@ class _ShipmentsDesktopWorkspaceState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final all = ref.watch(billsProvider).where((bill) => bill.isSmall).toList()
       ..sort((a, b) => b.bookingDate.compareTo(a.bookingDate));
     final filtered = _filtered(all);
@@ -81,111 +81,42 @@ class _ShipmentsDesktopWorkspaceState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            Space.sm,
-            Space.md,
-            Space.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        DesktopWorkspaceHeader(
+          title: 'Shipments',
+          subtitle:
+              '${all.length} small bills · $moving moving · '
+              '${count(ShipmentStatus.delivered)} delivered',
+          actions: [
+            DesktopSearchField(
+              controller: _searchController,
+              hintText: 'Search AWB, tracking, customer…',
+              onChanged: (value) => setState(() => _query = value),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
+            ),
+          ],
+          toolbar: Wrap(
+            spacing: Space.xxs,
+            runSpacing: Space.xxs,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Shipments',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          '${all.length} small bills · $moving moving · '
-                          '${count(ShipmentStatus.delivered)} delivered',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 240,
-                    height: 36,
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) => setState(() => _query = value),
-                      style: theme.textTheme.bodySmall,
-                      decoration: InputDecoration(
-                        hintText: 'Search AWB, tracking, customer…',
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: Space.sm,
-                        ),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 17),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 32,
-                        ),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                iconSize: 15,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                        suffixIconConstraints: const BoxConstraints(
-                          minWidth: 28,
-                        ),
-                        filled: true,
-                        fillColor: context.palette.sunkenSurface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.sm),
-                          borderSide: BorderSide(color: scheme.outlineVariant),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.sm),
-                          borderSide: BorderSide(color: scheme.outlineVariant),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              _StageChip(
+                label: 'All',
+                count: all.length,
+                selected: _stage == null,
+                onTap: () => setState(() => _stage = null),
               ),
-              const SizedBox(height: Space.sm),
-              Wrap(
-                spacing: Space.xxs,
-                runSpacing: Space.xxs,
-                children: [
-                  _StageChip(
-                    label: 'All',
-                    count: all.length,
-                    selected: _stage == null,
-                    onTap: () => setState(() => _stage = null),
-                  ),
-                  for (final status in ShipmentStatus.values)
-                    _StageChip(
-                      label: status.label,
-                      count: count(status),
-                      selected: _stage == status,
-                      onTap: () => setState(() => _stage = status),
-                    ),
-                ],
-              ),
+              for (final status in ShipmentStatus.values)
+                _StageChip(
+                  label: status.label,
+                  count: count(status),
+                  selected: _stage == status,
+                  onTap: () => setState(() => _stage = status),
+                ),
             ],
           ),
         ),
-        Divider(height: 1, color: scheme.outlineVariant),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'shipments-workspace',

@@ -1,6 +1,6 @@
 # UX, UI and Design System
 
-Last updated: 2026-12-13 IST (desktop D1)
+Last updated: 2026-12-14 IST (desktop D5.2a visual pass)
 
 ## Design intent
 
@@ -32,6 +32,7 @@ Rules:
 - Tablet lists use a master–detail pane; the detail pane shows a designed placeholder when nothing is selected.
 - Desktop widths are tested separately: 900×600, 1024×700, 1280×800, 1440×900, 1920×1080, 2560×1440 at text scale 1.0/1.3/2.0. Desktop must not use the bottom navigation bar.
 - Window chrome (D1.2) is outside the in-window UI; the desktop-only reset hook on the More screen must not appear on phones (widget-tested).
+- Desktop pages share one chrome (D5.2a): a large title, one muted summary line, right-aligned actions and the page toolbar inside a single header with a bottom hairline. Search, filter chips, cards and the table header use the same tokens everywhere, so switching destinations never changes the type scale or spacing. Mobile presentation is unchanged.
 
 ## Navigation
 
