@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 21:47 IST
+Last updated: 2026-12-14 22:29 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -470,7 +470,7 @@ Exit criteria:
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **Phase 0 close-out** — DONE at the API level 2026-12-14 19:00 IST: `/healthz`, login, sync status (`latestSeq 70`), pull and logout all 200 after the cooldown. Remaining device check (owner): connect SM A146B, confirm phone sign-in + green sync pill and the desktop `sync_events` show `sync_cooldown`/`sync_success` — no code change expected.
+1. **Phase 0 close-out** — DONE incl. device (2026-12-14 22:29 IST): phone signed in live (2 up / 7 down), 2.0.0+6 installed over 1.2.0 with data + v6→v7 migration verified, Remit/Invoices/raise-complaint exercised on-device. Owner flags: **2 sync conflicts** await a decision in Cloud sync; two test invoices (INV-2026-0001/0002, Zarira Dec) left in the book to delete.
 2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
 3. **Phase 3 — Remittance + Invoices + Complaints upgrades** — COMPLETE 2026-12-14 (foundations + desktop + mobile + server deploy; see Done).
 4. **Phase 4 — Roles & login** (owner-approved): server `requireAdmin` + admin/users/reset routes, client Users screen, admin-approval forgot-password code, first-admin seed; staff locked out of user management, commission and business profile.
