@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/notifications/in_app_scheduler.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/settings/theme_controller.dart';
 import '../../../core/settings/theme_settings.dart';
@@ -289,6 +290,7 @@ class _NotificationsMenu extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final sync = ref.watch(syncEngineProvider);
+    final planned = ref.watch(plannedRemindersProvider);
 
     final syncLine = switch (sync.phase) {
       SyncPhase.signedOut => 'Cloud sync is off',
@@ -353,6 +355,39 @@ class _NotificationsMenu extends ConsumerWidget {
                   context.pushDesktop('/more/cloud-sync');
                 },
               ),
+            if (planned.isNotEmpty) ...[
+              const Divider(height: Space.md),
+              Text(
+                'PLANNED REMINDERS',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: Space.xxs),
+              for (final item in planned.take(4))
+                _MenuRow(
+                  icon: Icons.alarm_rounded,
+                  title: item.title,
+                  subtitle:
+                      '${Dates.relative(item.scheduledAt)} · ${item.body}',
+                  onTap: () {
+                    MenuController.maybeOf(context)?.close();
+                    context.pushDesktop('/more/notifications');
+                  },
+                ),
+              if (planned.length > 4)
+                Padding(
+                  padding: const EdgeInsets.only(left: Space.xxl),
+                  child: Text(
+                    '+${planned.length - 4} more in Reminders',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
             _MenuRow(
               icon: Icons.notifications_none_rounded,
               title: 'Reminders',

@@ -472,12 +472,13 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: auto-backup runs at startup and every 30 min while open (24 h interval), retention prunes only automatic files, and restore always previews. Drag-and-drop is blocked by a dependency conflict (desktop_drop needs dbus 0.7 or Flutter 3.47.7); the file picker is used instead.
 
 ### D4.4 — Desktop notifications
-- Status: TODO
+- Status: DONE (2026-12-14) for scheduling + centre — [`evidence/desktop/d4.4-notifications.md`](evidence/desktop/d4.4-notifications.md); live popup remains manual QA
 - Size: M
 - Depends: D1.1
 - Goal: Windows native scheduling; Linux in-app scheduler; notification centre.
 - Acceptance: reminder fires; limitation stated in UI; quiet hours honoured.
 - Evidence: screenshots/logs.
+- Done note: the Linux in-app scheduler fires due reminders while the app is open (rules tested), quiet hours come from the planner, and the limitation is already stated in the UI. A live popup needs the OS notification daemon, so it stays manual QA.
 
 ### D4.5 — App lock
 - Status: TODO

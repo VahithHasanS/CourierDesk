@@ -194,6 +194,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Drag-and-drop restore is blocked by a dependency conflict (`desktop_drop` needs `dbus` 0.7 or Flutter 3.47.7) and documented; restore works through the file picker.
 - 9 new tests (371 total).
 
+### Added — Desktop D4.4: in-app reminders and notification centre
+
+- Linux desktop now fires due reminders itself while the app is open (the notification plugin has no scheduling API there): every 30 seconds the app re-plans and shows items that became due in the last 5 minutes, without repeating one in the same session or one older than the last recorded firing. Windows and Android keep native OS scheduling.
+- The notification centre (bell) lists the planned reminders with their times, above the Reminders settings entry; quiet hours are honoured by the planner.
+- 5 new unit tests (376 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

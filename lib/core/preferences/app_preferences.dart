@@ -29,6 +29,7 @@ class AppPreferences {
   static const _kAutoBackupEnabled = 'auto_backup_enabled';
   static const _kAutoBackupRetention = 'auto_backup_retention';
   static const _kAutoBackupLastAt = 'auto_backup_last_at';
+  static const _kReminderFiredAt = 'reminder_fired_at';
   static const _kBillsGridView = 'bills_grid_view';
   static const _kCustomersGridView = 'customers_grid_view';
 
@@ -53,6 +54,13 @@ class AppPreferences {
 
   Future<void> setAutoBackupLastAt(DateTime value) =>
       _prefs.setString(_kAutoBackupLastAt, value.toIso8601String());
+
+  /// When an in-app reminder last fired, so a restart does not repeat it.
+  DateTime? get reminderFiredAt =>
+      DateTime.tryParse(_prefs.getString(_kReminderFiredAt) ?? '');
+
+  Future<void> setReminderFiredAt(DateTime value) =>
+      _prefs.setString(_kReminderFiredAt, value.toIso8601String());
 
   bool get billsGridView => _prefs.getBool(_kBillsGridView) ?? false;
 

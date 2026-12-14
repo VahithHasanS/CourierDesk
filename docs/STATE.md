@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 18:35 IST
+Last updated: 2026-12-14 19:45 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -98,7 +98,7 @@ Exit criteria:
 | D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | COMPLETE (D2.1–D2.9) | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
-| D4 | Settings, sync panel, auto-backup, notifications, app lock | IN PROGRESS (D4.3 done) | Ditto | build |
+| D4 | Settings, sync panel, auto-backup, notifications, app lock | IN PROGRESS (D4.4 done) | Ditto | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
 
 ## Done this session
@@ -376,11 +376,18 @@ Exit criteria:
 - Drag-and-drop restore is **blocked**: `desktop_drop` 0.8 needs `dbus ^0.7` (connectivity_plus needs ^0.8) and 0.9 needs Flutter ≥ 3.47.7. The file picker covers restore until the Flutter upgrade.
 - Tests 362 → **371**. Evidence: [`evidence/desktop/d4.3-auto-backup.md`](evidence/desktop/d4.3-auto-backup.md).
 
+### D4.4 notifications
+
+- `InAppReminderHost` (`lib/core/notifications/in_app_scheduler.dart`): on platforms without OS scheduling (Linux) it re-plans every 30 s while the app is open and shows items that became due in the last 5 minutes, never repeating one this session or one older than the last recorded firing. Windows and Android keep native scheduling.
+- `NotificationService.showNow` for immediate notifications (Linux included); quiet hours are honoured by the planner that sets the times.
+- The notification centre (bell) now lists the planned reminders with their times, above the Reminders entry.
+- Tests 371 → **376**. Evidence: [`evidence/desktop/d4.4-notifications.md`](evidence/desktop/d4.4-notifications.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D4.4** notifications (Linux in-app scheduler + notification centre), then D4.5 app lock. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D4.5** app lock (PIN + Windows Hello + idle auto-lock), then D4.6 closes D4. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -401,9 +408,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 371 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 376 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 371 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 376 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

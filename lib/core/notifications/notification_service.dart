@@ -93,4 +93,33 @@ abstract final class NotificationService {
       // Best-effort: see class doc.
     }
   }
+
+  /// Shows a reminder immediately (Linux has no OS scheduler, so the app
+  /// fires it while it runs). Best-effort like the rest of this class.
+  static Future<void> showNow(PlannedNotification item) async {
+    if (kIsWeb) return;
+    try {
+      await ensureInitialized();
+      if (!_initialized) return;
+      const details = fln.NotificationDetails(
+        android: fln.AndroidNotificationDetails(
+          'courierdesk_reminders',
+          'CourierDesk reminders',
+          channelDescription: 'Due bills, follow-ups and backup reminders.',
+          importance: fln.Importance.defaultImportance,
+          priority: fln.Priority.defaultPriority,
+        ),
+        linux: fln.LinuxNotificationDetails(),
+      );
+      await _plugin.show(
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        notificationDetails: details,
+        payload: item.payload,
+      );
+    } catch (_) {
+      // Best-effort: see class doc.
+    }
+  }
 }
