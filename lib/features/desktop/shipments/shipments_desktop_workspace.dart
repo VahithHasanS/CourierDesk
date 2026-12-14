@@ -7,6 +7,7 @@ import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_breakdown_panel.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
 import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
@@ -14,6 +15,7 @@ import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../bills/bill_detail_pane.dart';
+import 'shipments_stats_strip.dart';
 
 /// Desktop Shipments workspace: stage filters over every small bill, the
 /// tracking grid and the shipment detail beside it.
@@ -69,6 +71,16 @@ class _ShipmentsDesktopWorkspaceState
         ? null
         : all.where((bill) => bill.id == selectedId).firstOrNull;
 
+    final stats = ShipmentsStats.fromBills(all);
+    final stageEntries = [
+      for (final status in ShipmentStatus.values)
+        if (stats.stageCounts[status]! > 0)
+          DesktopBreakdownEntry(
+            label: status.label,
+            amountPaise: stats.stageCounts[status]!,
+          ),
+    ];
+
     int count(ShipmentStatus status) =>
         all.where((bill) => bill.trackingStatus == status).length;
     final moving = all
@@ -116,6 +128,18 @@ class _ShipmentsDesktopWorkspaceState
             ],
           ),
         ),
+        ShipmentsStatsStrip(stats: stats),
+        // The funnel panel yields on short windows / large text so the
+        // tracking grid always keeps a usable share of the height; the
+        // strip above still carries the headline movement figures.
+        if (stageEntries.isNotEmpty &&
+            MediaQuery.sizeOf(context).height >= 760 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.5)
+          DesktopBreakdownPanel(
+            title: 'By stage',
+            entries: stageEntries,
+            amountLabel: (count) => '$count',
+          ),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'shipments-workspace',
@@ -166,6 +190,31 @@ class _ShipmentsDesktopWorkspaceState
                   minWidth: 96,
                   sortKey: (bill) => bill.bookingDate,
                   cell: (context, bill) => Text(Dates.date(bill.bookingDate)),
+                ),
+                DesktopGridColumn(
+                  id: 'age',
+                  label: 'Age',
+                  width: 76,
+                  minWidth: 60,
+                  numeric: true,
+                  sortKey: (bill) =>
+                      DateTime.now().difference(bill.bookingDate).inDays,
+                  cell: (context, bill) {
+                    final days = DateTime.now()
+                        .difference(bill.bookingDate)
+                        .inDays;
+                    final moving =
+                        !bill.trackingStatus.isTerminal &&
+                        bill.trackingStatus != ShipmentStatus.rto;
+                    return Text(
+                      '$days d',
+                      style: TextStyle(
+                        color: moving && days > 7
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.onSurface,
+                      ),
+                    );
+                  },
                 ),
                 DesktopGridColumn(
                   id: 'customer',

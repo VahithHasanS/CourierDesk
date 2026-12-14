@@ -8,6 +8,9 @@ import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/features/desktop/bills/bill_detail_pane.dart';
 import 'package:courierdesk/features/desktop/shipments/shipments_desktop_workspace.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_breakdown_panel.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_stats_strip.dart';
+import 'package:courierdesk/features/desktop/shipments/shipments_stats_strip.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,8 +29,9 @@ void main() {
     String toName = 'Ravi',
     String? trackingId,
     String? awb,
+    DateTime? date,
   }) {
-    final booked = DateTime(2026, 12, 10);
+    final booked = date ?? DateTime(2026, 12, 10);
     return Bill(
       id: id,
       billNo: billNo,
@@ -177,9 +181,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     // Overview → tracking → Change opens the tracking sheet.
+    await tester.ensureVisible(find.text('Change'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Out for delivery'));
+    // Scope to the sheet's ChoiceChip: the strip cell carries the same label.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Out for delivery'));
     await tester.pump();
     await tester.tap(find.text('Save update'));
     await tester.pumpAndSettle();
@@ -198,6 +205,73 @@ void main() {
       isTrue,
       reason: 'the update must be audited',
     );
+  });
+
+  group('funnel strip and stage panel', () {
+    test('stats count moving, stuck and oldest from booking dates', () {
+      final asOf = DateTime(2026, 12, 20);
+      Bill dated(String id, ShipmentStatus status, int daysAgo) => bill(
+        id: id,
+        billNo: 'CD-$id',
+        status: status,
+        date: asOf.subtract(Duration(days: daysAgo)),
+      );
+      final stats = ShipmentsStats.fromBills([
+        dated('s1', ShipmentStatus.booked, 10), // stuck, oldest
+        dated('s2', ShipmentStatus.inTransit, 3),
+        dated('s3', ShipmentStatus.outForDelivery, 1),
+        dated('s4', ShipmentStatus.delivered, 20),
+        dated('s5', ShipmentStatus.rto, 30),
+        dated('s6', ShipmentStatus.cancelled, 30),
+        dated('s7', ShipmentStatus.booked, 8), // stuck too
+      ], asOf: asOf);
+
+      expect(stats.moving, 4); // booked/in-transit/out, not RTO/terminal
+      expect(stats.outForDelivery, 1);
+      expect(stats.delivered, 1);
+      expect(stats.oldestWaitingDays, 10);
+      expect(stats.stuck, 2); // 10d and 8d, both over 7
+      expect(stats.stageCounts[ShipmentStatus.booked], 2);
+      expect(stats.stageCounts[ShipmentStatus.rto], 1);
+      expect(stats.semanticsSummary, contains('oldest waiting 10 days'));
+    });
+
+    testWidgets('strip and By stage panel render seeded counts', (
+      tester,
+    ) async {
+      await pump(tester);
+      final strip = find.byType(DesktopStatsStrip);
+      expect(
+        find.descendant(of: strip, matching: find.text('Moving')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: strip, matching: find.text('2')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: strip, matching: find.text('Stuck 7d+')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: strip, matching: find.text('Delivered')),
+        findsWidgets, // strip cell + grid status pill
+      );
+
+      final panel = find.byType(DesktopBreakdownPanel);
+      expect(
+        find.descendant(of: panel, matching: find.text('By stage')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Booked')),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('In transit')),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {

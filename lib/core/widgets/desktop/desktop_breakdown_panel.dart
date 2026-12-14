@@ -25,6 +25,7 @@ class DesktopBreakdownPanel extends StatelessWidget {
     required this.entries,
     this.margin,
     this.borderRadius,
+    this.amountLabel,
   });
 
   final String title;
@@ -38,6 +39,10 @@ class DesktopBreakdownPanel extends StatelessWidget {
   /// Reports panels pass the larger card radius so a row reads as one set.
   final double? borderRadius;
 
+  /// Formats an entry amount (and the total). Defaults to money; count
+  /// panels such as the shipments funnel pass their own formatter.
+  final String Function(int amountPaise)? amountLabel;
+
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
@@ -48,11 +53,12 @@ class DesktopBreakdownPanel extends StatelessWidget {
 
     String share(int amount) =>
         total == 0 ? '0%' : '${(amount * 100 / total).round()}%';
+    String fmt(int amount) => amountLabel?.call(amount) ?? Money.format(amount);
 
     return Semantics(
       container: true,
       label:
-          '$title: ${entries.map((e) => '${e.label} ${Money.format(e.amountPaise)} (${share(e.amountPaise)})').join(', ')}',
+          '$title: ${entries.map((e) => '${e.label} ${fmt(e.amountPaise)} (${share(e.amountPaise)})').join(', ')}',
       child: ExcludeSemantics(
         child: Container(
           margin:
@@ -81,7 +87,7 @@ class DesktopBreakdownPanel extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    Money.format(total),
+                    fmt(total),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -97,7 +103,7 @@ class DesktopBreakdownPanel extends StatelessWidget {
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 96,
+                        width: 104,
                         child: Text(
                           entry.label,
                           maxLines: 1,
@@ -119,7 +125,7 @@ class DesktopBreakdownPanel extends StatelessWidget {
                       SizedBox(
                         width: 88,
                         child: Text(
-                          Money.format(entry.amountPaise),
+                          fmt(entry.amountPaise),
                           textAlign: TextAlign.right,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -130,10 +136,12 @@ class DesktopBreakdownPanel extends StatelessWidget {
                         ),
                       ),
                       SizedBox(
-                        width: 44,
+                        width: 54,
                         child: Text(
                           share(entry.amountPaise),
                           textAlign: TextAlign.right,
+                          maxLines: 1,
+                          softWrap: false,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                             fontFeatures: const [FontFeature.tabularFigures()],
