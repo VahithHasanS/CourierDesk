@@ -6,6 +6,8 @@ import 'package:courierdesk/core/preferences/app_preferences.dart';
 import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/features/desktop/complaints/complaints_desktop_workspace.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_stats_strip.dart';
+import 'package:courierdesk/features/desktop/complaints/complaints_stats_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,7 +141,8 @@ void main() {
     await tester.tap(find.text('Ravi Kumar'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Parcel delayed'), findsOneWidget);
+    // Description now shows in every grid row as well as the detail pane.
+    expect(find.text('Parcel delayed'), findsWidgets);
     expect(find.textContaining('bill CD-2612-0001'), findsOneWidget);
     expect(find.text('Start follow-up'), findsOneWidget);
     expect(find.text('Resolve'), findsOneWidget);
@@ -173,6 +176,114 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
+  });
+
+  group('stats strip and richer rows', () {
+    test('stats count open, due, high and this-month', () {
+      final asOf = DateTime(2026, 12, 20);
+      Complaint c(
+        String id, {
+        ComplaintStatus status = ComplaintStatus.open,
+        ComplaintPriority priority = ComplaintPriority.medium,
+        DateTime? createdAt,
+        DateTime? followUpAt,
+      }) => complaint(
+        id: id,
+        customer: id,
+        status: status,
+        priority: priority,
+        createdAt: createdAt ?? DateTime(2026, 12, 15),
+        followUpAt: followUpAt,
+      );
+      final stats = ComplaintsStats.fromComplaints([
+        // Overdue follow-up, high priority.
+        c(
+          'a',
+          priority: ComplaintPriority.high,
+          followUpAt: DateTime(2026, 12, 18),
+        ),
+        // Due today.
+        c('b', followUpAt: DateTime(2026, 12, 20)),
+        // Future follow-up: not due.
+        c('c', followUpAt: DateTime(2026, 12, 25)),
+        // Resolved: never counts as open/due/high; logged last month.
+        c(
+          'd',
+          status: ComplaintStatus.resolved,
+          priority: ComplaintPriority.high,
+          createdAt: DateTime(2026, 11, 30),
+          followUpAt: DateTime(2026, 12, 1),
+        ),
+      ], asOf: asOf);
+
+      expect(stats.total, 4);
+      expect(stats.open, 3);
+      expect(stats.followUpDue, 2); // overdue + today
+      expect(stats.highPriorityOpen, 1);
+      expect(stats.loggedThisMonth, 3);
+    });
+
+    test('follow-up labels read Today / Overdue / date', () {
+      final asOf = DateTime(2026, 12, 20, 15, 30);
+      expect(
+        complaintFollowUpLabel(DateTime(2026, 12, 20, 9), asOf: asOf),
+        'Today',
+      );
+      expect(
+        complaintFollowUpLabel(DateTime(2026, 12, 17), asOf: asOf),
+        'Overdue 3d',
+      );
+      expect(
+        complaintFollowUpLabel(DateTime(2026, 12, 25), asOf: asOf),
+        contains('25 Dec'),
+      );
+      expect(
+        complaintFollowUpDue(DateTime(2026, 12, 20, 23), asOf: asOf),
+        isTrue,
+      );
+      expect(complaintFollowUpDue(DateTime(2026, 12, 21), asOf: asOf), isFalse);
+    });
+
+    testWidgets('strip, overdue cell and description render', (tester) async {
+      final now = DateTime.now();
+      await pump(
+        tester,
+        complaints: [
+          complaint(
+            id: 'x1',
+            customer: 'Overdue Olive',
+            priority: ComplaintPriority.high,
+            createdAt: now,
+            followUpAt: now.subtract(const Duration(days: 3)),
+            description: 'Parcel arrived damaged',
+          ),
+          complaint(
+            id: 'x2',
+            customer: 'Due Today Dan',
+            createdAt: now,
+            followUpAt: now,
+          ),
+          complaint(
+            id: 'x3',
+            customer: 'Calm Cara',
+            status: ComplaintStatus.resolved,
+            createdAt: now,
+          ),
+        ],
+      );
+      final strip = find.byType(DesktopStatsStrip);
+      expect(
+        find.descendant(of: strip, matching: find.text('Follow-up due')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: strip, matching: find.text('2')),
+        findsWidgets, // open + due
+      );
+      expect(find.text('Overdue 3d'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Parcel arrived damaged'), findsOneWidget);
+    });
   });
 
   testWidgets('no overflow at 900 px with text scale 2.0', (tester) async {

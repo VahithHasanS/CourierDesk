@@ -15,6 +15,7 @@ import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../complaints/presentation/complaints_screen.dart'
     show showComplaintSheet;
+import 'complaints_stats_strip.dart';
 
 /// Desktop Complaints workspace: the complaint grid with status filters and
 /// search, and the selected complaint's detail with its follow-up actions.
@@ -129,12 +130,13 @@ class _ComplaintsDesktopWorkspaceState
             ],
           ),
         ),
+        ComplaintsStatsStrip(stats: ComplaintsStats.fromComplaints(all)),
         Expanded(
           child: MasterDetailScaffold(
             storageKey: 'complaints-workspace',
             masterMin: 560,
-            masterMax: 820,
-            masterInitial: 760,
+            masterMax: 920,
+            masterInitial: 880,
             detailMin: 400,
             master: DesktopDataGrid<Complaint>(
               storageKey: 'complaints',
@@ -160,16 +162,30 @@ class _ComplaintsDesktopWorkspaceState
                 DesktopGridColumn(
                   id: 'customer',
                   label: 'Customer',
-                  width: 160,
+                  width: 140,
+                  minWidth: 104,
                   sortKey: (complaint) => complaint.customerName,
                   cell: (context, complaint) => Text(complaint.customerName),
                 ),
                 DesktopGridColumn(
                   id: 'category',
                   label: 'Category',
-                  width: 130,
+                  width: 110,
+                  minWidth: 96,
                   sortKey: (complaint) => complaint.category,
                   cell: (context, complaint) => Text(complaint.category),
+                ),
+                DesktopGridColumn(
+                  id: 'description',
+                  label: 'Description',
+                  width: 180,
+                  minWidth: 120,
+                  sortKey: (complaint) => complaint.description,
+                  cell: (context, complaint) => Text(
+                    complaint.description.isEmpty ? '—' : complaint.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 DesktopGridColumn(
                   id: 'priority',
@@ -192,14 +208,30 @@ class _ComplaintsDesktopWorkspaceState
                 DesktopGridColumn(
                   id: 'followUp',
                   label: 'Follow-up',
-                  width: 120,
+                  width: 110,
                   sortKey: (complaint) =>
                       complaint.followUpAt ?? complaint.createdAt,
-                  cell: (context, complaint) => Text(
-                    complaint.followUpAt == null
-                        ? '—'
-                        : Dates.date(complaint.followUpAt!),
-                  ),
+                  cell: (context, complaint) {
+                    final followUp = complaint.followUpAt;
+                    if (followUp == null) return const Text('—');
+                    final resolved =
+                        complaint.status == ComplaintStatus.resolved;
+                    final dueNow = !resolved && complaintFollowUpDue(followUp);
+                    final scheme = Theme.of(context).colorScheme;
+                    return Text(
+                      complaintFollowUpLabel(followUp),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: resolved
+                            ? scheme.onSurfaceVariant
+                            : dueNow
+                            ? scheme.error
+                            : scheme.onSurface,
+                        fontWeight: dueNow ? FontWeight.w700 : null,
+                      ),
+                    );
+                  },
                 ),
                 DesktopGridColumn(
                   id: 'billNo',

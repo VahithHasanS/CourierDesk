@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 19:58 IST
+Last updated: 2026-12-14 20:05 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -100,6 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| P2-COMPL | Phase 2: Complaints strip + richer rows | COMPLETE | Total/Open/Follow-up due/High priority/Logged this month strip; Overdue/Today follow-up cells; Description column; pane widened | build |
 | P2-SHIP | Phase 2: Shipments funnel + SLA strip + Age column | COMPLETE | Moving/Out/Delivered/Oldest/Stuck strip, By-stage funnel panel (yields on short/high-scale windows), Age grid column with 7d danger tone | build |
 | P2-REPORTS | Phase 2: Reports visuals parity (trend, aging, shares, top owing) | COMPLETE | Daily bookings bar chart, Dues aging breakdown panel, slice share bars + booking counts, Top owing customers card; responsive 4/2/1 card grid; drill-down unchanged | build |
 | P2-MONEY | Phase 2: Money analytics parity (all four tabs) | COMPLETE | Dues aging-bucket strip, Payments collection-rate strip + method breakdown bars, Expenses strip + category bars, Settlement week strip (payable/commission/booked/pending); same metrics providers as mobile | build |
@@ -439,6 +440,10 @@ Exit criteria:
 ### Phase 2 — Shipments funnel + SLA
 
 - Movement strip (Moving/Out for delivery/Delivered/Oldest waiting/Stuck 7d+), By-stage funnel panel with count formatter (hidden below 760 px height or text scale > 1.5), Age column in the grid. Evidence: [p2-shipments-funnel.md](evidence/desktop/p2-shipments-funnel.md).
+
+### Phase 2 — Complaints strip + richer rows
+
+- Stats strip (Total/Open/Follow-up due/High priority/Logged this month), Today/Overdue-Nd follow-up cells with danger tone, Description column. Evidence: [p2-complaints-stats.md](evidence/desktop/p2-complaints-stats.md).
 
 ## Next up (ordered)
 

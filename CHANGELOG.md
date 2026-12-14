@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Changed — Desktop Complaints insights (Phase 2)
+
+- Complaints gains a totals strip (Total, Open, Follow-up due, High priority, Logged this month), follow-up cells that read `Today` or `Overdue Nd` in the danger colour while a complaint is unresolved, and a Description column so rows are readable without opening the detail. The status chips and search remain in the same single toolbar row.
+
 ### Changed — Desktop Shipments funnel (Phase 2)
 
 - Shipments gains a movement strip (Moving, Out for delivery, Delivered, Oldest waiting, Stuck 7d+), a By-stage funnel panel with share bars, and an Age column in the tracking grid flagging still-moving parcels older than seven days. On short windows or very large text the funnel panel steps aside so the grid keeps its share of the height; the strip remains.
