@@ -218,3 +218,20 @@ flutter build linux --debug   # regenerates generated_plugin_registrant
 - [`RELEASE.md`](RELEASE.md)
 - [`TESTING.md`](TESTING.md)
 - [`MEMORY.md`](MEMORY.md)
+
+## Linux packaging (D5.3)
+
+`tool/build_linux_packages.sh` builds the release bundle and packages it:
+
+- `.deb` — bundle under `/opt/courierdesk`, `/usr/bin/courierdesk`
+  symlink, desktop entry, hicolor icons (16–512 from
+  `assets/icons/icon-1024.png`). Depends: `libc6 (>= 2.34), libgtk-3-0,
+  libsecret-1-0`. Install: `sudo dpkg -i build/linux-packages/courierdesk_<ver>_amd64.deb`;
+  remove: `sudo dpkg -r courierdesk` (user data in XDG dirs is kept).
+- AppImage — `CourierDesk-<ver>-x86_64.AppImage` via appimagetool
+  (downloaded once into the output dir if missing; skipped with a warning
+  when unavailable — the .deb always builds).
+
+`SKIP_BUILD=1` repackages the existing release bundle. Requires
+ImageMagick (`convert`) and `dpkg-deb`. Verification record:
+`docs/evidence/desktop/d5.3-linux-packaging.md`.

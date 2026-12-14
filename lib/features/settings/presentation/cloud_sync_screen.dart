@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,7 +32,6 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _serverUrl = TextEditingController(text: kDefaultServerUrl);
-  final _deviceName = TextEditingController(text: 'This phone');
   var _busy = false;
 
   @override
@@ -39,9 +39,15 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
     _email.dispose();
     _password.dispose();
     _serverUrl.dispose();
-    _deviceName.dispose();
     super.dispose();
   }
+
+  /// Devices name themselves at sign-in — no separate sync identity to
+  /// manage (one account login covers the app and sync alike).
+  String get _autoDeviceName => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => 'This phone',
+    _ => 'This computer',
+  };
 
   Future<void> _signIn() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -56,9 +62,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
             email: _email.text.trim(),
             password: _password.text,
             serverUrl: _serverUrl.text.trim(),
-            deviceName: _deviceName.text.trim().isEmpty
-                ? 'This device'
-                : _deviceName.text.trim(),
+            deviceName: _autoDeviceName,
           );
       Haptics.success();
       if (mounted) {
@@ -202,7 +206,6 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                         email: _email,
                         password: _password,
                         serverUrl: _serverUrl,
-                        deviceName: _deviceName,
                         busy: _busy,
                         onSubmit: _signIn,
                       ),
@@ -352,9 +355,10 @@ class _IntroCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Bills, payments and customers are saved on this device '
-                  'first — with or without internet. When you are online, '
-                  'changes sync privately to your own PC-4 server on the '
-                  'instabox, so every device shows the same records.',
+                  'first — with or without internet. Sign in with your '
+                  'branch account and sync turns on automatically: changes '
+                  'flow privately to your own PC-4 server on the instabox, '
+                  'so every device shows the same records.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.heroMuted,
                   ),
@@ -374,7 +378,6 @@ class _SignInForm extends StatelessWidget {
     required this.email,
     required this.password,
     required this.serverUrl,
-    required this.deviceName,
     required this.busy,
     required this.onSubmit,
   });
@@ -383,7 +386,6 @@ class _SignInForm extends StatelessWidget {
   final TextEditingController email;
   final TextEditingController password;
   final TextEditingController serverUrl;
-  final TextEditingController deviceName;
   final bool busy;
   final VoidCallback onSubmit;
 
@@ -396,7 +398,9 @@ class _SignInForm extends StatelessWidget {
         children: [
           SectionHeader(
             title: 'Sign in',
-            subtitle: 'Use the owner login created on your server',
+            subtitle:
+                'Your branch account sign-in — sync turns on '
+                'automatically. There are no separate sync credentials.',
           ),
           AppCard(
             child: Column(
@@ -428,15 +432,6 @@ class _SignInForm extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.sm),
                 TextFormField(
-                  controller: deviceName,
-                  decoration: const InputDecoration(
-                    labelText: 'Device name',
-                    helperText: 'Shown in the server when this device signs in',
-                    prefixIcon: Icon(Icons.devices_rounded, size: 20),
-                  ),
-                ),
-                const SizedBox(height: Space.sm),
-                TextFormField(
                   controller: serverUrl,
                   keyboardType: TextInputType.url,
                   decoration: const InputDecoration(
@@ -465,12 +460,12 @@ class _SignInForm extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.cloud_upload_outlined, size: 19),
-            label: Text(busy ? 'Signing in…' : 'Sign in and sync'),
+            label: Text(busy ? 'Signing in…' : 'Sign in'),
           ),
           const SizedBox(height: Space.sm),
           const Text(
-            'No account yet? Sign-in is created once on the server by the '
-            'owner — there is no public sign-up.',
+            'No account yet? The branch admin creates logins on the '
+            'server — there is no public sign-up.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12),
           ),

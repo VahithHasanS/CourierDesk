@@ -544,7 +544,7 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Evidence: checklist + screenshots.
 
 ### D5.3 — Linux packaging
-- Status: TODO
+- Status: DONE (2026-12-15) — script + .deb/AppImage verified by extract/install/run; see evidence
 - Size: M
 - Depends: D5.1
 - Goal: `.deb` + AppImage + desktop entry/icon.

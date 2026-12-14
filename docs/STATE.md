@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 23:52 IST
+Last updated: 2026-12-15 00:40 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -103,6 +103,7 @@ Exit criteria:
 | P3-UI-MOB | Phase 3 mobile UI + complaint upgrades | COMPLETE | Money Remit segment + RemittanceView; Bills Invoices segment + InvoicesMobileView (picker/preview/issue/detail print+share); complaint sheet customer autocomplete + raise-from-bill (mobile detail ×2 + desktop pane) | build |
 | P3-UI-DESK | Phase 3 desktop UI: Remittance + Invoices destinations | COMPLETE | 10 rail destinations (Ctrl+1..9,0), two branches; period preview + create/print/delete; customer picker + invoice preview/issue/print; statements service + A5 PDFs unit-tested; live screenshots verified | build |
 | P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke + production box deploy verified; UI next | build |
+| P5-LINUX | D5.3 Linux packaging (.deb + AppImage) | COMPLETE | tool/build_linux_packages.sh; both artifacts verified by extract/install/run on Ubuntu; new parcel icon (Android mipmaps regenerated too) | build |
 | P4-CLI | Phase 4 client: role state, Users screen, staff locks, forgot-password | COMPLETE | session role persisted + isAdmin; Users & access screen (mobile + desktop category, admin-only); business profile read-only for staff; forgot flow (request → admin code → reset) | build |
 | P4-SRV | Phase 4 server: roles, admin users, reset codes (migrations 0004+0005) | COMPLETE | requireAdmin guard, user CRUD + direct reset, admin-approved 6-digit codes (15m single-use), refresh returns role; local + production smoke verified | build |
 | P3-SCROLL | Mobile Bills full-screen scroll | COMPLETE | _ListPane is one CustomScrollView (header sliver + lazy bill slivers); header scrolls away, list gets full height; verified on SM A146B (small + grid; bulk shares the pane) | build |
@@ -479,7 +480,7 @@ Exit criteria:
 3. **Phase 3 — Remittance + Invoices + Complaints upgrades** — COMPLETE 2026-12-14 (foundations + desktop + mobile + server deploy + complaint Tracking ID; see Done).
 4. **Phase 4 — Roles & login** — COMPLETE 2026-12-14 (server + client; seeded owner is the first admin). On-device re-check pending: phone dropped off USB before the Phase-4 build install — reconnect USB debugging and confirm 'Users & access' appears (legacy session learns its role via /me at startup).
 5. **D5.2 Accessibility** — COMPLETE 2026-12-14 (see evidence/desktop/d5.2-accessibility.md).
-6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
+6. **D5.3 Linux packaging** — COMPLETE 2026-12-15 (see evidence/desktop/d5.3-linux-packaging.md).
 7. **D5.4** Windows packaging (portable zip + Inno Setup installer).
 8. **D5.5** QA matrix (full manual + automated matrix).
 9. **D5.6** v2.0.0 release (version bump, tag, release notes, Android regression APK).

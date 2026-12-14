@@ -16,6 +16,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 - The mobile Bills pane (small and bulk) now scrolls as one surface: title, stats, search, tabs and filters scroll away together and the bill list gets the full screen height instead of a small fixed viewport. Layout, order and design are otherwise unchanged.
 
+### Added — Linux packages (D5.3)
+
+- `tool/build_linux_packages.sh` produces an installable `.deb` (bundle under `/opt/courierdesk`, desktop entry, hicolor icons, minimal Depends) and a portable AppImage. CourierDesk also gets a real icon at last — a parcel mark on brand green (`assets/icons/icon-1024.png`) — replacing the stock Flutter logo in the Linux packages and the Android launcher icons.
+
 ### Changed — Accessibility pass (D5.2)
 
 - Desktop focus is more visible (tinted M3 focus overlay alongside the custom focus rings), the composer sheet and command palette now honour reduced-motion (no slide/scale when animations are disabled), and a 320px/200% audit bug in Users & access (role pills overflowing) is fixed. Contrast (all palettes, AA), keyboard map, semantics summaries and text-scale overflow suites are green across the new screens.
