@@ -200,6 +200,13 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - The notification centre (bell) lists the planned reminders with their times, above the Reminders settings entry; quiet hours are honoured by the planner.
 - 5 new unit tests (376 total).
 
+### Added — Desktop D4.5: app lock
+
+- PIN lock with a salted PBKDF2-HMAC-SHA256 hash in the platform's secure storage (120k iterations), constant-time comparison, and a persisted, capped exponential backoff after wrong attempts so a restart cannot skip it.
+- The lock screen appears on the very first frame at launch and after the configured idle time; pointer and key input reset the idle timer. Settings → App lock sets, changes or removes the PIN and chooses the timeout.
+- Windows adds Windows Hello through `local_auth_windows`; Linux is PIN only (no biometric implementation). The UI is explicit that the lock protects the screen, not the database file on disk.
+- 13 new tests (389 total).
+
 ### Added — Cloud sync pilot (offline-first)
 
 - Self-hosted backend (Fastify + PostgreSQL + Caddy) deployed on the owner's instabox VM; pilot ingress via the instabox published URL, with boot/keepalive/backup systemd timers and an external 25-minute watchdog.

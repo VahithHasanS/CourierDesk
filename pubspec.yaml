@@ -45,6 +45,8 @@ dependencies:
   window_manager: ^0.5.2
   screen_retriever: ^0.2.2
   two_dimensional_scrollables: ^0.5.8
+  crypto: ^3.0.8
+  local_auth: ^3.0.3
 
 dev_dependencies:
   flutter_test:

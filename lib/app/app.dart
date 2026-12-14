@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/platform/platform_providers.dart';
+import '../core/security/app_lock.dart';
 import '../core/settings/theme_controller.dart';
 import '../core/settings/theme_settings.dart';
 import 'router.dart';
@@ -63,7 +64,7 @@ class CourierDeskApp extends ConsumerWidget {
                 disableAnimations:
                     settings.reduceMotion || media.disableAnimations,
               ),
-              child: child ?? const SizedBox.shrink(),
+              child: AppLockGate(child: child ?? const SizedBox.shrink()),
             );
           },
         );

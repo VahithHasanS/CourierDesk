@@ -481,25 +481,29 @@ tool/verify.sh            # wraps the above; use --desktop for a Linux build
 - Done note: the Linux in-app scheduler fires due reminders while the app is open (rules tested), quiet hours come from the planner, and the limitation is already stated in the UI. A live popup needs the OS notification daemon, so it stays manual QA.
 
 ### D4.5 — App lock
-- Status: TODO
+- Status: DONE (2026-12-14) for PIN + gate; Windows Hello needs the owner PC — [`evidence/desktop/d4.5-app-lock.md`](evidence/desktop/d4.5-app-lock.md)
 - Size: M
 - Depends: D1.1
 - Goal: PIN + Windows Hello + idle auto-lock.
 - Steps: PBKDF2 hash, salt, retry backoff, secure storage, lifecycle hooks.
 - Acceptance: lock on launch/idle; Hello on Windows; PIN on Linux; cannot bypass.
 - Evidence: tests + manual run.
+- Done note: the PIN is a salted PBKDF2 hash in secure storage with persisted backoff; the gate locks on the first frame and on idle (input resets it). Windows Hello is wired through local_auth_windows but cannot be exercised on this machine. The lock gates the UI only: the database file is not encrypted.
 
 ### D4.6 — D4 tests and commit
-- Status: TODO
+- Status: DONE (2026-12-14) — closing gates recorded in the journal
 - Depends: D4.1–D4.5
 - Acceptance: all gates; docs.
+- Evidence: `tool/verify.sh` and `tool/desktop_check.sh` PASSED; all D4 tasks have evidence files.
+
+### D5 — Hardening and release
 
 ---
 
 ## D5 — Hardening and release
 
 ### D5.1 — Performance pass
-- Status: TODO
+- Status: IN PROGRESS
 - Size: M
 - Depends: D2.8, D3.6
 - Goal: 10k rows, cold start, charts.

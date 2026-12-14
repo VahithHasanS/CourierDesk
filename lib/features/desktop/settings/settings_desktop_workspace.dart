@@ -18,6 +18,7 @@ import '../../settings/presentation/business_screen.dart';
 import '../../settings/presentation/cloud_sync_screen.dart';
 import '../../settings/presentation/data_screen.dart';
 import '../../settings/presentation/notifications_screen.dart';
+import '../../../core/security/app_lock.dart';
 import 'auto_backup_page.dart';
 import 'sync_activity_page.dart';
 
@@ -31,6 +32,7 @@ enum SettingsCategory {
   autoBackup('Auto-backup', Icons.save_outlined),
   reminders('Reminders', Icons.notifications_none_rounded),
   window('Window & layout', Icons.desktop_windows_outlined),
+  appLock('App lock', Icons.lock_outline_rounded),
   diagnostics('Diagnostics', Icons.monitor_heart_outlined),
   about('About', Icons.info_outline_rounded);
 
@@ -148,6 +150,7 @@ class _SettingsDesktopWorkspaceState
             SettingsCategory.autoBackup => const AutoBackupPage(),
             SettingsCategory.reminders => const NotificationsScreen(),
             SettingsCategory.window => const WindowLayoutPage(),
+            SettingsCategory.appLock => const AppLockPage(),
             SettingsCategory.diagnostics => const DiagnosticsPage(),
             SettingsCategory.about => const AboutScreen(),
           },

@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 19:45 IST
+Last updated: 2026-12-14 21:15 IST
 Session: desktop-2026-12-13
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -98,8 +98,8 @@ Exit criteria:
 | D1 | Desktop shell, platform ports, router, palette, shortcuts, theme | COMPLETE (D1.1–D1.10) | See [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) | build |
 | D2 | Bills grids, saved views, batch actions, detail tabs, composer sheet, shipments | COMPLETE (D2.1–D2.9) | Ditto | build |
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
-| D4 | Settings, sync panel, auto-backup, notifications, app lock | IN PROGRESS (D4.4 done) | Ditto | build |
-| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | TODO | Ditto | build |
+| D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
+| D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | IN PROGRESS (D5.1) | Ditto | build |
 
 ## Done this session
 
@@ -383,11 +383,25 @@ Exit criteria:
 - The notification centre (bell) now lists the planned reminders with their times, above the Reminders entry.
 - Tests 371 → **376**. Evidence: [`evidence/desktop/d4.4-notifications.md`](evidence/desktop/d4.4-notifications.md).
 
+### D4.5 app lock
+
+- `PinLockService` (`lib/core/security/`): PBKDF2-HMAC-SHA256 PIN hash with a random salt and 120k iterations, constant-time compare, persisted attempts with a capped exponential backoff, and biometric unlock only where the platform has it.
+- `AppLockGate` locks on the very first frame at launch (mirror flag; the hash stays authoritative) and after the idle timeout; touch/key input resets the timer. `AppLockPage` (Settings → App lock) sets/changes/removes the PIN, offers biometrics on Windows, and chooses the idle timeout.
+- Linux is PIN only (no biometric implementation); Windows adds Windows Hello through `local_auth_windows`.
+- Docs that claimed a shipped mobile app lock are corrected: it is a UI gate, and the database file itself is not encrypted.
+- Tests 376 → **389** (9 unit + 4 widget). Evidence: [`evidence/desktop/d4.5-app-lock.md`](evidence/desktop/d4.5-app-lock.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
-1. **D4.5** app lock (PIN + Windows Hello + idle auto-lock), then D4.6 closes D4. Follow [`DESKTOP_TASKS.md`](DESKTOP_TASKS.md) one task per commit.
+1. **D5.1** Performance pass (10k rows, cold start, charts).
+2. **D5.2** Accessibility pass (keyboard-only, focus, contrast, semantics, text scale).
+3. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).
+4. **D5.4** Windows packaging (portable zip + Inno Setup installer).
+5. **D5.5** QA matrix (full manual + automated matrix).
+6. **D5.6** v2.0.0 release (version bump, tag, release notes, Android regression APK).
+7. **D5.7** Final docs audit (close gaps, reconcile STATE/journal).
 
 **Mobile / pilot (owner actions, unchanged):**
 
@@ -408,9 +422,9 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: all 376 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
+- `flutter test`: all 389 tests pass (core, DAO, settings, widget, responsive, sync engine, whatsapp, platform ports, desktop shell and goldens, router, master–detail, palette, shortcuts and desktop theme).
 - Linux desktop: `flutter build linux --debug` succeeds; app launches and renders (Xvfb, 1280×720 window on 1440×900 screen); `tool/check_env.sh --desktop` and `tool/verify.sh` pass.
-- `tool/verify.sh`: format + analyze + 376 tests + docs gate all pass.
+- `tool/verify.sh`: format + analyze + 389 tests + docs gate all pass.
 - Windows desktop: **compiles in CI** (green on `bdd13d6`); runtime QA still needs the owner’s Windows PC (a compile is not a test).
 - `flutter analyze`: no issues found.
 - Android debug APK: built successfully (`flutter build apk --debug`).

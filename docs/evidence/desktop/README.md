@@ -50,4 +50,6 @@ screenshots and manual QA notes.
 | D4.2 sync panel | [`d4.2-sync-panel.md`](d4.2-sync-panel.md) | 2026-12-14 | PASS for the panel; live round-trip pending owner QA |
 | D4.3 auto-backup | [`d4.3-auto-backup.md`](d4.3-auto-backup.md) | 2026-12-14 | PASS: 371 tests; drag-and-drop blocked (dependency) |
 | D4.4 notifications | [`d4.4-notifications.md`](d4.4-notifications.md) | 2026-12-14 | PASS for rules + centre; live popup manual QA |
+| D4.5 app lock | [`d4.5-app-lock.md`](d4.5-app-lock.md) | 2026-12-14 | PASS for PIN + gate; Windows Hello needs the owner PC |
+| D4.6 close | [d4.6-close.md](d4.6-close.md) | 2026-12-14 | PASS: verify + desktop_check green; all D4 tasks have evidence |
 | D3.6 D3 milestone close | D3.1–D3.5 files above + [`../../journal/2026-12-13.md`](../../journal/2026-12-13.md) closing gates | 2026-12-14 | PASS: `tool/verify.sh` (354 tests, docs clean) and `tool/desktop_check.sh` (Linux build + headless smoke) |

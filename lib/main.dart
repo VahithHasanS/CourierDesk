@@ -8,11 +8,14 @@ import 'app/app.dart';
 import 'core/backup/auto_backup.dart';
 import 'core/database/open_app_database.dart';
 import 'core/notifications/in_app_scheduler.dart';
+import 'core/platform/app_platform.dart';
+import 'core/platform/platform_providers.dart';
+import 'core/platform/secure_storage_port.dart';
+import 'core/security/pin_lock_service.dart';
+import 'core/sync/token_store.dart';
 import 'core/demo/demo_providers.dart';
 import 'core/demo/models.dart';
 import 'core/notifications/reminder_scheduler.dart';
-import 'core/platform/app_platform.dart';
-import 'core/platform/platform_providers.dart';
 import 'core/platform/window_service.dart';
 import 'core/platform/window_service_factory.dart';
 import 'core/preferences/app_preferences.dart';
@@ -81,6 +84,15 @@ Future<void> main() async {
         initialComplaintsProvider.overrideWithValue(initialComplaints),
         initialPaymentsProvider.overrideWithValue(initialPayments),
         initialBulkDocumentsProvider.overrideWithValue(initialBulkDocuments),
+        lockServiceProvider.overrideWithValue(
+          PinLockService(
+            storage: KeyringStoragePort(
+              SecureTokenStore(),
+              platform: AppPlatform.current,
+            ),
+            platform: AppPlatform.current,
+          ),
+        ),
       ],
       child: const AutoBackupHost(
         child: InAppReminderHost(child: CourierDeskApp()),

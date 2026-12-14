@@ -30,6 +30,8 @@ class AppPreferences {
   static const _kAutoBackupRetention = 'auto_backup_retention';
   static const _kAutoBackupLastAt = 'auto_backup_last_at';
   static const _kReminderFiredAt = 'reminder_fired_at';
+  static const _kAppLockEnabled = 'app_lock_enabled';
+  static const _kIdleLockMinutes = 'app_lock_idle_minutes';
   static const _kBillsGridView = 'bills_grid_view';
   static const _kCustomersGridView = 'customers_grid_view';
 
@@ -61,6 +63,19 @@ class AppPreferences {
 
   Future<void> setReminderFiredAt(DateTime value) =>
       _prefs.setString(_kReminderFiredAt, value.toIso8601String());
+
+  /// A PIN is configured (mirror of the secure-storage hash, so the lock can
+  /// be shown on the very first frame instead of flashing the app).
+  bool get appLockEnabled => _prefs.getBool(_kAppLockEnabled) ?? false;
+
+  Future<void> setAppLockEnabled(bool value) =>
+      _prefs.setBool(_kAppLockEnabled, value);
+
+  /// Minutes of inactivity before locking (0 = only at launch).
+  int get idleLockMinutes => _prefs.getInt(_kIdleLockMinutes) ?? 15;
+
+  Future<void> setIdleLockMinutes(int value) =>
+      _prefs.setInt(_kIdleLockMinutes, value);
 
   bool get billsGridView => _prefs.getBool(_kBillsGridView) ?? false;
 
