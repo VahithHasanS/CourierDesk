@@ -7,6 +7,8 @@ import 'package:courierdesk/core/providers/app_providers.dart';
 import 'package:courierdesk/core/settings/theme_settings.dart';
 import 'package:courierdesk/core/utils/money.dart';
 import 'package:courierdesk/features/desktop/money/money_desktop_workspace.dart';
+import 'package:courierdesk/core/widgets/desktop/desktop_stats_strip.dart';
+import 'package:courierdesk/features/desktop/money/money_breakdown_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,9 +117,25 @@ void main() {
     // Settled and amount-pending bills are not dues.
     expect(find.text('CD-2'), findsNothing);
     expect(find.text('CD-3'), findsNothing);
+    expect(find.text('1 bill with dues'), findsOneWidget);
+    final strip = find.byType(DesktopStatsStrip);
     expect(
-      find.textContaining('1 bills · ${Money.format(60000)} due'),
+      find.descendant(of: strip, matching: find.text('Total due')),
       findsOneWidget,
+    );
+    // Total due and the freshest bucket coincide (everything is 1 day old).
+    expect(
+      find.descendant(of: strip, matching: find.text(Money.format(60000))),
+      findsNWidgets(2),
+    );
+    // Booked yesterday: only the freshest aging bucket appears.
+    expect(
+      find.descendant(of: strip, matching: find.text('0–15 days')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: strip, matching: find.text('31–60 days')),
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });
@@ -130,13 +148,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CD-1'), findsOneWidget);
     expect(find.text('First instalment'), findsOneWidget);
+    expect(find.text('2 payments'), findsOneWidget);
+    final strip = find.byType(DesktopStatsStrip);
+    // Collected (all time) and This month coincide: both payments are today.
     expect(
-      find.textContaining('2 payments · ${Money.format(90000)} collected'),
+      find.descendant(of: strip, matching: find.text(Money.format(90000))),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(of: strip, matching: find.text('Collection rate')),
       findsOneWidget,
     );
-    expect(find.textContaining('UPI ${Money.format(40000)}'), findsOneWidget);
+    final panel = find.byType(MoneyBreakdownPanel);
     expect(
-      find.textContaining('Wallet ${Money.format(50000)}'),
+      find.descendant(of: panel, matching: find.text('Collected by method')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panel, matching: find.text('Wallet')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panel, matching: find.text(Money.format(50000))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panel, matching: find.text('56%')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panel, matching: find.text(Money.format(40000))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panel, matching: find.text('44%')),
       findsOneWidget,
     );
   });
@@ -147,8 +192,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Diesel'), findsOneWidget);
     expect(find.text('Fuel'), findsWidgets);
+    expect(find.text('1 expenses'), findsOneWidget);
+    final strip = find.byType(DesktopStatsStrip);
     expect(
-      find.textContaining('1 expenses · ${Money.format(25000)}'),
+      find.descendant(of: strip, matching: find.text('Total spent')),
+      findsOneWidget,
+    );
+    // Total spent and This month coincide: the expense is today.
+    expect(
+      find.descendant(of: strip, matching: find.text(Money.format(25000))),
+      findsNWidgets(2),
+    );
+    final panel = find.byType(MoneyBreakdownPanel);
+    expect(
+      find.descendant(of: panel, matching: find.text('Spent by category')),
       findsOneWidget,
     );
   });
@@ -163,6 +220,16 @@ void main() {
     expect(find.text(Money.format(112500)), findsWidgets);
     expect(
       find.textContaining('1 bill with an unknown amount'),
+      findsOneWidget,
+    );
+    // Week strip mirrors the mobile hero facts.
+    final strip = find.byType(DesktopStatsStrip);
+    expect(
+      find.descendant(of: strip, matching: find.text('Payable this week')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: strip, matching: find.text('Commission this week')),
       findsOneWidget,
     );
     expect(find.text(Money.format(159000)), findsNothing);

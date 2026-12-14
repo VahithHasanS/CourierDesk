@@ -12,6 +12,10 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Changed — Desktop Money analytics (Phase 2)
+
+- Every Money tab gains mobile-parity analytics from the same metrics providers: Dues shows a totals strip with an aging-bucket cell per non-zero band (0–15 / 16–30 / 31–60 / 60+ days); Payments shows collected, this-month and collection-rate figures plus a "Collected by method" share-bar breakdown; Expenses shows this-month and top-category figures plus a "Spent by category" breakdown; Settlement leads with this week's payable, commission, booked value and amount-pending count (blank payable/commission until a rate is set). The old single-line toolbar summaries that truncated method and category amounts are replaced by these panels.
+
 ### Changed — Desktop Customers booked-in filter and totals (Phase 2)
 
 - Customers toolbar gains a booked-in date filter (All dates / This month / Last 30 days / Custom range) that keeps customers with at least one booking in the window, alongside the existing search, account and only-dues filters in the same single row.

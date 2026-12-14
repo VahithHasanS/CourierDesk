@@ -12,11 +12,14 @@ import '../../../core/platform/platform_providers.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/demo/insights.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/desktop_stats_strip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../features/bills/presentation/bill_detail_screen.dart'
     show showPaymentSheet;
 import '../../money/presentation/money_screen.dart' show showExpenseSheet;
+import 'money_breakdown_panel.dart';
 
 /// Desktop Money workspace: dues, payments, expenses and the settlement
 /// summary, each as a full-width grid with its own statement/export action.
@@ -194,17 +197,39 @@ class _DuesTab extends ConsumerWidget {
     final dues = bills.where((bill) => bill.duePaise > 0).toList()
       ..sort((a, b) => b.duePaise.compareTo(a.duePaise));
     final total = dues.fold<int>(0, (sum, bill) => sum + bill.duePaise);
+    final scheme = Theme.of(context).colorScheme;
+    // Same aging buckets the mobile reports use (Insights.aging).
+    final aging = Insights.aging(bills);
 
     return Column(
       children: [
         _TabToolbar(
-          summary: '${dues.length} bills · ${Money.format(total)} due',
+          summary:
+              '${dues.length} bill${dues.length == 1 ? '' : 's'} with dues',
           actions: [
             TextButton.icon(
               onPressed: dues.isEmpty ? null : () => _print(context, ref, dues),
               icon: const Icon(Icons.print_outlined, size: 16),
               label: const Text('Print statement'),
             ),
+          ],
+        ),
+        DesktopStatsStrip(
+          semanticsLabel:
+              'Dues: ${dues.length} bills, ${Money.format(total)} due'
+              '${aging.where((b) => b.amountPaise > 0).map((b) => '. ${b.label}: ${Money.format(b.amountPaise)} (${b.count} bookings)').join()}',
+          cells: [
+            DesktopStatCellData(label: 'With dues', value: '${dues.length}'),
+            DesktopStatCellData(
+              label: 'Total due',
+              value: Money.format(total),
+              valueColor: total > 0 ? scheme.error : null,
+            ),
+            for (final bucket in aging.where((b) => b.amountPaise > 0))
+              DesktopStatCellData(
+                label: bucket.label,
+                value: Money.format(bucket.amountPaise),
+              ),
           ],
         ),
         Expanded(
@@ -307,13 +332,17 @@ class _PaymentsTab extends ConsumerWidget {
       byMethod[payment.method] =
           (byMethod[payment.method] ?? 0) + payment.amountPaise;
     }
+    final methodEntries = [
+      for (final e in byMethod.entries)
+        MoneyBreakdownEntry(label: e.key, amountPaise: e.value),
+    ]..sort((a, b) => b.amountPaise.compareTo(a.amountPaise));
+    final month = ref.watch(monthMetricsProvider);
+    final collectionRate = (month.collectionRate * 100).round();
 
     return Column(
       children: [
         _TabToolbar(
-          summary:
-              '${payments.length} payments · ${Money.format(total)} collected'
-              '${byMethod.isEmpty ? '' : ' · ${byMethod.entries.map((e) => '${e.key} ${Money.format(e.value)}').join(' · ')}'}',
+          summary: '${payments.length} payments',
           actions: [
             TextButton.icon(
               onPressed: payments.isEmpty
@@ -323,6 +352,28 @@ class _PaymentsTab extends ConsumerWidget {
               label: const Text('Export CSV'),
             ),
           ],
+        ),
+        DesktopStatsStrip(
+          semanticsLabel:
+              'Payments: ${payments.length} payments, ${Money.format(total)} collected. '
+              'This month ${Money.format(month.collectedPaise)}, '
+              '$collectionRate% of booked value collected.',
+          cells: [
+            DesktopStatCellData(label: 'Payments', value: '${payments.length}'),
+            DesktopStatCellData(label: 'Collected', value: Money.format(total)),
+            DesktopStatCellData(
+              label: 'This month',
+              value: Money.format(month.collectedPaise),
+            ),
+            DesktopStatCellData(
+              label: 'Collection rate',
+              value: '$collectionRate%',
+            ),
+          ],
+        ),
+        MoneyBreakdownPanel(
+          title: 'Collected by method',
+          entries: methodEntries,
         ),
         Expanded(
           child: DesktopDataGrid<BillPayment>(
@@ -453,13 +504,16 @@ class _ExpensesTab extends ConsumerWidget {
       byCategory[expense.category] =
           (byCategory[expense.category] ?? 0) + expense.amountPaise;
     }
+    final categoryEntries = [
+      for (final e in byCategory.entries)
+        MoneyBreakdownEntry(label: e.key.label, amountPaise: e.value),
+    ]..sort((a, b) => b.amountPaise.compareTo(a.amountPaise));
+    final month = ref.watch(monthMetricsProvider);
 
     return Column(
       children: [
         _TabToolbar(
-          summary:
-              '${expenses.length} expenses · ${Money.format(total)}'
-              '${byCategory.isEmpty ? '' : ' · ${byCategory.entries.map((e) => '${e.key.label} ${Money.format(e.value)}').join(' · ')}'}',
+          summary: '${expenses.length} expenses',
           actions: [
             FilledButton.tonalIcon(
               onPressed: () => showExpenseSheet(context, ref),
@@ -467,6 +521,33 @@ class _ExpensesTab extends ConsumerWidget {
               label: const Text('Add expense'),
             ),
           ],
+        ),
+        DesktopStatsStrip(
+          semanticsLabel:
+              'Expenses: ${expenses.length} expenses, ${Money.format(total)} spent. '
+              'This month ${Money.format(month.expensesPaise)}.'
+              '${categoryEntries.isEmpty ? '' : ' Top category: ${categoryEntries.first.label} ${Money.format(categoryEntries.first.amountPaise)}.'}',
+          cells: [
+            DesktopStatCellData(label: 'Expenses', value: '${expenses.length}'),
+            DesktopStatCellData(
+              label: 'Total spent',
+              value: Money.format(total),
+            ),
+            DesktopStatCellData(
+              label: 'This month',
+              value: Money.format(month.expensesPaise),
+            ),
+            DesktopStatCellData(
+              label: 'Top category',
+              value: categoryEntries.isEmpty
+                  ? '—'
+                  : categoryEntries.first.label,
+            ),
+          ],
+        ),
+        MoneyBreakdownPanel(
+          title: 'Spent by category',
+          entries: categoryEntries,
         ),
         Expanded(
           child: DesktopDataGrid<Expense>(
@@ -595,97 +676,136 @@ class _SettlementTab extends ConsumerWidget {
       ),
     );
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(Space.md),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Last 7 days',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+    final week = ref.watch(weekMetricsProvider);
+    final hasRate = setup.commissionRateBp != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DesktopStatsStrip(
+          semanticsLabel: hasRate
+              ? 'This week: payable ${Money.format(week.courierPayablePaise)}, '
+                    'commission ${Money.format(week.commissionPaise)}, '
+                    'booked ${Money.format(week.grossPaise)}, '
+                    '$pendingCount amount pending'
+              : 'This week: booked ${Money.format(week.grossPaise)}. '
+                    'Commission rate not set, so payable and commission are not shown.',
+          cells: [
+            DesktopStatCellData(
+              label: 'Payable this week',
+              value: hasRate ? Money.format(week.courierPayablePaise) : '—',
+              valueColor: hasRate ? scheme.error : null,
+            ),
+            DesktopStatCellData(
+              label: 'Commission this week',
+              value: hasRate ? Money.format(week.commissionPaise) : '—',
+              valueColor: hasRate ? scheme.primary : null,
+            ),
+            DesktopStatCellData(
+              label: 'Booked this week',
+              value: Money.format(week.grossPaise),
+            ),
+            DesktopStatCellData(
+              label: 'Amt pending',
+              value: '$pendingCount',
+              valueColor: pendingCount > 0 ? scheme.error : null,
+            ),
+          ],
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Space.md),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Last 7 days',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: Space.xs),
+                            fact('Booked value', Money.format(recentGross)),
+                            fact(
+                              'Commission',
+                              Money.format(recentCommission),
+                              tone: scheme.primary,
+                            ),
+                            fact(
+                              'Remit to courier',
+                              Money.format(recentGross - recentCommission),
+                              tone: scheme.error,
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: Space.xs),
-                      fact('Booked value', Money.format(recentGross)),
-                      fact(
-                        'Commission',
-                        Money.format(recentCommission),
-                        tone: scheme.primary,
+                    ),
+                    const SizedBox(height: Space.md),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'All time',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: Space.xs),
+                            fact('Booked value', Money.format(gross)),
+                            fact(
+                              'Commission',
+                              Money.format(commission),
+                              tone: scheme.primary,
+                            ),
+                            fact(
+                              'Remit to courier',
+                              Money.format(remittance),
+                              tone: scheme.error,
+                            ),
+                            if (pendingCount > 0) ...[
+                              const SizedBox(height: Space.xs),
+                              Text(
+                                '$pendingCount bill${pendingCount == 1 ? '' : 's'} '
+                                'with an unknown amount are excluded until priced.',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                            if (setup.commissionRateBp == null) ...[
+                              const SizedBox(height: Space.xs),
+                              Text(
+                                'No commission rate is set: commission shows 0 until '
+                                'you set it in Business profile.',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.tertiary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      fact(
-                        'Remit to courier',
-                        Money.format(recentGross - recentCommission),
-                        tone: scheme.error,
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: Space.md),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'All time',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: Space.xs),
-                      fact('Booked value', Money.format(gross)),
-                      fact(
-                        'Commission',
-                        Money.format(commission),
-                        tone: scheme.primary,
-                      ),
-                      fact(
-                        'Remit to courier',
-                        Money.format(remittance),
-                        tone: scheme.error,
-                      ),
-                      if (pendingCount > 0) ...[
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          '$pendingCount bill${pendingCount == 1 ? '' : 's'} '
-                          'with an unknown amount are excluded until priced.',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      if (setup.commissionRateBp == null) ...[
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          'No commission rate is set: commission shows 0 until '
-                          'you set it in Business profile.',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.tertiary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
