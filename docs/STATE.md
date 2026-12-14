@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-14 21:31 IST
+Last updated: 2026-12-14 21:47 IST
 Session: desktop-2026-12-14
 Phase: **2.0 — Desktop edition (Linux + Windows)** on branch `feat/desktop`; Android v1.2.0 remains the shipped mobile release and is protected by regression tests
 Overall status: IN PROGRESS
@@ -100,6 +100,7 @@ Exit criteria:
 | D3 | Customers, complaints, money, reports, dashboard | COMPLETE (D3.1–D3.6) | Ditto | build |
 | D4 | Settings, sync panel, auto-backup, notifications, app lock | COMPLETE (D4.1–D4.6) | Ditto | build |
 | D5.2a | Desktop premium UI/UX pass: one page chrome, table style and card language | COMPLETE | Shared `DesktopWorkspaceHeader`/`DesktopSearchField` on all six workspaces; grid/settings/composer/detail polish; 392 tests + regenerated goldens; mobile unchanged | build |
+| P3-UI-MOB | Phase 3 mobile UI + complaint upgrades | COMPLETE | Money Remit segment + RemittanceView; Bills Invoices segment + InvoicesMobileView (picker/preview/issue/detail print+share); complaint sheet customer autocomplete + raise-from-bill (mobile detail ×2 + desktop pane) | build |
 | P3-UI-DESK | Phase 3 desktop UI: Remittance + Invoices destinations | COMPLETE | 10 rail destinations (Ctrl+1..9,0), two branches; period preview + create/print/delete; customer picker + invoice preview/issue/print; statements service + A5 PDFs unit-tested; live screenshots verified | build |
 | P3-FOUND | Phase 3 foundations: schema v7, backup v5, sync + server entities | COMPLETE | remittances/invoices tables+DAO+controllers, BackupCodec v5, client sync cases, server migration 0003 + schemas; local PG smoke + production box deploy verified; UI next | build |
 | P2-DASH | Phase 2: Dashboard banner, KPI deltas, activity feed | COMPLETE | Commission banner (mobile parity, pushes /more/business), deltas on all flow KPIs, real merged activity feed as hideable section | build |
@@ -461,13 +462,17 @@ Exit criteria:
 
 - Rail/router grow 8 → 10 destinations (Invoices after Bills, Remittance after Money; Ctrl+9/Ctrl+0). Remittance: Today/This week/This month/Custom preview strip → frozen statement → grid + detail with print/delete. Invoices: customer menu (billable customers only) + period presets → preview strip → auto-numbered issue → grid + line detail with print. Pure builders in `Statements` + A5 PDFs (`buildRemittanceStatement`, `buildInvoice`) unit-tested. Shell goldens regenerated (rail-only diff). Evidence: [p3-desktop-ui.md](evidence/desktop/p3-desktop-ui.md). Mobile tabs + complaint upgrades remain.
 
+### Phase 3 — mobile UI + complaint upgrades (Phase 3 COMPLETE)
+
+- Money gains a Remit segment (period preview, create, print/share-equivalent print, delete) and Bills an Invoices segment (customer picker sheet, period presets, preview, issue, detail sheet with Print/Share PDF/Delete). Complaint sheet: customer-name autocomplete from the customer book (name/phone match, avatar rows) and raise-from-bill prefill (customer, bill no, route/account/tracking/AWB seed) from mobile bill details (small + bulk) and the desktop detail pane. Evidence: [p3-mobile-ui.md](evidence/desktop/p3-mobile-ui.md).
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
 
 1. **Phase 0 close-out** — DONE at the API level 2026-12-14 19:00 IST: `/healthz`, login, sync status (`latestSeq 70`), pull and logout all 200 after the cooldown. Remaining device check (owner): connect SM A146B, confirm phone sign-in + green sync pill and the desktop `sync_events` show `sync_cooldown`/`sync_success` — no code change expected.
 2. **Phase 2 — per-screen analytics** — COMPLETE 2026-12-14 (all seven screens; see Done).
-3. **Phase 3 UI — Remittance + Invoices + Complaints upgrades** (owner-approved, folded into v2.0.0): foundations DONE (schema v7, backup v5, sync + server 0003 locally verified); remaining: mobile Money/Bills tabs, complaints customer autocomplete and raise-from-bill. (Desktop destinations/workspaces/PDFs DONE.)
+3. **Phase 3 — Remittance + Invoices + Complaints upgrades** — COMPLETE 2026-12-14 (foundations + desktop + mobile + server deploy; see Done).
 4. **Phase 4 — Roles & login** (owner-approved): server `requireAdmin` + admin/users/reset routes, client Users screen, admin-approval forgot-password code, first-admin seed; staff locked out of user management, commission and business profile.
 5. **D5.2** Accessibility pass (remaining checklist: keyboard-only, focus, contrast, semantics, text scale).
 6. **D5.3** Linux packaging (.deb + AppImage + desktop entry/icon).

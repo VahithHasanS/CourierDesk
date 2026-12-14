@@ -11,6 +11,8 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
+import '../../complaints/presentation/complaints_screen.dart'
+    show showComplaintSheetForBill;
 import 'bill_composer_sheet.dart';
 
 /// Desktop bill detail: a sticky header with the bill identity and its
@@ -86,70 +88,156 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      bill.billNo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Space.xs),
-                  StatusPill.payment(bill.paymentStatus, dense: true),
-                  const SizedBox(width: Space.xs),
-                  _Action(
-                    tooltip: 'Record payment',
-                    icon: Icons.payments_outlined,
-                    onPressed: bill.actualKnown
-                        ? () => showPaymentSheet(context, ref, bill)
-                        : () => showSetAmountSheet(context, ref, bill),
-                  ),
-                  _Action(
-                    tooltip: 'Print',
-                    icon: Icons.print_outlined,
-                    onPressed: () => _print(bill),
-                  ),
-                  _Action(
-                    tooltip: 'Share PDF',
-                    icon: Icons.ios_share_rounded,
-                    onPressed: () => _share(bill),
-                  ),
-                  if (canMessage)
-                    _Action(
-                      tooltip: 'WhatsApp',
-                      icon: Icons.chat_outlined,
-                      onPressed: () {
-                        final businessName = ref
-                            .read(setupControllerProvider)
-                            .businessName;
-                        openWhatsAppFor(
-                          context,
-                          bill.toPhone,
-                          whatsappMessageForBill(
-                            bill,
-                            businessName: businessName,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  // Every action as data so narrow panes can fold the tail
+                  // into an overflow menu instead of overflowing.
+                  final actions =
+                      <
+                        ({
+                          String tooltip,
+                          IconData icon,
+                          VoidCallback onPressed,
+                          bool destructive,
+                        })
+                      >[
+                        (
+                          tooltip: 'Record payment',
+                          icon: Icons.payments_outlined,
+                          onPressed: bill.actualKnown
+                              ? () => showPaymentSheet(context, ref, bill)
+                              : () => showSetAmountSheet(context, ref, bill),
+                          destructive: false,
+                        ),
+                        (
+                          tooltip: 'Print',
+                          icon: Icons.print_outlined,
+                          onPressed: () => _print(bill),
+                          destructive: false,
+                        ),
+                        (
+                          tooltip: 'Share PDF',
+                          icon: Icons.ios_share_rounded,
+                          onPressed: () => _share(bill),
+                          destructive: false,
+                        ),
+                        if (canMessage)
+                          (
+                            tooltip: 'WhatsApp',
+                            icon: Icons.chat_outlined,
+                            onPressed: () {
+                              final businessName = ref
+                                  .read(setupControllerProvider)
+                                  .businessName;
+                              openWhatsAppFor(
+                                context,
+                                bill.toPhone,
+                                whatsappMessageForBill(
+                                  bill,
+                                  businessName: businessName,
+                                ),
+                              );
+                            },
+                            destructive: false,
                           ),
-                        );
-                      },
-                    ),
-                  _Action(
-                    tooltip: 'Edit',
-                    icon: Icons.edit_outlined,
-                    onPressed: () => showBillComposerSheet(context, bill: bill),
-                  ),
-                  _Action(
-                    tooltip: 'Delete',
-                    icon: Icons.delete_outline_rounded,
-                    destructive: true,
-                    onPressed: () => _delete(bill),
-                  ),
-                  const SizedBox(width: Space.xxs),
-                ],
+                        (
+                          tooltip: 'Raise complaint',
+                          icon: Icons.support_agent_outlined,
+                          onPressed: () =>
+                              showComplaintSheetForBill(context, ref, bill),
+                          destructive: false,
+                        ),
+                        (
+                          tooltip: 'Edit',
+                          icon: Icons.edit_outlined,
+                          onPressed: () =>
+                              showBillComposerSheet(context, bill: bill),
+                          destructive: false,
+                        ),
+                        (
+                          tooltip: 'Delete',
+                          icon: Icons.delete_outline_rounded,
+                          onPressed: () => _delete(bill),
+                          destructive: true,
+                        ),
+                      ];
+                  final compact = constraints.maxWidth < 560;
+                  final visible = compact ? actions.take(2).toList() : actions;
+                  final overflow = compact
+                      ? actions.skip(2).toList()
+                      : <
+                          ({
+                            String tooltip,
+                            IconData icon,
+                            VoidCallback onPressed,
+                            bool destructive,
+                          })
+                        >[];
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          bill.billNo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      StatusPill.payment(bill.paymentStatus, dense: true),
+                      const SizedBox(width: Space.xs),
+                      for (final action in visible)
+                        _Action(
+                          tooltip: action.tooltip,
+                          icon: action.icon,
+                          destructive: action.destructive,
+                          onPressed: action.onPressed,
+                        ),
+                      if (overflow.isNotEmpty)
+                        PopupMenuButton<int>(
+                          tooltip: 'More actions',
+                          icon: const Icon(Icons.more_vert_rounded, size: 18),
+                          constraints: const BoxConstraints.tightFor(
+                            width: 32,
+                            height: 32,
+                          ),
+                          padding: EdgeInsets.zero,
+                          itemBuilder: (context) => [
+                            for (final (index, action) in overflow.indexed)
+                              PopupMenuItem<int>(
+                                value: index,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      action.icon,
+                                      size: 18,
+                                      color: action.destructive
+                                          ? scheme.error
+                                          : null,
+                                    ),
+                                    const SizedBox(width: Space.sm),
+                                    Text(
+                                      action.tooltip,
+                                      style: TextStyle(
+                                        color: action.destructive
+                                            ? scheme.error
+                                            : null,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                          onSelected: (index) =>
+                              overflow.elementAt(index).onPressed(),
+                        ),
+                      const SizedBox(width: Space.xxs),
+                    ],
+                  );
+                },
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 2, right: Space.sm),

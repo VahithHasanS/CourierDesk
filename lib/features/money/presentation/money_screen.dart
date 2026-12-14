@@ -21,8 +21,9 @@ import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
+import 'remittance_view.dart';
 
-enum MoneyView { dues, payments, expenses }
+enum MoneyView { dues, payments, expenses, remittance }
 
 class MoneyScreen extends ConsumerStatefulWidget {
   const MoneyScreen({super.key});
@@ -258,6 +259,11 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                             label: 'Expenses',
                             icon: Icons.receipt_outlined,
                           ),
+                          AppSegment(
+                            value: MoneyView.remittance,
+                            label: 'Remit',
+                            icon: Icons.price_check_outlined,
+                          ),
                         ],
                       ),
                       const SizedBox(height: Space.md),
@@ -276,6 +282,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                           month: month,
                           onAdd: () => showExpenseSheet(context, ref),
                         ),
+                        MoneyView.remittance => const RemittanceView(),
                       },
                       const SizedBox(height: Space.xl),
                       AppCard(

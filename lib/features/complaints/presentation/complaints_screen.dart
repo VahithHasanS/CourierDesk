@@ -410,10 +410,42 @@ class _ComplaintCard extends ConsumerWidget {
   }
 }
 
-Future<void> showComplaintSheet(BuildContext context, WidgetRef ref) async {
-  final name = TextEditingController();
-  final billNo = TextEditingController();
-  final description = TextEditingController();
+/// Opens a complaint prefilled from [bill] (raise-from-bill): customer,
+/// bill number and a description seed carrying route, account type,
+/// tracking ID and AWB so the complaint is useful before typing a word.
+Future<void> showComplaintSheetForBill(
+  BuildContext context,
+  WidgetRef ref,
+  Bill bill,
+) {
+  final facts = [
+    bill.routeSummary,
+    bill.account,
+    if (bill.trackingId != null && bill.trackingId!.isNotEmpty)
+      'Tracking ${bill.trackingId}',
+    if (bill.awb != null && bill.awb!.isNotEmpty) 'AWB ${bill.awb}',
+  ];
+  return showComplaintSheet(
+    context,
+    ref,
+    initialCustomerName: bill.toName,
+    initialBillNo: bill.billNo,
+    initialDescription:
+        'Complaint about bill ${bill.billNo} (${facts.join(' · ')}). ',
+  );
+}
+
+Future<void> showComplaintSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  String? initialCustomerName,
+  String? initialBillNo,
+  String? initialDescription,
+}) async {
+  final customers = ref.read(customersProvider);
+  var customerNameValue = initialCustomerName ?? '';
+  final billNo = TextEditingController(text: initialBillNo ?? '');
+  final description = TextEditingController(text: initialDescription ?? '');
   final formKey = GlobalKey<FormState>();
   final messenger = ScaffoldMessenger.of(context);
   var category = 'Delay';
@@ -424,7 +456,7 @@ Future<void> showComplaintSheet(BuildContext context, WidgetRef ref) async {
     isScrollControlled: true,
     builder: (sheetContext) {
       return _DisposesControllers(
-        controllers: [name, billNo, description],
+        controllers: [billNo, description],
         child: StatefulBuilder(
           builder: (context, setState) {
             final theme = Theme.of(context);
@@ -444,16 +476,77 @@ Future<void> showComplaintSheet(BuildContext context, WidgetRef ref) async {
                     children: [
                       Text('Log complaint', style: theme.textTheme.titleLarge),
                       const SizedBox(height: Space.md),
-                      TextFormField(
-                        controller: name,
-                        autofocus: true,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Customer name *',
-                        ),
-                        validator: (value) => (value ?? '').trim().isEmpty
-                            ? 'Customer name is required'
-                            : null,
+                      Autocomplete<Customer>(
+                        initialValue: TextEditingValue(text: customerNameValue),
+                        optionsBuilder: (value) {
+                          final term = value.text.trim().toLowerCase();
+                          final matches = term.isEmpty
+                              ? customers.take(8)
+                              : customers.where(
+                                  (c) =>
+                                      c.name.toLowerCase().contains(term) ||
+                                      c.phone.contains(term),
+                                );
+                          return matches.take(8);
+                        },
+                        displayStringForOption: (c) => c.name,
+                        onSelected: (customer) {
+                          customerNameValue = customer.name;
+                        },
+                        fieldViewBuilder:
+                            (context, controller, focusNode, onFieldSubmitted) {
+                              return TextFormField(
+                                controller: controller,
+                                focusNode: focusNode,
+                                autofocus: initialCustomerName == null,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(
+                                  labelText: 'Customer name *',
+                                  hintText: 'Start typing to pick a customer',
+                                ),
+                                onChanged: (value) => customerNameValue = value,
+                                validator: (value) =>
+                                    (value ?? '').trim().isEmpty
+                                    ? 'Customer name is required'
+                                    : null,
+                              );
+                            },
+                        optionsViewBuilder: (context, onSelected, options) {
+                          return Align(
+                            alignment: Alignment.topLeft,
+                            child: Material(
+                              elevation: 4,
+                              borderRadius: BorderRadius.circular(Radii.md),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxHeight: 240,
+                                ),
+                                child: ListView(
+                                  shrinkWrap: true,
+                                  padding: EdgeInsets.zero,
+                                  children: [
+                                    for (final customer in options)
+                                      ListTile(
+                                        dense: true,
+                                        leading: CustomerAvatar(
+                                          name: customer.name,
+                                          customer: customer,
+                                          size: 34,
+                                        ),
+                                        title: Text(customer.name),
+                                        subtitle: Text(
+                                          [customer.phone, customer.city]
+                                              .where((s) => s.isNotEmpty)
+                                              .join(' · '),
+                                        ),
+                                        onTap: () => onSelected(customer),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: Space.sm),
                       TextFormField(
@@ -534,7 +627,7 @@ Future<void> showComplaintSheet(BuildContext context, WidgetRef ref) async {
                               .add(
                                 Complaint(
                                   id: 'cm-${DateTime.now().microsecondsSinceEpoch}',
-                                  customerName: name.text.trim(),
+                                  customerName: customerNameValue.trim(),
                                   billNo: billNo.text.trim().isEmpty
                                       ? null
                                       : billNo.text.trim(),
@@ -550,7 +643,7 @@ Future<void> showComplaintSheet(BuildContext context, WidgetRef ref) async {
                           messenger.showSnackBar(
                             SnackBar(
                               content: Text(
-                                'Complaint logged for ${name.text.trim()}.',
+                                'Complaint logged for ${customerNameValue.trim()}.',
                               ),
                             ),
                           );

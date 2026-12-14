@@ -20,6 +20,8 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../complaints/presentation/complaints_screen.dart'
+    show showComplaintSheetForBill;
 import 'bill_composer_screen.dart';
 
 /// Opens WhatsApp (wa.me deep link) to [rawNumber] with [message]
@@ -399,6 +401,22 @@ class BillDetailView extends ConsumerWidget {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: Space.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            showComplaintSheetForBill(context, ref, bill),
+                        icon: const Icon(
+                          Icons.support_agent_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Raise complaint'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: Space.xl),
                     SectionHeader(
@@ -1300,6 +1318,22 @@ class BulkBillDetailView extends ConsumerWidget {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: Space.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            showComplaintSheetForBill(context, ref, bill),
+                        icon: const Icon(
+                          Icons.support_agent_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Raise complaint'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: Space.xl),
                     BillPaymentsSection(bill: bill, payments: payments),

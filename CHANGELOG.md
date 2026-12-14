@@ -12,6 +12,11 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Dashboard gets the single approved gradient hero ("Branch overview") plus icon-chip KPI tiles with tabular figures; Reports uses the same KPI/breakdown card language; Settings has a restyled side navigation.
 - Command palette, bill composer sheet (radius/border/shadow) and bill detail tabs share the same elevation and control metrics.
 
+### Added — Mobile Remittance & Invoices, complaint upgrades (Phase 3 complete)
+
+- Phone Money gains a Remit segment with the same period preview/create/print flow, and Bills gains an Invoices segment (customer picker, period presets, preview, issue, detail sheet with Print/Share PDF/Delete).
+- The complaint sheet now autocompletes the customer from the customer book while typing, and bills can raise a complaint in one tap — mobile bill details (small and bulk) and the desktop detail pane prefill customer, bill number and a route/account/tracking/AWB seed. Phase 3 (Remittance + Invoices + Complaint upgrades) is complete across schema, sync, server and both platforms.
+
 ### Added — Desktop Remittance & Invoices screens (Phase 3)
 
 - Two new desktop destinations (rail grows to ten; Ctrl+9 / Ctrl+0). Remittance previews a day/week/month/custom period live (booked, commission, payable, excluded pending) and saves it as a frozen statement you can print or delete. Invoices pick a customer and period, preview priced bills, then issue an auto-numbered invoice (INV-<year>-<seq>) with frozen lines, printable as an A5 PDF. Mobile tabs and complaint upgrades follow next.
