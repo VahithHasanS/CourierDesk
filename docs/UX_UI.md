@@ -281,8 +281,20 @@ Short, human, specific. "Record payment", not "Submit". "No dues — everything 
   list gets the full screen height.
 - **Complaint sheet upgrades**: customer-name autocomplete from the customer
   book (name/phone match, avatar rows), an optional Tracking ID field, and
-  raise-from-bill prefill (customer, bill no, route/account/tracking/AWB seed)
+  raise-from-bill prefill (customer, bill no, route/account/tracking seed)
   from mobile bill details (small + bulk) and the desktop detail pane.
+- **Bill detail layout (mobile + desktop Overview)**: the customer is named
+  at the top of the mobile detail; the sections follow summary → payments →
+  details → tracking id → tracking timeline → actions → activity for small
+  bills, and summary → documents → payments → details → actions → activity for
+  bulk bills. The details card adds the booking date (and, for bulk, the type
+  and CASH/CREDIT account).
+- **AWB hidden**: the courier AWB number is no longer shown anywhere in the UI
+  or on the PDFs (it remains in the data model and backups); the branch
+  Tracking ID is the identifier on screen and in print.
+- **Flat data tables (desktop)**: grids are hairline panels with no shadow,
+  inset from the pane edges.
+
 - **Roles & login (Phase 4)**: the owner (admin) gets **Users & access**
   (mobile Cloud sync; desktop Settings category) to create/disable staff
   accounts, reset passwords directly and approve forgot-password codes

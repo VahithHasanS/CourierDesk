@@ -474,6 +474,14 @@ Exit criteria:
 
 - Money gains a Remit segment (period preview, create, print/share-equivalent print, delete) and Bills an Invoices segment (customer picker sheet, period presets, preview, issue, detail sheet with Print/Share PDF/Delete). Complaint sheet: customer-name autocomplete from the customer book (name/phone match, avatar rows) and raise-from-bill prefill (customer, bill no, route/account/tracking/AWB seed) from mobile bill details (small + bulk) and the desktop detail pane. Evidence: [p3-mobile-ui.md](evidence/desktop/p3-mobile-ui.md).
 
+## Post-v2.0.0 follow-ups (2026-12-15)
+
+- Bill detail reordered on mobile (small and bulk) and in the desktop Overview tab; the mobile detail names the customer at the top; the details card shows the booking date (plus bulk type and CASH/CREDIT account).
+- Desktop data grids are flat panels now: no shadow, inset with padding.
+- AWB is hidden across the UI and PDFs; the field stays in the data model and backups.
+- Sync self-heals: queued uploads rebase on the pulled version, conflicts auto-resolve, and a rejected op is repaired from local data (or dropped) instead of blocking the queue. The stuck `(id: Required; periodStart: Required; periodEnd: Required)` upload is fixed by this path; remittances and invoices also join the initial upload sweep.
+- 462 tests green; goldens regenerated for the flat grid.
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**

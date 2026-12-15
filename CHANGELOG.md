@@ -4,6 +4,14 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+### Changed — Post-release UI and sync follow-ups (2026-12-15)
+
+- Bill detail (mobile small/bulk and desktop Overview) reordered: the three summary containers first, then payments, details, tracking id, tracking timeline, actions and activity (small); documents → payments → details → actions → activity (bulk).
+- The mobile bill detail now names the customer at the top, and the details card gains the booking date (plus the bulk type and CASH/CREDIT account).
+- Desktop data grids are flat panels: the shadow is gone and the table is inset with padding from the pane edges.
+- AWB is hidden everywhere in the UI and PDFs (the field stays in the data model and backups); tracking IDs are unchanged.
+- Sync self-heals: queued uploads are rebased on the pulled server version before pushing, conflicts are auto-resolved instead of waiting in the inbox, and a rejected op is repaired from the current local row (or dropped) instead of blocking the queue. Fixes the `(id: Required; periodStart: Required; periodEnd: Required)` stuck upload.
+
 ## [2.0.0] — 2026-12-15
 
 ### Changed — Desktop premium UI pass (D5.2a)

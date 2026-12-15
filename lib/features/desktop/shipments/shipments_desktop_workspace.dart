@@ -102,7 +102,7 @@ class _ShipmentsDesktopWorkspaceState
           actions: [
             DesktopSearchField(
               controller: _searchController,
-              hintText: 'Search AWB, tracking, customer…',
+              hintText: 'Search tracking, customer…',
               onChanged: (value) => setState(() => _query = value),
               onClear: () {
                 _searchController.clear();
@@ -232,14 +232,6 @@ class _ShipmentsDesktopWorkspaceState
                   minWidth: 160,
                   sortKey: (bill) => bill.toCity,
                   cell: (context, bill) => Text(bill.routeSummary),
-                ),
-                DesktopGridColumn(
-                  id: 'awb',
-                  label: 'AWB',
-                  width: 130,
-                  minWidth: 124,
-                  sortKey: (bill) => bill.awb ?? '',
-                  cell: (context, bill) => Text(bill.awb ?? '—'),
                 ),
                 DesktopGridColumn(
                   id: 'tracking',

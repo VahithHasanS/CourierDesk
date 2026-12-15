@@ -124,8 +124,10 @@ visible. Test contrast.
 - Footer: `↑↓ navigate · ↵ open · esc close`.
 
 ### 7.4 Data grid
-- The grid is a panel: `surface` fill, `Radii.md`, `panelBorder` hairline, soft
-  shadow, clipped content. Empty/error states share the panel surface.
+- The grid is a flat panel: `surface` fill, `Radii.md`, `panelBorder`
+  hairline, clipped content, inset from the pane edges with padding and no
+  shadow (elevation on a dense table reads as noise). Empty/error states share
+  the panel surface.
 - Header: `desktop.tableHeader` surface, 1 px panel hairline, caps-style
   label with the sort chevron; resize handle on hover.
 - First column pinned (bill no / name); horizontal scroll for the rest.

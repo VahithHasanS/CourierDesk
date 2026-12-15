@@ -218,6 +218,21 @@ class BillDetailView extends ConsumerWidget {
     }
   }
 
+  /// Tracking status block: the section title and the shipment timeline.
+  /// Ordered after the tracking-id card (see the small-bill layout).
+  Widget _trackingBlock(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Tracking',
+          subtitle: 'Shipment progress · ${bill.trackingStatus.label}',
+        ),
+        BillTrackingTimeline(bill: bill),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -234,6 +249,8 @@ class BillDetailView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _CustomerHeading(bill: bill),
+                    const SizedBox(height: Space.sm),
                     BillStatusBanner(bill: bill),
                     const SizedBox(height: Space.md),
                     BillMoneySection(
@@ -243,10 +260,16 @@ class BillDetailView extends ConsumerWidget {
                     const SizedBox(height: Space.md),
                     BillRouteSection(bill: bill),
                     const SizedBox(height: Space.md),
+                    BillPaymentsSection(bill: bill, payments: payments),
+                    const SizedBox(height: Space.md),
+                    BillMetaSection(bill: bill),
+                    const SizedBox(height: Space.md),
                     BillTrackingSection(
                       bill: bill,
                       onEdit: () => showTrackingSheet(context, ref, bill),
                     ),
+                    const SizedBox(height: Space.xl),
+                    _trackingBlock(context),
                     const SizedBox(height: Space.lg),
                     SectionHeader(
                       title: 'Actions',
@@ -419,23 +442,72 @@ class BillDetailView extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: Space.xl),
-                    SectionHeader(
-                      title: 'Tracking',
-                      subtitle: bill.awb == null
-                          ? 'No AWB yet'
-                          : 'AWB ${bill.awb}',
-                    ),
-                    _TrackingTimeline(bill: bill),
-                    const SizedBox(height: Space.xl),
-                    BillPaymentsSection(bill: bill, payments: payments),
-                    const SizedBox(height: Space.xl),
                     BillActivitySection(bill: bill),
-                    const SizedBox(height: Space.xl),
-                    BillMetaSection(bill: bill),
                   ],
                 ),
               ),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Who this bill belongs to, shown at the very top of the mobile detail so the
+/// summary screen is never anonymous after opening it from a customer row.
+class _CustomerHeading extends StatelessWidget {
+  const _CustomerHeading({required this.bill});
+
+  final Bill bill;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = bill.fromName.trim();
+    final initials = name.isEmpty
+        ? '?'
+        : name
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((part) => part.substring(0, 1).toUpperCase())
+              .join();
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: theme.colorScheme.primaryContainer,
+          child: Text(
+            initials,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name.isEmpty ? 'Customer' : name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              Text(
+                'Customer · ${bill.billNo}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -1132,6 +1204,8 @@ class BulkBillDetailView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _CustomerHeading(bill: bill),
+                    const SizedBox(height: Space.sm),
                     _BulkStatusBanner(bill: bill, completed: done),
                     const SizedBox(height: Space.md),
                     BillMoneySection(
@@ -1242,6 +1316,10 @@ class BulkBillDetailView extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: Space.lg),
+                    BillPaymentsSection(bill: bill, payments: payments),
+                    const SizedBox(height: Space.xl),
+                    BillMetaSection(bill: bill),
+                    const SizedBox(height: Space.lg),
                     SectionHeader(
                       title: 'Actions',
                       subtitle: 'Money and paperwork',
@@ -1336,35 +1414,7 @@ class BulkBillDetailView extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: Space.xl),
-                    BillPaymentsSection(bill: bill, payments: payments),
-                    const SizedBox(height: Space.xl),
                     BillActivitySection(bill: bill),
-                    const SizedBox(height: Space.xl),
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Details', style: theme.textTheme.titleSmall),
-                          const SizedBox(height: Space.xs),
-                          _MetaRow(label: 'Bill number', value: bill.billNo),
-                          _MetaRow(
-                            label: 'Type',
-                            value: 'Bulk · ${bill.quantity} documents',
-                          ),
-                          _MetaRow(
-                            label: 'Submitted',
-                            value: Dates.dateTime(bill.submittedAt),
-                          ),
-                          _MetaRow(
-                            label: 'Payment method',
-                            value: bill.paymentMethod,
-                          ),
-                          _MetaRow(label: 'Booked by', value: bill.source),
-                          if (bill.remarks.isNotEmpty)
-                            _MetaRow(label: 'Remarks', value: bill.remarks),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -1541,8 +1591,8 @@ class _BulkDocumentRow extends StatelessWidget {
   }
 }
 
-class _TrackingTimeline extends StatelessWidget {
-  const _TrackingTimeline({required this.bill});
+class BillTrackingTimeline extends StatelessWidget {
+  const BillTrackingTimeline({super.key, required this.bill});
 
   final Bill bill;
 
@@ -1687,7 +1737,15 @@ class BillMetaSection extends StatelessWidget {
           Text('Details', style: theme.textTheme.titleSmall),
           const SizedBox(height: Space.xs),
           _MetaRow(label: 'Bill number', value: bill.billNo),
+          _MetaRow(
+            label: 'Booking date',
+            value: Dates.dateTime(bill.bookingDate),
+          ),
           _MetaRow(label: 'Submitted', value: Dates.time(bill.submittedAt)),
+          if (bill.isBulk) ...[
+            _MetaRow(label: 'Type', value: 'Bulk · ${bill.quantity} documents'),
+            _MetaRow(label: 'Account', value: bill.account),
+          ],
           _MetaRow(label: 'Payment method', value: bill.paymentMethod),
           _MetaRow(label: 'Booked by', value: bill.source),
           if (bill.remarks.isNotEmpty)
@@ -1901,7 +1959,6 @@ Future<void> showTrackingSheet(
   Bill bill,
 ) async {
   var selected = bill.trackingStatus;
-  final awbController = TextEditingController(text: bill.awb ?? '');
   final messenger = ScaffoldMessenger.of(context);
 
   await showModalBottomSheet<void>(
@@ -1947,25 +2004,11 @@ Future<void> showTrackingSheet(
                   ],
                 ),
                 const SizedBox(height: Space.md),
-                TextField(
-                  controller: awbController,
-                  decoration: const InputDecoration(
-                    labelText: 'AWB / tracking number',
-                    hintText: 'Optional',
-                  ),
-                ),
-                const SizedBox(height: Space.md),
                 FilledButton(
                   onPressed: () {
                     ref
                         .read(billsProvider.notifier)
-                        .updateTracking(
-                          bill.id,
-                          selected,
-                          awb: awbController.text.trim().isEmpty
-                              ? null
-                              : awbController.text.trim(),
-                        );
+                        .updateTracking(bill.id, selected);
                     Haptics.success();
                     Navigator.of(context).pop();
                     messenger.showSnackBar(
@@ -1984,7 +2027,6 @@ Future<void> showTrackingSheet(
       );
     },
   );
-  awbController.dispose();
 }
 
 Future<void> showSetAmountSheet(

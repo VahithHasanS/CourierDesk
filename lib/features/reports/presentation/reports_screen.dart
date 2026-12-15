@@ -482,7 +482,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         'Paid (Rs)',
         'Balance (Rs)',
         'Status',
-        'AWB',
         'Tracking ID',
         'Payment Method',
         'Weight (kg)',
@@ -508,7 +507,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             _rupeesText(bill.paidPaise),
             bill.actualKnown ? _rupeesText(bill.balancePaise) : '',
             bill.paymentStatus.label,
-            bill.awb ?? '',
             bill.trackingId ?? '',
             bill.paymentMethod,
             bill.weightGrams == null

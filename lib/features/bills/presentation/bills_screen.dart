@@ -496,7 +496,7 @@ class _ListPane extends StatelessWidget {
                     children: [
                       Expanded(
                         child: AppSearchField(
-                          hintText: 'Name, phone, bill or AWB',
+                          hintText: 'Name, phone or bill number',
                           controller: queryController,
                           onChanged: onQueryChanged,
                           trailing: query.isEmpty
@@ -685,7 +685,7 @@ class _ListPane extends StatelessWidget {
                   : 'Nothing matches “$query”',
               message: query.isEmpty
                   ? 'Book the first parcel and it will appear here with live dues and tracking.'
-                  : 'Try a shorter name, a phone number, a bill number or an AWB.',
+                  : 'Try a shorter name, a phone number or a bill number.',
               icon: Icons.receipt_long_outlined,
               actionLabel: query.isEmpty
                   ? (billKind == BillKind.bulk ? 'New bulk bill' : 'New bill')
@@ -992,13 +992,6 @@ class _BillTile extends StatelessWidget {
                   dense: true,
                   icon: Icons.credit_card_rounded,
                 ),
-              if (bill.awb != null)
-                StatusPill(
-                  label: bill.awb!,
-                  tone: PillTone.neutral,
-                  dense: true,
-                  icon: Icons.qr_code_2_rounded,
-                ),
               if (bill.trackingId != null)
                 StatusPill(
                   label: bill.trackingId!,
@@ -1184,13 +1177,6 @@ class _BillGridTile extends StatelessWidget {
                 StatusPill(
                   label: bill.trackingId!,
                   tone: PillTone.info,
-                  dense: true,
-                  icon: Icons.qr_code_2_rounded,
-                )
-              else if (bill.awb != null)
-                StatusPill(
-                  label: bill.awb!,
-                  tone: PillTone.neutral,
                   dense: true,
                   icon: Icons.qr_code_2_rounded,
                 ),

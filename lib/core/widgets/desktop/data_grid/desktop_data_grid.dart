@@ -573,44 +573,45 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
       ),
     );
 
-    // The grid is a panel, not a floating table: hairline border, the shared
-    // panel radius and a soft shadow give it a place in the page instead of
-    // looking like raw rows on white.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: desktop.panelBorder),
-        boxShadow: [
-          BoxShadow(
-            color: desktop.shadow.withValues(alpha: 0.5),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+    // The grid is a flat panel, not a floating table: hairline border, the
+    // shared panel radius and a quiet inset from the pane edges. No shadow —
+    // elevation on a dense table reads as noise, not hierarchy.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.xs,
+        Space.xs,
+        Space.xs,
+        Space.sm,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.md - 1),
-        child: Semantics(
-          label: 'Data grid',
-          child: Focus(
-            focusNode: _focusNode,
-            onKeyEvent: _onKey,
-            child: Stack(
-              children: [
-                Positioned.fill(child: scrolled),
-                if (!ready && !widget.loading)
-                  Positioned(
-                    top: headerExtent,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Material(
-                      color: desktop.panelSurface,
-                      child: _statePanel(context),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: desktop.panelBorder),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.md - 1),
+          child: Semantics(
+            label: 'Data grid',
+            child: Focus(
+              focusNode: _focusNode,
+              onKeyEvent: _onKey,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: scrolled),
+                  if (!ready && !widget.loading)
+                    Positioned(
+                      top: headerExtent,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Material(
+                        color: desktop.panelSurface,
+                        child: _statePanel(context),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

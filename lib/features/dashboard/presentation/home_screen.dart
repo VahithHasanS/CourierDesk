@@ -1113,8 +1113,7 @@ class _ActivityList extends StatelessWidget {
 }
 
 class _DemoSearchDelegate extends SearchDelegate<void> {
-  _DemoSearchDelegate()
-    : super(searchFieldLabel: 'Search bills, customers, AWB');
+  _DemoSearchDelegate() : super(searchFieldLabel: 'Search bills and customers');
 
   @override
   List<Widget>? buildActions(BuildContext context) => [
@@ -1140,7 +1139,7 @@ class _DemoSearchDelegate extends SearchDelegate<void> {
   Widget _results(BuildContext context) {
     final term = query.trim().toLowerCase();
     if (term.isEmpty) {
-      return const Center(child: Text('Type a name, phone, bill or AWB'));
+      return const Center(child: Text('Type a name, phone or bill'));
     }
     final bills = ProviderScope.containerOf(context)
         .read(billsProvider)

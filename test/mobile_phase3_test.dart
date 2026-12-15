@@ -220,7 +220,9 @@ void main() {
         tester.widget<TextFormField>(fields.at(2)).controller!.text,
         'NKL637001',
       );
-      expect(find.textContaining('AWB123'), findsWidgets);
+      // AWB is hidden from the UI by request: only the tracking id seeds
+      // the complaint description.
+      expect(find.textContaining('AWB123'), findsNothing);
       expect(find.textContaining('NKL637001'), findsWidgets);
 
       // Autocomplete: clear and type Meena's name fragment.

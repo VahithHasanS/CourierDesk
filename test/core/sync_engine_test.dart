@@ -25,6 +25,9 @@ class FakeSyncApi implements SyncApi {
   final entities = <String, Map<String, dynamic>>{};
   final seenMutations = <String, int>{};
   String? conflictOnMutationId;
+  String? rejectOnMutationId;
+  String rejectError =
+      'id: Required; periodStart: Required; periodEnd: Required';
   bool forceEpochMismatch = false;
 
   /// Thrown by [push] when set — stands in for a hosting-provider reply.
@@ -192,6 +195,16 @@ class FakeSyncApi implements SyncApi {
       if (seen != null) {
         results.add(
           OpResult(mutationId: mutationId, status: 'accepted', serverSeq: seen),
+        );
+        continue;
+      }
+      if (mutationId == rejectOnMutationId) {
+        results.add(
+          OpResult(
+            mutationId: mutationId,
+            status: 'rejected',
+            error: rejectError,
+          ),
         );
         continue;
       }
@@ -415,7 +428,7 @@ void main() {
     expect(saved.syncVersion, 2);
   });
 
-  test('conflict is recorded and the server copy is applied', () async {
+  test('conflict auto-resolves and re-pushes this device version', () async {
     final bill = testBill();
     await persistWithOutbox(db, (d) => d.upsertBill(bill), [
       billDraft(bill, baseSeq: 0),
@@ -433,13 +446,64 @@ void main() {
 
     await coordinator.syncNow();
 
+    // Decided automatically: nothing lands in the manual inbox, the local
+    // edit is kept and re-queued against the server version.
+    expect(await db.loadConflicts(), isEmpty);
+    expect(await db.countOutbox(), 1);
+    expect((await db.loadBills()).single.actualPaise, 30000);
+
+    api.conflictOnMutationId = null;
+    await coordinator.syncNow();
     expect(await db.countOutbox(), 0);
-    final conflicts = await db.loadConflicts();
-    expect(conflicts, hasLength(1));
-    expect(conflicts.single.entityId, 'b-1');
-    final saved = (await db.loadBills()).single;
-    expect(saved.actualPaise, 11111);
+    expect(api.entities['bills:b-1']?['actualPaise'], 30000);
   });
+
+  test(
+    'a rejected op is repaired from local data instead of blocking',
+    () async {
+      final bill = testBill();
+      // A stale snapshot (the real cause: an old remittance payload missing
+      // fields) that the server refuses.
+      await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+        const OutboxDraft(
+          entity: 'bills',
+          entityId: 'b-1',
+          op: 'upsert',
+          baseSeq: 0,
+          payload: {'id': 'b-1'},
+        ),
+      ]);
+      final queued = await db.loadOutbox();
+      api.rejectOnMutationId = queued.single.mutationId;
+
+      // No throw: the queue continues and the bad snapshot is replaced by a
+      // fresh draft built from the current row.
+      await coordinator.syncNow();
+      final repaired = await db.loadOutbox();
+      expect(repaired, hasLength(1));
+      expect(repaired.single.mutationId, isNot(queued.single.mutationId));
+
+      await coordinator.syncNow();
+      expect(await db.countOutbox(), 0);
+      expect(api.entities['bills:b-1']?['billNo'], 'CD-2612-0001');
+    },
+  );
+
+  test(
+    'an identical rejected payload is dropped, not retried forever',
+    () async {
+      final bill = testBill();
+      await persistWithOutbox(db, (d) => d.upsertBill(bill), [
+        billDraft(bill, baseSeq: 0),
+      ]);
+      final queued = await db.loadOutbox();
+      api.rejectOnMutationId = queued.single.mutationId;
+
+      await coordinator.syncNow();
+
+      expect(await db.countOutbox(), 0);
+    },
+  );
 
   test(
     'first sign-in sweeps pre-existing offline rows to the server',
@@ -658,24 +722,24 @@ void main() {
     expect(history.map((a) => a.kind), contains('deleted'));
   });
 
-  test('keep-mine resolution re-queues against the server version', () async {
+  test('legacy conflict rows can still be resolved by hand', () async {
     final bill = testBill();
     await persistWithOutbox(db, (d) => d.upsertBill(bill), [
       billDraft(bill, baseSeq: 0),
     ]);
     await coordinator.syncNow();
 
-    final edited = testBill(actualPaise: 30000, syncVersion: 1);
-    await persistWithOutbox(db, (d) => d.upsertBill(edited), [
-      billDraft(edited, baseSeq: 1),
-    ]);
-    final queued = await db.loadOutbox();
-    api.conflictOnMutationId = queued.single.mutationId;
-    api.entities['bills:b-1'] = {...awaitedBillPayload(), 'actualPaise': 11111};
-    await coordinator.syncNow();
-    expect(await db.loadConflicts(), hasLength(1));
-
-    api.conflictOnMutationId = null;
+    // An inbox row from an older app version (new syncs auto-resolve).
+    await db.insertConflict(
+      mutationId: 'legacy-op',
+      entity: 'bills',
+      entityId: 'b-1',
+      localPayloadJson: jsonEncode(
+        BackupCodec.billToJson(testBill(actualPaise: 30000)),
+      ),
+      serverPayloadJson: jsonEncode(awaitedBillPayload()),
+      serverVersion: 1,
+    );
     final conflict = (await db.loadConflicts()).single;
     await coordinator.resolveConflict(conflict.id, keepMine: true);
 

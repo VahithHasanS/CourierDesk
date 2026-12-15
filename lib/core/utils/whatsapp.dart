@@ -31,7 +31,6 @@ String whatsappMessageForBill(Bill bill, {required String businessName}) {
   final refs = <String>[
     if (bill.trackingId != null && bill.trackingId!.isNotEmpty)
       'Tracking ID: ${bill.trackingId}',
-    if (bill.awb != null && bill.awb!.isNotEmpty) 'AWB: ${bill.awb}',
   ];
   if (bill.trackingStatus == ShipmentStatus.delivered) {
     return [

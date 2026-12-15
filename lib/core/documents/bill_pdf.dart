@@ -160,7 +160,6 @@ abstract final class BillPdf {
             pw.SizedBox(height: 10),
             pw.TableHelper.fromTextArray(
               headers: const [
-                'AWB',
                 'Source',
                 'Account',
                 'Pay method',
@@ -169,7 +168,6 @@ abstract final class BillPdf {
               ],
               data: [
                 [
-                  bill.awb ?? '-',
                   bill.source,
                   bill.account,
                   bill.paymentMethod,
@@ -186,9 +184,8 @@ abstract final class BillPdf {
                 0: pw.Alignment.centerLeft,
                 1: pw.Alignment.centerLeft,
                 2: pw.Alignment.centerLeft,
-                3: pw.Alignment.centerLeft,
-                4: pw.Alignment.centerRight,
-                5: pw.Alignment.centerLeft,
+                3: pw.Alignment.centerRight,
+                4: pw.Alignment.centerLeft,
               },
               border: pw.TableBorder.all(
                 color: pdf.PdfColors.grey500,
@@ -378,7 +375,7 @@ abstract final class BillPdf {
             ),
             pw.SizedBox(height: 10),
             pw.Text(
-              'Please quote the Bill No. / AWB for enquiries. '
+              'Please quote the Bill No. for enquiries. '
               'Goods booked at owner\'s risk unless otherwise agreed.',
               style: _style(8, font: _italic, color: pdf.PdfColors.grey700),
               textAlign: pw.TextAlign.center,

@@ -194,6 +194,20 @@ Durable facts about the business, the user and the environment. Keep this file s
   Destination digits are generated from `kDesktopDestinations` (ten entries:
   `Ctrl+1..9`, `Ctrl+0`).
 
+## Post-release follow-ups (2026-12-15)
+
+- Sync now converges automatically: uploads are rebased on the last pulled
+  version, conflicts auto-resolve (newer `updatedAt` wins; payments/activity
+  keep the cloud copy; otherwise the local edit is re-pushed), and rejected
+  ops are dropped + repaired from the current row. No protocol change.
+  The manual conflict inbox remains only for rows created by older builds.
+- AWB is hidden from every UI surface and PDF (data and backups keep it);
+  the branch Tracking ID is the identifier shown.
+- The bill detail order is small: summary → payments → details → tracking id →
+  timeline → actions → activity; bulk: summary → documents → payments →
+  details → actions → activity (mobile, and the desktop Overview tab).
+- Desktop data grids are flat (no shadow), inset with padding.
+
 ## v2.0.0 release facts (2026-12-15)
 
 - Tag `v2.0.0` at version 2.0.0+6 on `feat/desktop`; `v1.2.0` is the rollback point.

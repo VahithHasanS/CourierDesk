@@ -300,14 +300,35 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
                           : () => showSetAmountSheet(context, ref, bill),
                     ),
                     const SizedBox(height: Space.md),
-                    BillRouteSection(bill: bill),
+                    if (bill.isBulk)
+                      _BulkDocuments(
+                        bill: bill,
+                        documents: documents,
+                        onComplete: (document) => showCompleteDocumentSheet(
+                          context,
+                          ref,
+                          bill,
+                          document: document,
+                        ),
+                        onAdd: () =>
+                            showCompleteDocumentSheet(context, ref, bill),
+                      )
+                    else
+                      BillRouteSection(bill: bill),
+                    const SizedBox(height: Space.md),
+                    BillPaymentsSection(
+                      bill: bill,
+                      payments: ref.watch(paymentsForBillProvider(bill.id)),
+                    ),
+                    const SizedBox(height: Space.md),
+                    BillMetaSection(bill: bill),
                     const SizedBox(height: Space.md),
                     BillTrackingSection(
                       bill: bill,
                       onEdit: () => showTrackingSheet(context, ref, bill),
                     ),
                     const SizedBox(height: Space.md),
-                    BillMetaSection(bill: bill),
+                    BillTrackingTimeline(bill: bill),
                   ],
                 ),
               ),

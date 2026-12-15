@@ -232,7 +232,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
               ),
               DesktopSearchField(
                 controller: _searchController,
-                hintText: 'Search bills, people, AWB…',
+                hintText: 'Search bills, people, tracking…',
                 onChanged: (value) => setState(() => _query = value),
                 onClear: () {
                   _searchController.clear();
@@ -703,7 +703,6 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
         'Due',
         'Status',
         'Tracking ID',
-        'AWB',
         'Source',
       ],
       for (final bill in selected)
@@ -720,7 +719,6 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
           (bill.duePaise / 100).toStringAsFixed(2),
           bill.paymentStatus.label,
           bill.trackingId ?? '',
-          bill.awb ?? '',
           bill.source,
         ],
     ];
@@ -975,7 +973,6 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
             StatusPill.payment(bill.paymentStatus, dense: true),
       ),
       text('tracking', 'Tracking ID', (bill) => bill.trackingId, width: 130),
-      text('awb', 'AWB', (bill) => bill.awb, width: 120),
       text('source', 'Source', (bill) => bill.source, width: 100),
     ];
   }

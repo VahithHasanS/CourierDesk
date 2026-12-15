@@ -302,6 +302,8 @@ class SyncCoordinator {
     final customers = await db.loadCustomers();
     final expenses = await db.loadExpenses();
     final complaints = await db.loadComplaints();
+    final remittances = await db.loadRemittances();
+    final invoices = await db.loadInvoices();
     await persistWithOutbox(db, (_) async {}, [
       for (final c in customers)
         if (c.syncVersion == 0 && !queuedKeys.contains('customers:${c.id}'))
@@ -323,6 +325,12 @@ class SyncCoordinator {
       for (final c in complaints)
         if (c.syncVersion == 0 && !queuedKeys.contains('complaints:${c.id}'))
           complaintDraft(c, baseSeq: 0),
+      for (final r in remittances)
+        if (r.syncVersion == 0 && !queuedKeys.contains('remittances:${r.id}'))
+          remittanceDraft(r, baseSeq: 0),
+      for (final i in invoices)
+        if (i.syncVersion == 0 && !queuedKeys.contains('invoices:${i.id}'))
+          invoiceDraft(i, baseSeq: 0),
     ]);
   }
 
@@ -678,6 +686,17 @@ class SyncCoordinator {
     final ops = await db.loadOutbox(limit: 200);
     if (ops.isEmpty) return false;
     final baseUrl = await _serverUrl();
+    // Rebase every queued upload on the version this device has already
+    // pulled. A stale base sequence turns a simple edit into a conflict;
+    // the payload still wins where it differs.
+    final rebased = <String, int>{};
+    for (final op in ops) {
+      if (op.op != 'upsert') continue;
+      final version = await db.syncVersionOf(op.entity, op.entityId);
+      if (version != null && version > op.baseSeq) {
+        rebased[op.mutationId] = version;
+      }
+    }
     final results = await _withAuthRetry(
       initialAccess,
       (token) => api.push(
@@ -690,7 +709,7 @@ class SyncCoordinator {
               'entity': op.entity,
               'entityId': op.entityId,
               'op': op.op,
-              'baseSeq': op.baseSeq,
+              'baseSeq': rebased[op.mutationId] ?? op.baseSeq,
               if (op.payloadJson != null)
                 'payload': jsonDecode(op.payloadJson!),
             },
@@ -724,42 +743,150 @@ class SyncCoordinator {
         changed = true;
       } else if (result.status == 'conflict') {
         _lastPushedCount++;
-        await _recordEvent(
-          'conflict_detected',
-          'Conflict on ${op.entity} ${op.entityId}',
-          ok: false,
-        );
-        await db.insertConflict(
-          mutationId: result.mutationId,
-          entity: op.entity,
-          entityId: op.entityId,
-          localPayloadJson: op.payloadJson ?? '{}',
-          serverPayloadJson: result.serverPayload == null
-              ? null
-              : jsonEncode(result.serverPayload),
-          serverVersion: result.serverVersion ?? 0,
-        );
         await db.deleteOutboxByMutationId(result.mutationId);
-        if (result.serverPayload != null) {
-          await _applyRemotePayload(
-            op.entity,
-            result.serverPayload!,
-            result.serverVersion ?? 0,
-          );
-        }
+        final outcome = await _autoResolveConflict(op, result);
+        await _recordEvent(
+          'conflict_auto_resolved',
+          'Conflict on ${op.entity} ${op.entityId} · $outcome',
+        );
         changed = true;
       } else {
-        await db.touchOutbox(
-          result.mutationId,
-          result.error ?? 'Server rejected this change',
-        );
-        throw _RejectedException(
-          result.error ??
-              'Server rejected a change. Open Cloud sync for details.',
+        // A permanently invalid op must never block the queue: drop it and
+        // re-queue the entity from its current local data when that differs
+        // from the rejected snapshot (the usual cause is a stale payload).
+        final error = result.error ?? 'Server rejected this change';
+        final repair = await _repairRejected(op);
+        await db.deleteOutboxByMutationId(result.mutationId);
+        await _recordEvent(
+          'sync_rejected',
+          repair ?? 'Dropped ${op.entity} ${op.entityId} · $error',
+          ok: false,
         );
       }
     }
     return changed;
+  }
+
+  /// Decides a conflict without asking. The newer `updatedAt` wins when both
+  /// sides carry one; immutable ledgers (payments, activity) keep the cloud
+  /// copy; otherwise the local edit is re-pushed on top of the server version.
+  Future<String> _autoResolveConflict(SyncOutboxRow op, OpResult result) async {
+    final db = this.db!;
+    final serverVersion = result.serverVersion ?? 0;
+    final serverPayload = result.serverPayload;
+    final localPayload = op.payloadJson == null
+        ? null
+        : jsonDecode(op.payloadJson!) as Map<String, dynamic>;
+    final immutable =
+        op.entity == 'bill_payments' || op.entity == 'bill_activity';
+    var keepMine = !immutable;
+    final localAt = _payloadUpdatedAt(localPayload);
+    final serverAt = _payloadUpdatedAt(serverPayload);
+    if (localAt != null && serverAt != null) {
+      keepMine = localAt.isAfter(serverAt);
+    }
+    if (!keepMine) {
+      if (serverPayload != null) {
+        await _applyRemotePayload(op.entity, serverPayload, serverVersion);
+      }
+      await db.setSyncVersion(op.entity, op.entityId, serverVersion);
+      return 'kept the cloud version';
+    }
+    await db.enqueueOutbox(
+      mutationId: newMutationId(),
+      entity: op.entity,
+      entityId: op.entityId,
+      op: op.op,
+      baseSeq: serverVersion,
+      payloadJson: op.payloadJson,
+    );
+    return 'kept this device version';
+  }
+
+  /// Only `updatedAt` is a modification time; `createdAt`/`bookingDate`
+  /// would compare equal on both sides and wrongly hand the win to the
+  /// server on every conflict.
+  static DateTime? _payloadUpdatedAt(Map<String, dynamic>? payload) {
+    final value = payload?['updatedAt'];
+    if (value is! String) return null;
+    return DateTime.tryParse(value);
+  }
+
+  /// Rebuilds a rejected upload from the current local row. Returns a note
+  /// when a fresh op was queued, or null when retrying cannot help (the
+  /// payload is unchanged or the row no longer exists).
+  Future<String?> _repairRejected(SyncOutboxRow op) async {
+    if (op.op != 'upsert') return null;
+    final fresh = await _freshDraftFor(op.entity, op.entityId);
+    if (fresh == null) return null;
+    final old = op.payloadJson == null ? null : jsonDecode(op.payloadJson!);
+    if (old != null &&
+        const DeepCollectionEquality().equals(old, fresh.payload)) {
+      return null;
+    }
+    final db = this.db!;
+    await db.enqueueOutbox(
+      mutationId: newMutationId(),
+      entity: fresh.entity,
+      entityId: fresh.entityId,
+      op: fresh.op,
+      baseSeq: fresh.baseSeq,
+      payloadJson: fresh.payload == null ? null : jsonEncode(fresh.payload),
+    );
+    return 'Re-queued ${op.entity} ${op.entityId} with its current data';
+  }
+
+  Future<OutboxDraft?> _freshDraftFor(String entity, String entityId) async {
+    final db = this.db!;
+    final baseSeq = await db.syncVersionOf(entity, entityId) ?? 0;
+    switch (entity) {
+      case 'bills':
+        final row = (await db.loadBills()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : billDraft(row, baseSeq: baseSeq);
+      case 'customers':
+        final row = (await db.loadCustomers()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : customerDraft(row, baseSeq: baseSeq);
+      case 'expenses':
+        final row = (await db.loadExpenses()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : expenseDraft(row, baseSeq: baseSeq);
+      case 'complaints':
+        final row = (await db.loadComplaints()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : complaintDraft(row, baseSeq: baseSeq);
+      case 'bulk_documents':
+        final row = (await db.loadBulkDocuments()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : bulkDocumentDraft(row, baseSeq: baseSeq);
+      case 'remittances':
+        final row = (await db.loadRemittances()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : remittanceDraft(row, baseSeq: baseSeq);
+      case 'invoices':
+        final row = (await db.loadInvoices()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : invoiceDraft(row, baseSeq: baseSeq);
+      case 'bill_payments':
+        final row = (await db.loadPayments()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : paymentDraft(row);
+      case 'bill_activity':
+        final row = (await db.loadAllBillActivity()).firstWhereOrNull(
+          (r) => r.id == entityId,
+        );
+        return row == null ? null : billActivityDraft(row);
+    }
+    return null;
   }
 
   Future<bool> _pull(String initialAccess) async {

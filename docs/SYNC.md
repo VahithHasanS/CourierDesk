@@ -18,8 +18,9 @@ Pilot ingress: the instabox published URL for port 8080.
    ignores client-supplied derived values.
 3. Every push op carries a unique `mutationId`; the server dedupes by
    `(account_id, mutation_id)`, so retries after network failure are safe.
-4. Conflicts never overwrite silently: the server returns its copy, the
-   client records a conflict for explicit user resolution.
+4. Conflicts never overwrite silently: the server returns its copy and
+   the client resolves it automatically (see "Conflict automation"), keeping
+   the losing side in the event history rather than discarding it silently.
 5. Tenant isolation: every row carries `account_id`; the API scopes all
    queries from the JWT claims, never from client-sent account ids.
 
@@ -125,9 +126,35 @@ after 90 days by a nightly job (clients behind the horizon resync).
   recorded as `sync_cooldown`. Manual **Sync now** always runs and shows
   the live reason. The mobile sign-in screen maps the same error, so a
   pause never reads like a wrong server address.
-- Conflicts land in `sync_conflicts`; the user picks **Keep mine**
-  (re-push against the server version, audited) or **Use server**
-  (server copy was already applied locally).
+- Conflicts are resolved automatically (see "Conflict automation"). Rows
+  left in `sync_conflicts` by older app versions can still be resolved by
+  hand with **Keep mine** (re-push against the server version, audited) or
+  **Use server**.
+
+## Conflict automation
+
+Three mechanisms keep sync converging without a person:
+
+1. **Rebase before push.** Every queued upsert is sent with
+   `baseSeq = max(queued baseSeq, the sync version this device last pulled
+   for that row)`. A stale base sequence is the main source of conflicts, so
+   a device that has already seen the server's change no longer conflicts
+   with it.
+2. **Automatic resolution.** If the server still answers `conflict`:
+   the server payload is applied and its version kept when it carries a
+   newer `updatedAt` than the local payload; immutable ledgers (payments,
+   bill activity) always keep the cloud copy; otherwise the local edit is
+   re-pushed on top of the server version. Each decision is recorded as a
+   `conflict_auto_resolved` event; the manual inbox stays empty for new
+   conflicts.
+3. **Rejected ops never block the queue.** A `rejected` op (a schema
+   validation error, e.g. an old remittance snapshot without
+   `periodStart`) is dropped from the outbox and, when the current local row
+   would produce a different payload, re-queued from that row. When the
+   payload would be identical, it is dropped for good. Either way it is
+   recorded as a `sync_rejected` event and the rest of the queue continues.
+   The initial upload sweep covers remittances and invoices too, so unsynced
+   rows of those entities converge on the next start or sign-in.
 
 ## Keepalive & box lifecycle
 

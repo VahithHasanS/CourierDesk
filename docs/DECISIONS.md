@@ -393,3 +393,17 @@ and route/account/AWB seed); shown on the mobile complaint tile and the
 desktop grid/detail. Client Drift v8 (pragma-guarded column), BackupCodec
 carries `trackingId` (older files restore as null), server migration 0004.
 Reference only — it never alters bill tracking or money.
+
+## ADR-039 — Sync converges automatically (conflicts and rejections)
+
+Accepted 2026-12-15 (owner request: "make the sync fully automated even in
+the conflicts and errors"). The client now rebases queued upserts on the
+version it last pulled before pushing; a remaining conflict is resolved
+without prompting (newer `updatedAt` wins, immutable ledgers keep the cloud
+copy, otherwise the local edit is re-pushed on top of the server version);
+a permanently rejected op is dropped and re-queued from the current local
+row when that payload differs, instead of throwing and blocking the queue.
+Every decision is recorded as a sync event. The manual conflict inbox and
+Keep mine / Use server stay for rows created by older versions, but new
+syncs should not produce any. No protocol (wire) change: the server's
+baseSeq/conflict semantics are unchanged.

@@ -413,7 +413,7 @@ class _ComplaintCard extends ConsumerWidget {
 
 /// Opens a complaint prefilled from [bill] (raise-from-bill): customer,
 /// bill number and a description seed carrying route, account type,
-/// tracking ID and AWB so the complaint is useful before typing a word.
+/// tracking ID so the complaint is useful before typing a word.
 Future<void> showComplaintSheetForBill(
   BuildContext context,
   WidgetRef ref,
@@ -424,7 +424,6 @@ Future<void> showComplaintSheetForBill(
     bill.account,
     if (bill.trackingId != null && bill.trackingId!.isNotEmpty)
       'Tracking ${bill.trackingId}',
-    if (bill.awb != null && bill.awb!.isNotEmpty) 'AWB ${bill.awb}',
   ];
   return showComplaintSheet(
     context,

@@ -1091,7 +1091,58 @@ class AppDatabase extends _$AppDatabase {
       case 'complaints':
         await (update(complaintsTable)..where((t) => t.id.equals(entityId)))
             .write(ComplaintsTableCompanion(syncVersion: Value(seq)));
+      case 'remittances':
+        await (update(remittancesTable)..where((t) => t.id.equals(entityId)))
+            .write(RemittancesTableCompanion(syncVersion: Value(seq)));
+      case 'invoices':
+        await (update(invoicesTable)..where((t) => t.id.equals(entityId)))
+            .write(InvoicesTableCompanion(syncVersion: Value(seq)));
     }
+  }
+
+  /// Server sequence currently stamped on an entity, or null when the
+  /// entity is unknown locally (or has no version column). Queued uploads
+  /// use it to rebase on what the device has already pulled, so a stale
+  /// base sequence does not turn every edit into a conflict.
+  Future<int?> syncVersionOf(String entity, String entityId) async {
+    switch (entity) {
+      case 'bills':
+        final row = await (select(
+          billsTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+      case 'bulk_documents':
+        final row = await (select(
+          bulkDocumentsTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+      case 'customers':
+        final row = await (select(
+          customersTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+      case 'expenses':
+        final row = await (select(
+          expensesTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+      case 'complaints':
+        final row = await (select(
+          complaintsTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+      case 'remittances':
+        final row = await (select(
+          remittancesTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+      case 'invoices':
+        final row = await (select(
+          invoicesTable,
+        )..where((t) => t.id.equals(entityId))).getSingleOrNull();
+        return row?.syncVersion;
+    }
+    return null;
   }
 
   /// Marks every synced row as never-uploaded (account switch): the
@@ -1104,6 +1155,8 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('UPDATE customers_table SET sync_version = 0');
       await customStatement('UPDATE expenses_table SET sync_version = 0');
       await customStatement('UPDATE complaints_table SET sync_version = 0');
+      await customStatement('UPDATE remittances_table SET sync_version = 0');
+      await customStatement('UPDATE invoices_table SET sync_version = 0');
     });
   }
 

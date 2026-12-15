@@ -232,7 +232,13 @@ void main() {
     for (final tab in ['Overview', 'Documents', 'Activity']) {
       expect(find.text(tab), findsOneWidget, reason: tab);
     }
-    expect(find.textContaining('Payments'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.textContaining('Payments'),
+      ),
+      findsOneWidget,
+    );
     // Sticky header actions.
     for (final tooltip in [
       'Record payment',
@@ -252,7 +258,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.byType(BillMoneySection), findsOneWidget);
-    await tester.tap(find.textContaining('Payments'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.textContaining('Payments'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(BillPaymentsSection), findsOneWidget);
 
