@@ -480,7 +480,11 @@ Exit criteria:
 - Desktop data grids are flat panels now: no shadow, inset with padding.
 - AWB is hidden across the UI and PDFs; the field stays in the data model and backups.
 - Sync self-heals: queued uploads rebase on the pulled version, conflicts auto-resolve, and a rejected op is repaired from local data (or dropped) instead of blocking the queue. The stuck `(id: Required; periodStart: Required; periodEnd: Required)` upload is fixed by this path; remittances and invoices also join the initial upload sweep.
-- 462 tests green; goldens regenerated for the flat grid.
+- 462 tests green; goldens regenerated for the flat grid. ADR-039 records
+  automatic conflict/rejection resolution; docs/SYNC.md documents it.
+- Signed release APK built at this state (79.0 MB, SHA-256
+  ca8070ff22276b0027362aa11161fc508545c4a8ca9fbb0cc0ba75b2456ca7be) and
+  Linux release bundle built (40 MB); phone installation pending USB reconnect.
 
 ## Next up (ordered)
 
