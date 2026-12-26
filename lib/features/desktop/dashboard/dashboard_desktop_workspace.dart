@@ -15,6 +15,7 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
+import '../bills/bill_composer_sheet.dart';
 
 /// Sections of the desktop dashboard that can be hidden.
 enum DashboardSection {
@@ -232,10 +233,32 @@ class _DashboardDesktopWorkspaceState
                       ),
                     ),
                     const SizedBox(width: Space.md),
-                    OutlinedButton.icon(
-                      onPressed: () => _customise(hidden),
-                      icon: const Icon(Icons.tune_rounded, size: 16),
-                      label: const Text('Customise'),
+                    Flexible(
+                      child: Wrap(
+                        spacing: Space.xs,
+                        runSpacing: Space.xs,
+                        alignment: WrapAlignment.end,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => showBillComposerSheet(context),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('New bill'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => showBillComposerSheet(
+                              context,
+                              kind: BillKind.bulk,
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('New bulk bill'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _customise(hidden),
+                            icon: const Icon(Icons.tune_rounded, size: 16),
+                            label: const Text('Customise'),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

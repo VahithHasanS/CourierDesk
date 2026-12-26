@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
@@ -367,9 +368,32 @@ class _ComplaintDetail extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Space.md),
-              Text(
-                displayUpper(complaint.description),
-                style: theme.textTheme.bodyMedium,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(Space.md),
+                decoration: BoxDecoration(
+                  color: DesktopTheme.of(context).panelSurface,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  border: Border.all(
+                    color: DesktopTheme.of(context).panelBorder,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Complaint details',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      displayUpper(complaint.description),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
               ),
               if (complaint.followUpAt != null) ...[
                 const SizedBox(height: Space.md),
@@ -388,6 +412,8 @@ class _ComplaintDetail extends StatelessWidget {
                   ],
                 ),
               ],
+              const SizedBox(height: Space.md),
+              _ComplaintTimeline(complaint: complaint),
               const SizedBox(height: Space.lg),
               if (!resolved)
                 Wrap(
@@ -453,6 +479,100 @@ class _SelectComplaint extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Display-only timeline derived from the complaint's own dates/status
+/// (no new stored events): logged -> follow-up due -> current state.
+class _ComplaintTimeline extends StatelessWidget {
+  const _ComplaintTimeline({required this.complaint});
+
+  final Complaint complaint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final desktop = DesktopTheme.of(context);
+    final (String stateTitle, String stateBody) = switch (complaint.status) {
+      ComplaintStatus.open => (
+        'Awaiting follow-up action',
+        'Start the follow-up when you pick this up.',
+      ),
+      ComplaintStatus.inProgress => (
+        'Follow-up in progress',
+        'This complaint is being worked on.',
+      ),
+      ComplaintStatus.resolved => ('Resolved', 'No further action needed.'),
+    };
+    return Container(
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: desktop.panelSurface,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: desktop.panelBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Timeline',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.only(top: 3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Complaint logged · ${Dates.date(complaint.createdAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '${displayUpper(complaint.category)}'
+                      '${complaint.followUpAt == null ? '' : ' · follow-up ${Dates.date(complaint.followUpAt!)}'}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      stateTitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      stateBody,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

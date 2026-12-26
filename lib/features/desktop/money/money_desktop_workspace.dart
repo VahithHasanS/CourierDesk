@@ -216,6 +216,7 @@ class _DuesTab extends ConsumerWidget {
           ],
         ),
         DesktopStatsStrip(
+          cardStyle: true,
           semanticsLabel:
               'Dues: ${dues.length} bills, ${Money.format(total)} due'
               '${aging.where((b) => b.amountPaise > 0).map((b) => '. ${b.label}: ${Money.format(b.amountPaise)} (${b.count} bookings)').join()}',
@@ -355,6 +356,7 @@ class _PaymentsTab extends ConsumerWidget {
           ],
         ),
         DesktopStatsStrip(
+          cardStyle: true,
           semanticsLabel:
               'Payments: ${payments.length} payments, ${Money.format(total)} collected. '
               'This month ${Money.format(month.collectedPaise)}, '
@@ -526,6 +528,7 @@ class _ExpensesTab extends ConsumerWidget {
           ],
         ),
         DesktopStatsStrip(
+          cardStyle: true,
           semanticsLabel:
               'Expenses: ${expenses.length} expenses, ${Money.format(total)} spent. '
               'This month ${Money.format(month.expensesPaise)}.'
@@ -686,6 +689,7 @@ class _SettlementTab extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DesktopStatsStrip(
+          cardStyle: true,
           semanticsLabel: hasRate
               ? 'This week: payable ${Money.format(week.courierPayablePaise)}, '
                     'commission ${Money.format(week.commissionPaise)}, '

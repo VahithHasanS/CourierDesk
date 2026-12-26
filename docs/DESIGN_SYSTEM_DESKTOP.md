@@ -1,6 +1,6 @@
 # Desktop Design System
 
-Last updated: 2026-12-26 IST (UI upgrade Phase 1)
+Last updated: 2026-12-26 IST (UI upgrade Phases 1–4)
 Applies to: Linux and Windows desktop, v2.0.0
 Companion: [`UX_UI.md`](UX_UI.md), [`DESKTOP.md`](DESKTOP.md)
 
@@ -244,6 +244,27 @@ visible. Test contrast.
 - Page actions are right-aligned and ordered secondary → primary.
 - Below 1000 px the same header is used; toolbars wrap and the title stays one
   line, so nothing clips at 900 px or text scale 2.0.
+
+### 7.15 UI-upgrade components (2026-12-26)
+
+Concept-image restyle, desktop only, display-only (no data/schema/sync):
+
+- `DesktopStatsStrip.cardStyle`: individual KPI cards instead of the
+  divided panel (Customers, all Money tabs). Divided style stays for
+  Bills/Shipments/Remittance/Invoices.
+- `DesktopStatCellData.highlight`: soft danger tint behind one cell
+  (Complaints "Open" when > 0); label/value still carry the meaning.
+- `DesktopTrackingStepper`: stage stepper at the top of the desktop bill
+  Overview (small bills), from `ShipmentStatus` only; RTO/Cancelled show
+  a terminal label. Selected-row mint tint follows the palette.
+- Customer detail pane opens with a deep-gradient hero header (initials,
+  name, city/account/bills, Due/Settled pill) above the shared detail.
+- Complaint detail shows a details card and a timeline card derived from
+  the complaint's own dates/status.
+- Dashboard hero gains New bill / New bulk bill actions beside Customise.
+- Explicitly not adopted from the concepts: pagination (virtualised grid
+  stays), bank/payout panels, assign-agent, payment links, tax/fee rows
+  and QR codes — the app has no such data or actions.
 
 ## 8. Interaction states
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/demo/models.dart';
@@ -420,7 +421,13 @@ class _CustomersDesktopWorkspaceState
             ),
             detail: selected == null
                 ? null
-                : CustomerDetailView(customer: selected),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _CustomerHeroHeader(customer: selected),
+                      Expanded(child: CustomerDetailView(customer: selected)),
+                    ],
+                  ),
             detailPlaceholder: _SelectCustomer(),
           ),
         ),
@@ -509,4 +516,103 @@ Set<String> _customerIdsBookedBetween(
           bill.bookingDate.isBefore(window.endExclusive))
         bill.customerId,
   };
+}
+
+/// Concept-style hero header for the desktop customer pane: deep palette
+/// gradient, initials avatar, name/city/account and the live due pill.
+/// The shared [CustomerDetailView] below keeps all analytics and actions.
+class _CustomerHeroHeader extends StatelessWidget {
+  const _CustomerHeroHeader({required this.customer});
+
+  final Customer customer;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final rail = DesktopTheme.of(context);
+    final name = displayUpper(customer.name);
+    final initials = name.trim().isEmpty
+        ? '?'
+        : name
+              .trim()
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((w) => w.isEmpty ? '' : w[0])
+              .join();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, 0),
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [rail.railSelectedSurface, rail.railSurface],
+        ),
+        borderRadius: BorderRadius.circular(Radii.lg),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: Colors.white.withValues(alpha: 0.18),
+            foregroundColor: Colors.white,
+            child: Text(
+              initials,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '${displayUpper(customer.city)} · ${customer.account} account · ${customer.billCount} bill${customer.billCount == 1 ? '' : 's'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.75),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xxs,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+            child: Text(
+              customer.outstandingPaise > 0
+                  ? 'Due: ${Money.format(customer.outstandingPaise)}'
+                  : 'Settled',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

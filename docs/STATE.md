@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-26 IST (desktop UI upgrade Phase 1)
+Last updated: 2026-12-26 IST (desktop UI upgrade complete)
 Session: client-batch-2026-12-26
 Phase: **2.0 — Desktop edition (Linux + Windows) shipped** on branch `feat/desktop` (tag `v2.0.0`, version 2.0.0+6, includes the Android build at the same version); Android v1.2.0 remains the rollback point and is protected by regression tests. D5.7 final docs audit complete.
 Overall status: IN PROGRESS
@@ -514,12 +514,13 @@ office-printer A5 test and physical tablet pass remain waived/pending (see
 2. Verify the Windows packaging CI result and schedule owner-PC runtime QA.
 3. Decide the `feat/desktop` → `main` merge and next version tag.
 
-### Active (2026-12-26): Desktop-only UI upgrade (concept-image restyle)
+### Completed (2026-12-26): Desktop-only UI upgrade (concept-image restyle)
 
-IN PROGRESS. Phase 0 baseline committed (`e40b759`); Phase 1 (dark rail +
-tokens) done and screenshot-verified. Phases 2–4 (shared components,
-per-screen rollout, responsive/a11y close-out) follow the approved plan.
-Desktop files only; no schema/sync/data change. Evidence:
+COMPLETE. Phase 0 baseline (`e40b759`), Phase 1 dark rail (`eac32ad`),
+Phases 2–4 shared components + per-screen rollout done: card-style KPI
+strips, tracking stepper, customer hero, complaint timeline, Dashboard
+actions. 479/479 tests, verify + desktop_check green. Desktop files only;
+no schema/sync/data change; mobile untouched. Evidence:
 [`evidence/desktop/ui-upgrade-2026/`](evidence/desktop/ui-upgrade-2026/).
 
 ## Next up (ordered)

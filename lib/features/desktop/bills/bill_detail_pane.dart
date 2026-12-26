@@ -12,6 +12,7 @@ import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../core/widgets/desktop/desktop_tracking_stepper.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../../complaints/presentation/complaints_screen.dart'
     show showComplaintSheetForBill;
@@ -330,6 +331,10 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (bill.isSmall) ...[
+                      DesktopTrackingStepper(status: bill.trackingStatus),
+                      const SizedBox(height: Space.md),
+                    ],
                     BillStatusBanner(bill: bill),
                     const SizedBox(height: Space.md),
                     BillMoneySection(

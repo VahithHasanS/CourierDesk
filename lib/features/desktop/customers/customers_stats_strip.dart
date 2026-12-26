@@ -65,6 +65,7 @@ class CustomersStatsStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return DesktopStatsStrip(
+      cardStyle: true,
       semanticsLabel:
           'Customer totals for this account, dues and booked-in filter: '
           '${stats.semanticsSummary}',

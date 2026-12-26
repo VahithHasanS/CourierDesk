@@ -99,7 +99,11 @@ class ComplaintsStatsStrip extends StatelessWidget {
       semanticsLabel: 'Complaints: ${stats.semanticsSummary}',
       cells: [
         DesktopStatCellData(label: 'Total', value: '${stats.total}'),
-        DesktopStatCellData(label: 'Open', value: '${stats.open}'),
+        DesktopStatCellData(
+          label: 'Open',
+          value: '${stats.open}',
+          highlight: stats.open > 0,
+        ),
         DesktopStatCellData(
           label: 'Follow-up due',
           value: '${stats.followUpDue}',

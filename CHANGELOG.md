@@ -18,6 +18,12 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Reports gain a Custom date range alongside Today/Week/Month/Year on mobile and desktop.
 
 
+### Changed — Desktop UI upgrade Phases 2–4: shared components + per-screen restyle (2026-12-26)
+
+- KPI-card variant of the desktop stats strip (Customers, Money tabs) and a highlighted "Open" cell on Complaints.
+- Tracking-stage stepper on the desktop bill Overview; deep-gradient hero header on the desktop customer pane; details + timeline cards on desktop complaint detail; New bill / New bulk bill actions on the desktop Dashboard hero.
+- Shipments/Settings/composer inherit the new rail and tokens. Mobile unchanged; no schema, sync or provider changes. Invented concept items (pagination, bank/payout, assign agent, payment links, taxes, QR) were not adopted.
+
 ### Changed — Post-release UI and sync follow-ups (2026-12-15)
 
 - Bill detail (mobile small/bulk and desktop Overview) reordered: the three summary containers first, then payments, details, tracking id, tracking timeline, actions and activity (small); documents → payments → details → actions → activity (bulk).
