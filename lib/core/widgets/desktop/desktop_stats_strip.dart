@@ -93,9 +93,9 @@ class DesktopStatsStrip extends StatelessWidget {
                   vertical: Space.sm,
                 ),
                 decoration: BoxDecoration(
-                  color: desktop.panelSurface,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                  border: Border.all(color: desktop.panelBorder),
+                  color: desktop.sheetSurface,
+                  borderRadius: BorderRadius.circular(Radii.sm),
+                  border: Border.all(color: desktop.ruleColor),
                 ),
                 child: cellsRow,
               ),
@@ -151,12 +151,12 @@ class _StatCell extends StatelessWidget {
       decoration: BoxDecoration(
         color: cell.highlight
             ? context.palette.dangerSurface
-            : desktop.panelSurface,
-        borderRadius: BorderRadius.circular(Radii.md),
+            : desktop.sheetSurface,
+        borderRadius: BorderRadius.circular(Radii.sm),
         border: Border.all(
           color: cell.highlight
               ? context.palette.danger.withValues(alpha: 0.25)
-              : desktop.panelBorder,
+              : desktop.ruleColor,
         ),
       ),
       child: Center(child: content),

@@ -10,6 +10,7 @@ import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
 import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
@@ -334,120 +335,123 @@ class _ComplaintDetail extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      displayUpper(complaint.customerName),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  StatusPill.priority(complaint.priority, dense: true),
-                  const SizedBox(width: Space.xs),
-                  StatusPill.complaint(complaint.status, dense: true),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                [
-                  displayUpper(complaint.category),
-                  'logged ${Dates.date(complaint.createdAt)}',
-                  if (complaint.billNo != null) 'bill ${complaint.billNo}',
-                  if (complaint.trackingId != null)
-                    'tracking ${complaint.trackingId}',
-                ].join(' · '),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: Space.md),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(Space.md),
-                decoration: BoxDecoration(
-                  color: DesktopTheme.of(context).panelSurface,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                  border: Border.all(
-                    color: DesktopTheme.of(context).panelBorder,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Complaint details',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      displayUpper(complaint.description),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-              if (complaint.followUpAt != null) ...[
-                const SizedBox(height: Space.md),
+          child: LedgerSheet(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.event_outlined,
-                      size: 16,
-                      color: scheme.onSurfaceVariant,
+                    Expanded(
+                      child: Text(
+                        displayUpper(complaint.customerName),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Follow-up ${Dates.date(complaint.followUpAt!)}',
-                      style: theme.textTheme.labelMedium,
-                    ),
+                    StatusPill.priority(complaint.priority, dense: true),
+                    const SizedBox(width: Space.xs),
+                    StatusPill.complaint(complaint.status, dense: true),
                   ],
                 ),
-              ],
-              const SizedBox(height: Space.md),
-              _ComplaintTimeline(complaint: complaint),
-              const SizedBox(height: Space.lg),
-              if (!resolved)
-                Wrap(
-                  spacing: Space.xs,
-                  children: [
-                    if (complaint.status == ComplaintStatus.open)
-                      OutlinedButton.icon(
-                        onPressed: () => onStatus(ComplaintStatus.inProgress),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                        label: const Text('Start follow-up'),
-                      ),
-                    if (complaint.status == ComplaintStatus.inProgress)
-                      OutlinedButton.icon(
-                        onPressed: () => onStatus(ComplaintStatus.open),
-                        icon: const Icon(Icons.undo_rounded, size: 18),
-                        label: const Text('Reopen'),
-                      ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => onStatus(ComplaintStatus.resolved),
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      label: const Text('Resolve'),
-                    ),
-                  ],
-                )
-              else
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: () => onStatus(ComplaintStatus.open),
-                    icon: const Icon(Icons.undo_rounded, size: 18),
-                    label: const Text('Reopen complaint'),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    displayUpper(complaint.category),
+                    'logged ${Dates.date(complaint.createdAt)}',
+                    if (complaint.billNo != null) 'bill ${complaint.billNo}',
+                    if (complaint.trackingId != null)
+                      'tracking ${complaint.trackingId}',
+                  ].join(' · '),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-            ],
+                const SizedBox(height: Space.md),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(Space.md),
+                  decoration: BoxDecoration(
+                    color: DesktopTheme.of(context).panelSurface,
+                    borderRadius: BorderRadius.circular(Radii.md),
+                    border: Border.all(
+                      color: DesktopTheme.of(context).panelBorder,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Complaint details',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        displayUpper(complaint.description),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                if (complaint.followUpAt != null) ...[
+                  const SizedBox(height: Space.md),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.event_outlined,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Follow-up ${Dates.date(complaint.followUpAt!)}',
+                        style: theme.textTheme.labelMedium,
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: Space.md),
+                _ComplaintTimeline(complaint: complaint),
+                const SizedBox(height: Space.lg),
+                if (!resolved)
+                  Wrap(
+                    spacing: Space.xs,
+                    children: [
+                      if (complaint.status == ComplaintStatus.open)
+                        OutlinedButton.icon(
+                          onPressed: () => onStatus(ComplaintStatus.inProgress),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: const Text('Start follow-up'),
+                        ),
+                      if (complaint.status == ComplaintStatus.inProgress)
+                        OutlinedButton.icon(
+                          onPressed: () => onStatus(ComplaintStatus.open),
+                          icon: const Icon(Icons.undo_rounded, size: 18),
+                          label: const Text('Reopen'),
+                        ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => onStatus(ComplaintStatus.resolved),
+                        icon: const Icon(Icons.check_rounded, size: 18),
+                        label: const Text('Resolve'),
+                      ),
+                    ],
+                  )
+                else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => onStatus(ComplaintStatus.open),
+                      icon: const Icon(Icons.undo_rounded, size: 18),
+                      label: const Text('Reopen complaint'),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

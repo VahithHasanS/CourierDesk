@@ -122,48 +122,52 @@ class MasterDetailScaffoldState extends ConsumerState<MasterDetailScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final focus = Focus(focusNode: _masterFocus, child: widget.master);
-        if (width < widget.compactBreakpoint) {
-          // Compact: one pane. Selection pushes the detail route.
-          return focus;
-        }
+    // Ledger redesign: panes are sheets sitting on the desk surface.
+    return ColoredBox(
+      color: DesktopTheme.of(context).deskSurface,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final focus = Focus(focusNode: _masterFocus, child: widget.master);
+          if (width < widget.compactBreakpoint) {
+            // Compact: one pane. Selection pushes the detail route.
+            return focus;
+          }
 
-        final showAside =
-            widget.aside != null && width >= widget.asideBreakpoint;
-        final maxMaster = _maxMasterFor(width);
-        final masterWidth = _masterWidth.clamp(widget.masterMin, maxMaster);
+          final showAside =
+              widget.aside != null && width >= widget.asideBreakpoint;
+          final maxMaster = _maxMasterFor(width);
+          final masterWidth = _masterWidth.clamp(widget.masterMin, maxMaster);
 
-        return Row(
-          children: [
-            SizedBox(width: masterWidth, child: focus),
-            _Splitter(
-              width: masterWidth,
-              min: widget.masterMin,
-              max: maxMaster,
-              onChanged: (value) => _setWidth(value, width: width),
-              onChangedEnd: (value) =>
-                  _setWidth(value, width: width, persist: true),
-              onReset: () => _resetWidth(width),
-            ),
-            Expanded(
-              child:
-                  widget.detail ??
-                  widget.detailPlaceholder ??
-                  const SizedBox.shrink(),
-            ),
-            if (showAside) ...[
-              VerticalDivider(
-                width: 1,
-                color: DesktopTheme.of(context).panelBorder,
+          return Row(
+            children: [
+              SizedBox(width: masterWidth, child: focus),
+              _Splitter(
+                width: masterWidth,
+                min: widget.masterMin,
+                max: maxMaster,
+                onChanged: (value) => _setWidth(value, width: width),
+                onChangedEnd: (value) =>
+                    _setWidth(value, width: width, persist: true),
+                onReset: () => _resetWidth(width),
               ),
-              SizedBox(width: widget.asideWidth, child: widget.aside),
+              Expanded(
+                child:
+                    widget.detail ??
+                    widget.detailPlaceholder ??
+                    const SizedBox.shrink(),
+              ),
+              if (showAside) ...[
+                VerticalDivider(
+                  width: 1,
+                  color: DesktopTheme.of(context).panelBorder,
+                ),
+                SizedBox(width: widget.asideWidth, child: widget.aside),
+              ],
             ],
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

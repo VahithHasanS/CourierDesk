@@ -18,6 +18,7 @@ import '../../../core/widgets/desktop/desktop_filter_menu_button.dart';
 import '../../../core/widgets/desktop/desktop_search_field.dart';
 import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
 import '../../../core/documents/invoice_issue.dart' show showIssueInvoiceSheet;
 import '../../bills/presentation/bill_detail_screen.dart'
@@ -425,7 +426,20 @@ class _CustomersDesktopWorkspaceState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _CustomerHeroHeader(customer: selected),
-                      Expanded(child: CustomerDetailView(customer: selected)),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Space.md,
+                            Space.sm,
+                            Space.md,
+                            Space.md,
+                          ),
+                          child: LedgerSheet(
+                            padding: EdgeInsets.zero,
+                            child: CustomerDetailView(customer: selected),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
             detailPlaceholder: _SelectCustomer(),

@@ -454,8 +454,6 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
   }
 
   Widget _buildGrid(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final desktop = DesktopTheme.of(context);
     final columns = _visibleColumns;
     final rows = _sortedRows;
@@ -532,7 +530,7 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
           backgroundDecoration: TableSpanDecoration(
             border: TableSpanBorder(
               trailing: BorderSide(
-                color: desktop.panelBorder.withValues(alpha: 0.75),
+                color: desktop.ruleColor.withValues(alpha: 0.85),
               ),
             ),
           ),
@@ -585,12 +583,12 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(color: desktop.panelBorder),
+          color: desktop.sheetSurface,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          border: Border.all(color: desktop.ruleColor),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.md - 1),
+          borderRadius: BorderRadius.circular(Radii.sm - 1),
           child: Semantics(
             label: 'Data grid',
             child: Focus(
@@ -851,7 +849,7 @@ class _DesktopDataGridState<T> extends ConsumerState<DesktopDataGrid<T>> {
               bottom: 0,
               child: VerticalDivider(
                 width: 1,
-                color: desktop.panelBorder.withValues(alpha: 0.75),
+                color: desktop.ruleColor.withValues(alpha: 0.85),
               ),
             ),
           if (isFirst && selected)

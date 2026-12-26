@@ -275,8 +275,10 @@ and `ruleColor`; `headlineMedium`/`displaySmall` use the bundled
 LedgerSerif (Liberation Serif, OFL - see `assets/fonts/OFL-LedgerSerif.txt`).
 `LedgerSheet`, `LedgerSectionHeading` and `LedgerTotalsRow`
 (`lib/core/widgets/desktop/ledger_page.dart`) are the page furniture.
-Dashboard is the pilot page (masthead + sheet); registers, folios,
-composer and settings follow phase by phase. Shared logic (providers,
+Dashboard is the pilot page (masthead + sheet). Phase 2: the data grid,
+stats strips and master–detail panes adopt sheet/rule/desk tokens.
+Phase 3: bill, customer and complaint details sit in folio sheets.
+Composer and settings follow in Phase 4. Shared logic (providers,
 sync, PDF) is never forked.
 
 ## 8. Interaction states

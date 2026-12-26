@@ -523,9 +523,9 @@ actions. 479/479 tests, verify + desktop_check green. Desktop files only;
 no schema/sync/data change; mobile untouched. Evidence:
 [`evidence/desktop/ui-upgrade-2026/`](evidence/desktop/ui-upgrade-2026/).
 
-### Active (2026-12-26): Standalone desktop redesign — ledger book (Phases 0-1 pilot)
+### Active (2026-12-26): Standalone desktop redesign — ledger book (Phases 2-3 done)
 
-IN PROGRESS, awaiting owner visual approval of the pilot before Phase 2.
+IN PROGRESS. Phase 1 pilot approved by owner; Phase 2 registers (grid sheet+rule skin, desk behind master-detail panes, sheet stats panels) and Phase 3 folios (bill pane tabs as ledger sheets, customer detail sheet under hero, complaint folio sheet) complete and screenshot-verified.
 Phase 0 baselines in `docs/evidence/desktop/ledger-2026/`. Phase 1:
 `DesktopTheme` ledger tokens (desk/sheet/rule) + bundled LedgerSerif
 (Liberation Serif, OFL) for serif headings; new `LedgerSheet`/

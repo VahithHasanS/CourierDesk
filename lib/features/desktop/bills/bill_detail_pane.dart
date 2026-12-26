@@ -13,6 +13,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/desktop/desktop_tracking_stepper.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../../bills/presentation/bill_detail_screen.dart';
 import '../../complaints/presentation/complaints_screen.dart'
     show showComplaintSheetForBill;
@@ -446,7 +447,12 @@ class _Scrollable extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: child,
+          // Folio sheet: the shared detail sections read as one printed
+          // document page on desktop (mobile detail is unchanged).
+          child: LedgerSheet(
+            padding: const EdgeInsets.all(Space.lg),
+            child: child,
+          ),
         ),
       ),
     );
