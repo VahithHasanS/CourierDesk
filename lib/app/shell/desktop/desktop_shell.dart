@@ -11,6 +11,7 @@ import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../features/bills/presentation/bill_detail_screen.dart';
 import '../../theme/app_tokens.dart';
+import '../../theme/desktop_theme.dart';
 import 'desktop_destination.dart';
 import 'desktop_rail.dart';
 import 'desktop_top_bar.dart';
@@ -314,10 +315,17 @@ class _RailSyncIndicator extends ConsumerWidget {
               ),
     };
 
+    final rail = DesktopTheme.of(context);
+    // State colours are tuned for light surfaces; lighten them onto the
+    // dark rail so icons stay readable in every palette.
+    Color onRail(Color c) => Color.lerp(c, Colors.white, 0.45)!;
+    final railColor = color == scheme.onSurfaceVariant
+        ? rail.railMuted
+        : onRail(color);
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: color),
+        Icon(icon, size: 15, color: railColor),
         if (extended) ...[
           const SizedBox(width: 8),
           Expanded(
@@ -326,7 +334,7 @@ class _RailSyncIndicator extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+                color: rail.railForeground,
               ),
             ),
           ),

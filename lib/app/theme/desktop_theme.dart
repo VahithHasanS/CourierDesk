@@ -25,6 +25,12 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
     required this.panelSurface,
     required this.panelBorder,
     required this.shadow,
+    required this.railSurface,
+    required this.railForeground,
+    required this.railMuted,
+    required this.railSelectedSurface,
+    required this.railSelectedForeground,
+    required this.railBorder,
   });
 
   final AppDensity density;
@@ -49,6 +55,42 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
   final Color panelSurface;
   final Color panelBorder;
   final Color shadow;
+
+  /// Desktop rail identity (UI upgrade 2026-12-26): an always-dark rail
+  /// derived from the active palette's primary, in light and dark mode
+  /// alike (AMOLED rail is near-black). Content surfaces keep following
+  /// the palette/brightness normally; only the rail is pinned dark.
+  final Color railSurface;
+  final Color railForeground;
+  final Color railMuted;
+  final Color railSelectedSurface;
+  final Color railSelectedForeground;
+  final Color railBorder;
+
+  static double _clampSat(HSLColor hsl) => hsl.saturation.clamp(0.35, 0.85);
+
+  /// Deep shade of [primary] used as the rail background.
+  static Color railSurfaceFor(
+    Color primary, {
+    required bool isDark,
+    bool amoled = false,
+  }) {
+    final hsl = HSLColor.fromColor(primary);
+    return hsl
+        .withSaturation(_clampSat(hsl))
+        .withLightness(amoled ? 0.03 : (isDark ? 0.09 : 0.16))
+        .toColor();
+  }
+
+  /// Selected-pill shade: clearly lighter than the rail, dark enough for
+  /// white text at WCAG AA in every palette.
+  static Color railSelectedFor(Color primary, {required bool isDark}) {
+    final hsl = HSLColor.fromColor(primary);
+    return hsl
+        .withSaturation(_clampSat(hsl))
+        .withLightness(isDark ? 0.30 : 0.27)
+        .toColor();
+  }
 
   bool get isCompact => density == AppDensity.compact;
 
@@ -128,6 +170,12 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       panelSurface: scheme.surfaceContainerLow,
       panelBorder: scheme.outlineVariant,
       shadow: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+      railSurface: railSurfaceFor(scheme.primary, isDark: isDark),
+      railForeground: Colors.white.withValues(alpha: 0.88),
+      railMuted: Colors.white.withValues(alpha: 0.72),
+      railSelectedSurface: railSelectedFor(scheme.primary, isDark: isDark),
+      railSelectedForeground: Colors.white,
+      railBorder: Colors.white.withValues(alpha: 0.10),
     );
   }
 
@@ -146,6 +194,12 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
     Color? panelSurface,
     Color? panelBorder,
     Color? shadow,
+    Color? railSurface,
+    Color? railForeground,
+    Color? railMuted,
+    Color? railSelectedSurface,
+    Color? railSelectedForeground,
+    Color? railBorder,
   }) {
     return DesktopTheme(
       density: density ?? this.density,
@@ -161,6 +215,13 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       panelSurface: panelSurface ?? this.panelSurface,
       panelBorder: panelBorder ?? this.panelBorder,
       shadow: shadow ?? this.shadow,
+      railSurface: railSurface ?? this.railSurface,
+      railForeground: railForeground ?? this.railForeground,
+      railMuted: railMuted ?? this.railMuted,
+      railSelectedSurface: railSelectedSurface ?? this.railSelectedSurface,
+      railSelectedForeground:
+          railSelectedForeground ?? this.railSelectedForeground,
+      railBorder: railBorder ?? this.railBorder,
     );
   }
 
@@ -189,6 +250,20 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       panelSurface: Color.lerp(panelSurface, other.panelSurface, t)!,
       panelBorder: Color.lerp(panelBorder, other.panelBorder, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
+      railSurface: Color.lerp(railSurface, other.railSurface, t)!,
+      railForeground: Color.lerp(railForeground, other.railForeground, t)!,
+      railMuted: Color.lerp(railMuted, other.railMuted, t)!,
+      railSelectedSurface: Color.lerp(
+        railSelectedSurface,
+        other.railSelectedSurface,
+        t,
+      )!,
+      railSelectedForeground: Color.lerp(
+        railSelectedForeground,
+        other.railSelectedForeground,
+        t,
+      )!,
+      railBorder: Color.lerp(railBorder, other.railBorder, t)!,
     );
   }
 }
@@ -219,6 +294,19 @@ ThemeData withDesktopTheme(ThemeData base, {required AppDensity density}) {
     panelSurface: scheme.surfaceContainerLow,
     panelBorder: palette?.outlineSoft ?? scheme.outlineVariant,
     shadow: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+    railSurface: DesktopTheme.railSurfaceFor(
+      scheme.primary,
+      isDark: isDark,
+      amoled: scheme.surface == Colors.black,
+    ),
+    railForeground: Colors.white.withValues(alpha: 0.88),
+    railMuted: Colors.white.withValues(alpha: 0.72),
+    railSelectedSurface: DesktopTheme.railSelectedFor(
+      scheme.primary,
+      isDark: isDark,
+    ),
+    railSelectedForeground: Colors.white,
+    railBorder: Colors.white.withValues(alpha: 0.10),
   );
 
   final radiusMd = BorderRadius.circular(Radii.md);

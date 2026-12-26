@@ -98,6 +98,36 @@ void main() {
         desktop.selectedSurface,
         4.5,
       );
+      // Dark desktop rail (UI upgrade): alpha foregrounds are composited
+      // over the rail surface before measuring, as they render.
+      check(
+        'railForeground/railSurface',
+        Color.alphaBlend(desktop.railForeground, desktop.railSurface),
+        desktop.railSurface,
+        4.5,
+      );
+      check(
+        'railMuted/railSurface',
+        Color.alphaBlend(desktop.railMuted, desktop.railSurface),
+        desktop.railSurface,
+        4.5,
+      );
+      check(
+        'railSelectedForeground/railSelectedSurface',
+        desktop.railSelectedForeground,
+        desktop.railSelectedSurface,
+        4.5,
+      );
+      // The selected pill is identified by its fill plus white bold text
+      // and icon change, not by boundary contrast alone; saturated hues
+      // (indigo/violet) cannot reach 3:1 surface-vs-surface while keeping
+      // white text at 4.5:1. Sanity floor only.
+      check(
+        'railSelectedSurface/railSurface',
+        desktop.railSelectedSurface,
+        desktop.railSurface,
+        1.25,
+      );
 
       // UI boundaries and accents (WCAG AA non-text).
       check('primary/surface', scheme.primary, scheme.surface, 3);

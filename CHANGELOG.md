@@ -4,6 +4,11 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+### Changed — Desktop UI upgrade Phase 1: dark rail (2026-12-26)
+
+- The desktop rail is now always dark, derived from the active palette (deep green with the Emerald palette, matching the owner-approved concept images), with a bright selected pill. Light/dark/AMOLED content theming is unchanged; mobile is untouched. Per-screen restyling follows in later phases. No data, schema or sync change.
+
+
 ### Added — Client batch (2026-12-26, ADR-040)
 
 - WhatsApp acknowledgement rewritten: "Hello Sir/Madam, <name>", bold editable business-profile branding, From name+city → To name+city, Status, Tracking ID and thank-you; bill number and amount removed. The same plain-text message is available over SMS for numbers without WhatsApp, and phone numbers open the dialler in small bills and customer profiles.

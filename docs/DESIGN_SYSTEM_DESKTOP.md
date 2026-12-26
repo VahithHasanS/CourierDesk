@@ -1,6 +1,6 @@
 # Desktop Design System
 
-Last updated: 2026-12-15 IST (D5.7 audit)
+Last updated: 2026-12-26 IST (UI upgrade Phase 1)
 Applies to: Linux and Windows desktop, v2.0.0
 Companion: [`UX_UI.md`](UX_UI.md), [`DESKTOP.md`](DESKTOP.md)
 
@@ -108,7 +108,13 @@ visible. Test contrast.
 - Group labels (Workspace, Finance, Operations, System) in extended mode.
 - Icon + label; selected item has a calm filled pill and a leading 3 px accent
   (no saturated block).
-- The rail surface carries a soft palette gradient and a 1 px panel border.
+- The rail is always dark (UI upgrade, 2026-12-26): `DesktopTheme.railSurface`
+  is a deep shade derived from the active palette's primary (lightness
+  0.16 light / 0.09 dark / 0.03 AMOLED), with a brighter selected pill
+  (`railSelectedSurface`, white text at WCAG AA in every palette) and
+  white/72%-white foregrounds. Content surfaces keep following the palette
+  and brightness normally; only the rail is pinned dark. Selected state is
+  carried by the filled pill + bold white text + icon change.
 - Badge support for attention counts (complaints, conflicts).
 - Icon-only mode uses tooltips; selected state remains obvious.
 - Brand mark at top; sync state and profile at the bottom.
