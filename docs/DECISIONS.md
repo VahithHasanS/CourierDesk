@@ -407,3 +407,17 @@ Every decision is recorded as a sync event. The manual conflict inbox and
 Keep mine / Use server stay for rows created by older versions, but new
 syncs should not produce any. No protocol (wire) change: the server's
 baseSeq/conflict semantics are unchanged.
+
+## ADR-040 — Client batch: messaging, capitals, invoices, customer delete, report range
+
+Accepted 2026-12-26 (owner request on the live client app; existing client
+data must not be altered). WhatsApp/SMS acknowledgements share one template
+(Sir/Madam greeting, bold editable business-profile branding in WhatsApp
+markdown, From→To route, status, Tracking ID; no bill number or amount).
+Business text entry is uppercased while typed and existing rows are shown
+in capitals (display/PDF only) so stored records and sync payloads are never
+rewritten for case. Invoices gain a Today preset and a Custom range and list
+every customer; bills match by customer id or case-insensitive sender name.
+Customer deletion asks explicitly between customer-only (bills kept) and
+customer plus linked bills. Reports gain a Custom range. No schema, sync
+protocol or money-rule change.

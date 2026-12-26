@@ -149,9 +149,9 @@ void main() {
 
   testWidgets('lists customers with their dues', (tester) async {
     await pump(tester);
-    expect(find.text('Ravi Kumar'), findsOneWidget);
-    expect(find.text('Meena S'), findsOneWidget);
-    expect(find.text('Karthik R'), findsOneWidget);
+    expect(find.text('RAVI KUMAR'), findsOneWidget);
+    expect(find.text('MEENA S'), findsOneWidget);
+    expect(find.text('KARTHIK R'), findsOneWidget);
     expect(find.textContaining('3 customers'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -160,39 +160,39 @@ void main() {
     await pump(tester);
     await tester.enterText(find.byType(TextField), 'salem');
     await tester.pump();
-    expect(find.text('Meena S'), findsOneWidget);
-    expect(find.text('Ravi Kumar'), findsNothing);
+    expect(find.text('MEENA S'), findsOneWidget);
+    expect(find.text('RAVI KUMAR'), findsNothing);
 
     await tester.enterText(find.byType(TextField), '9000000003');
     await tester.pump();
-    expect(find.text('Karthik R'), findsOneWidget);
-    expect(find.text('Meena S'), findsNothing);
+    expect(find.text('KARTHIK R'), findsOneWidget);
+    expect(find.text('MEENA S'), findsNothing);
   });
 
   testWidgets('account and dues filters combine', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Credit'));
     await tester.pump();
-    expect(find.text('Ravi Kumar'), findsOneWidget);
-    expect(find.text('Karthik R'), findsOneWidget);
-    expect(find.text('Meena S'), findsNothing);
+    expect(find.text('RAVI KUMAR'), findsOneWidget);
+    expect(find.text('KARTHIK R'), findsOneWidget);
+    expect(find.text('MEENA S'), findsNothing);
 
     await tester.tap(find.text('Only dues'));
     await tester.pump();
-    expect(find.text('Ravi Kumar'), findsOneWidget);
-    expect(find.text('Karthik R'), findsNothing);
+    expect(find.text('RAVI KUMAR'), findsOneWidget);
+    expect(find.text('KARTHIK R'), findsNothing);
 
     await tester.tap(find.text('All accounts'));
     await tester.tap(find.text('Only dues'));
     await tester.pump();
-    expect(find.text('Ravi Kumar'), findsOneWidget);
-    expect(find.text('Meena S'), findsOneWidget);
+    expect(find.text('RAVI KUMAR'), findsOneWidget);
+    expect(find.text('MEENA S'), findsOneWidget);
   });
 
   testWidgets('selecting a customer opens the detail', (tester) async {
     await pump(tester);
     expect(find.byType(CustomerDetailView), findsNothing);
-    await tester.tap(find.text('Ravi Kumar'));
+    await tester.tap(find.text('RAVI KUMAR'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(CustomerDetailView), findsOneWidget);
@@ -202,7 +202,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, size: const Size(900, 700), routed: true);
-    await tester.tap(find.text('Ravi Kumar'));
+    await tester.tap(find.text('RAVI KUMAR'));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerDetailScreen), findsOneWidget);
   });
@@ -262,9 +262,9 @@ void main() {
       await tester.tap(find.text('This month').last);
       await tester.pumpAndSettle();
       expect(find.text('This month'), findsWidgets); // button + menu closed
-      expect(find.text('Ravi Kumar'), findsOneWidget);
-      expect(find.text('Meena S'), findsNothing);
-      expect(find.text('Karthik R'), findsNothing);
+      expect(find.text('RAVI KUMAR'), findsOneWidget);
+      expect(find.text('MEENA S'), findsNothing);
+      expect(find.text('KARTHIK R'), findsNothing);
       // The header summary stays whole-book; the strip follows the filter.
       expect(find.textContaining('3 customers'), findsOneWidget);
       expect(stripText('1'), findsWidgets); // 1 customer, 1 with dues
@@ -274,7 +274,7 @@ void main() {
       await pump(tester, bills: const []);
       await tester.enterText(find.byType(TextField).first, 'meena');
       await tester.pump();
-      expect(find.text('Ravi Kumar'), findsNothing);
+      expect(find.text('RAVI KUMAR'), findsNothing);
       expect(stripText('Customers'), findsOneWidget);
       expect(stripText('3'), findsOneWidget);
     });

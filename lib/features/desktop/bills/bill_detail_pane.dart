@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
+import '../../../core/utils/phone.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/settings/setup_controller.dart';
@@ -121,6 +123,43 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
                           onPressed: () => _share(bill),
                           destructive: false,
                         ),
+                        if (bill.isSmall && bill.toPhone.trim().isNotEmpty)
+                          (
+                            tooltip: 'Call',
+                            icon: Icons.call_outlined,
+                            onPressed: () async {
+                              final ok = await openPhoneDialer(bill.toPhone);
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Could not open the phone dialer.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            destructive: false,
+                          ),
+                        if (canMessage)
+                          (
+                            tooltip: 'SMS',
+                            icon: Icons.sms_outlined,
+                            onPressed: () {
+                              final businessName = ref
+                                  .read(setupControllerProvider)
+                                  .businessName;
+                              openSmsFor(
+                                context,
+                                bill.toPhone,
+                                smsMessageForBill(
+                                  bill,
+                                  businessName: businessName,
+                                ),
+                              );
+                            },
+                            destructive: false,
+                          ),
                         if (canMessage)
                           (
                             tooltip: 'WhatsApp',
@@ -243,7 +282,7 @@ class _BillDetailPaneState extends ConsumerState<BillDetailPane>
                 padding: const EdgeInsets.only(top: 2, right: Space.sm),
                 child: Text(
                   [
-                    bill.toName,
+                    displayUpper(bill.toName),
                     bill.routeSummary,
                     Money.format(bill.actualPaise),
                     Dates.date(bill.bookingDate),
@@ -466,11 +505,13 @@ class _BulkDocuments extends StatelessWidget {
                 size: 18,
               ),
               title: Text(
-                document.toName.isEmpty ? 'Document' : document.toName,
+                document.toName.isEmpty
+                    ? 'Document'
+                    : displayUpper(document.toName),
               ),
               subtitle: Text(
                 [
-                  document.toCity,
+                  displayUpper(document.toCity),
                   if ((document.trackingId ?? '').isNotEmpty)
                     document.trackingId!,
                   document.status.label,

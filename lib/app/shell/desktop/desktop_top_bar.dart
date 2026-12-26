@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/display_case.dart';
 import '../../../core/notifications/in_app_scheduler.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/settings/theme_controller.dart';
@@ -527,7 +528,7 @@ class _AccountButton extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                setup.businessName,
+                displayUpper(setup.businessName),
                 style: Theme.of(context).textTheme.titleSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),

@@ -16,6 +16,8 @@ import '../../../core/demo/models.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/display_case.dart';
+import '../../../core/utils/phone.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -95,6 +97,20 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
       bill.toPhone,
       whatsappMessageForBill(bill, businessName: businessName),
     );
+  }
+
+  void _sms(Bill bill) {
+    final businessName = ref.read(setupControllerProvider).businessName;
+    openSmsFor(
+      context,
+      bill.toPhone,
+      smsMessageForBill(bill, businessName: businessName),
+    );
+  }
+
+  Future<void> _call(Bill bill) async {
+    final ok = await openPhoneDialer(bill.toPhone);
+    if (!ok && mounted) _snack('Could not open the phone dialer.');
   }
 
   Future<void> _delete(Bill bill) =>
@@ -330,6 +346,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
           BillsBatchBar(
             count: _selected.length,
             whatsappEligible: _selectedBills(bills).where(_canWhatsApp).length,
+            onSms: () => _batchSms(bills),
             onPrint: () => _batchPrint(bills),
             onExport: () => _batchExport(bills),
             onWhatsApp: () => _batchWhatsApp(bills),
@@ -372,6 +389,22 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
                   available: (bill) =>
                       bill.isSmall && hasWhatsAppNumber(bill.toPhone),
                   onRun: (context, bill) => _whatsApp(bill),
+                ),
+                DesktopGridAction(
+                  id: 'sms',
+                  label: 'SMS',
+                  icon: Icons.sms_outlined,
+                  available: (bill) =>
+                      bill.isSmall && hasWhatsAppNumber(bill.toPhone),
+                  onRun: (context, bill) => _sms(bill),
+                ),
+                DesktopGridAction(
+                  id: 'call',
+                  label: 'Call',
+                  icon: Icons.call_outlined,
+                  available: (bill) =>
+                      bill.isSmall && bill.toPhone.trim().isNotEmpty,
+                  onRun: (context, bill) => _call(bill),
                 ),
                 DesktopGridAction(
                   id: 'edit',
@@ -663,7 +696,7 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
               [
                 bill.billNo,
                 Dates.date(bill.bookingDate),
-                bill.toName,
+                displayUpper(bill.toName),
                 Money.format(bill.actualPaise),
                 Money.format(bill.paidPaise),
                 Money.format(bill.duePaise),
@@ -709,17 +742,17 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
         [
           bill.billNo,
           Dates.date(bill.bookingDate),
-          bill.toName,
-          bill.routeSummary,
-          bill.account,
+          displayUpper(bill.toName),
+          displayUpper(bill.routeSummary),
+          displayUpper(bill.account),
           bill.kind.name,
           bill.quantity,
           (bill.actualPaise / 100).toStringAsFixed(2),
           (bill.paidPaise / 100).toStringAsFixed(2),
           (bill.duePaise / 100).toStringAsFixed(2),
           bill.paymentStatus.label,
-          bill.trackingId ?? '',
-          bill.source,
+          displayUpper(bill.trackingId ?? ''),
+          displayUpper(bill.source),
         ],
     ];
     final csv = rows.map((row) => row.map(cell).join(',')).join('\n');
@@ -744,6 +777,20 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
 
   /// Asks WhatsApp only for eligible bills, with a summary before anything is
   /// sent.
+  Future<void> _batchSms(List<Bill> bills) async {
+    final selected = _selectedBills(bills).where(_canWhatsApp).toList();
+    if (selected.isEmpty) return;
+    final businessName = ref.read(setupControllerProvider).businessName;
+    for (final bill in selected) {
+      final number = normalizeWhatsAppNumber(bill.toPhone);
+      if (number == null) continue;
+      await openSms(
+        number,
+        smsMessageForBill(bill, businessName: businessName),
+      );
+    }
+  }
+
   Future<void> _batchWhatsApp(List<Bill> bills) async {
     final selected = _selectedBills(bills);
     final eligible = selected.where(_canWhatsApp).toList();
@@ -763,7 +810,9 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final bill in eligible.take(5))
-              Text('${bill.billNo} · ${bill.toName} · ${bill.toPhone}'),
+              Text(
+                '${bill.billNo} · ${displayUpper(bill.toName)} · ${bill.toPhone}',
+              ),
             if (eligible.length > 5) Text('…and ${eligible.length - 5} more'),
             if (skipped > 0) ...[
               const SizedBox(height: 8),
@@ -883,13 +932,13 @@ class _BillsDesktopWorkspaceState extends ConsumerState<BillsDesktopWorkspace> {
         label: label,
         width: width,
         numeric: numeric,
-        sortKey: sortKey ?? (bill) => value(bill) ?? '',
+        sortKey: sortKey ?? (bill) => displayUpper(value(bill) ?? ''),
         cell: (context, bill) {
           final text = value(bill);
           if (text == null || text.isEmpty) {
             return Text('—', style: muted);
           }
-          return Text(text);
+          return Text(displayUpper(text));
         },
       );
     }

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/shell/brand_mark.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/preferences/app_preferences.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/settings/theme_controller.dart';
 import '../../../core/settings/theme_settings.dart';
@@ -23,7 +25,9 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
-  final _businessName = TextEditingController(text: 'PC-4 Courier Desk');
+  final _businessName = TextEditingController(
+    text: AppPreferences.defaultBusinessName,
+  );
   final _rate = TextEditingController(text: '25');
   final _rateFocus = FocusNode();
   var _page = 0;
@@ -466,10 +470,11 @@ class _BusinessPage extends StatelessWidget {
                   children: [
                     TextField(
                       controller: businessName,
-                      textCapitalization: TextCapitalization.words,
+                      inputFormatters: kUppercaseInputFormatters,
+                      textCapitalization: TextCapitalization.characters,
                       decoration: const InputDecoration(
                         labelText: 'Business name',
-                        hintText: 'PC-4 Courier Desk',
+                        hintText: AppPreferences.defaultBusinessName,
                         prefixIcon: Icon(Icons.storefront_outlined, size: 20),
                       ),
                     ),

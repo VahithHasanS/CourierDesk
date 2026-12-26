@@ -15,6 +15,7 @@ class BillsBatchBar extends StatelessWidget {
     required this.onPrint,
     required this.onExport,
     required this.onWhatsApp,
+    required this.onSms,
     required this.onCopyIds,
     required this.onDelete,
     required this.onClear,
@@ -29,6 +30,7 @@ class BillsBatchBar extends StatelessWidget {
   final VoidCallback onPrint;
   final VoidCallback onExport;
   final VoidCallback onWhatsApp;
+  final VoidCallback onSms;
   final VoidCallback onCopyIds;
   final VoidCallback onDelete;
   final VoidCallback onClear;
@@ -80,6 +82,14 @@ class BillsBatchBar extends StatelessWidget {
                         ? 'WhatsApp ($whatsappEligible)'
                         : 'WhatsApp',
                     onPressed: whatsappEligible > 0 ? onWhatsApp : null,
+                    disabledReason: 'Only small bills with a usable mobile number can be messaged.',
+                  ),
+                  _BatchAction(
+                    icon: Icons.sms_outlined,
+                    label: whatsappEligible > 0
+                        ? 'SMS ($whatsappEligible)'
+                        : 'SMS',
+                    onPressed: whatsappEligible > 0 ? onSms : null,
                     disabledReason: 'Only small bills with a usable mobile number can be messaged.',
                   ),
                   _BatchAction(

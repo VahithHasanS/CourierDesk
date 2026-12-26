@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/utils/date_formatters.dart';
@@ -281,21 +282,24 @@ class _ComplaintCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              CustomerAvatar(name: complaint.customerName, size: 38),
+              CustomerAvatar(
+                name: displayUpper(complaint.customerName),
+                size: 38,
+              ),
               const SizedBox(width: Space.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      complaint.customerName,
+                      displayUpper(complaint.customerName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
                     ),
                     Text(
                       [
-                        complaint.category,
+                        displayUpper(complaint.category),
                         if (complaint.billNo != null) complaint.billNo!,
                         if (complaint.trackingId != null) complaint.trackingId!,
                         Dates.relative(complaint.createdAt),
@@ -319,7 +323,7 @@ class _ComplaintCard extends ConsumerWidget {
           ),
           const SizedBox(height: Space.sm),
           Text(
-            complaint.description,
+            displayUpper(complaint.description),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -428,7 +432,7 @@ Future<void> showComplaintSheetForBill(
   return showComplaintSheet(
     context,
     ref,
-    initialCustomerName: bill.toName,
+    initialCustomerName: displayUpper(bill.toName),
     initialBillNo: bill.billNo,
     initialTrackingId: bill.trackingId,
     initialDescription:
@@ -492,9 +496,9 @@ Future<void> showComplaintSheet(
                                 );
                           return matches.take(8);
                         },
-                        displayStringForOption: (c) => c.name,
+                        displayStringForOption: (c) => displayUpper(c.name),
                         onSelected: (customer) {
-                          customerNameValue = customer.name;
+                          customerNameValue = displayUpper(customer.name);
                         },
                         fieldViewBuilder:
                             (context, controller, focusNode, onFieldSubmitted) {
@@ -502,7 +506,9 @@ Future<void> showComplaintSheet(
                                 controller: controller,
                                 focusNode: focusNode,
                                 autofocus: initialCustomerName == null,
-                                textCapitalization: TextCapitalization.words,
+                                textCapitalization:
+                                    TextCapitalization.characters,
+                                inputFormatters: kUppercaseInputFormatters,
                                 decoration: const InputDecoration(
                                   labelText: 'Customer name *',
                                   hintText: 'Start typing to pick a customer',
@@ -532,13 +538,18 @@ Future<void> showComplaintSheet(
                                       ListTile(
                                         dense: true,
                                         leading: CustomerAvatar(
-                                          name: customer.name,
+                                          name: displayUpper(customer.name),
                                           customer: customer,
                                           size: 34,
                                         ),
-                                        title: Text(customer.name),
+                                        title: Text(
+                                          displayUpper(customer.name),
+                                        ),
                                         subtitle: Text(
-                                          [customer.phone, customer.city]
+                                          [
+                                                customer.phone,
+                                                displayUpper(customer.city),
+                                              ]
                                               .where((s) => s.isNotEmpty)
                                               .join(' · '),
                                         ),
@@ -554,6 +565,7 @@ Future<void> showComplaintSheet(
                       const SizedBox(height: Space.sm),
                       TextFormField(
                         controller: billNo,
+                        inputFormatters: kUppercaseInputFormatters,
                         decoration: const InputDecoration(
                           labelText: 'Bill number',
                           hintText: 'Optional',
@@ -562,6 +574,7 @@ Future<void> showComplaintSheet(
                       const SizedBox(height: Space.sm),
                       TextFormField(
                         controller: tracking,
+                        inputFormatters: kUppercaseInputFormatters,
                         decoration: const InputDecoration(
                           labelText: 'Tracking ID',
                           hintText: 'Optional — e.g. NKL637001',
@@ -617,7 +630,8 @@ Future<void> showComplaintSheet(
                       TextFormField(
                         controller: description,
                         maxLines: 3,
-                        textCapitalization: TextCapitalization.sentences,
+                        textCapitalization: TextCapitalization.characters,
+                        inputFormatters: kUppercaseInputFormatters,
                         decoration: const InputDecoration(
                           labelText: 'What happened? *',
                           alignLabelWithHint: true,

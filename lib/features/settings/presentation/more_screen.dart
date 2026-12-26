@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/shell/brand_mark.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/platform/platform_providers.dart';
 import '../../../core/providers/app_providers.dart';
@@ -118,7 +119,7 @@ class MoreScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    setup.businessName,
+                                    displayUpper(setup.businessName),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.titleMedium,

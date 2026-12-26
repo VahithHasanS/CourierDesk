@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../demo/insights.dart';
 import '../demo/models.dart';
+import '../utils/display_case.dart';
 import '../utils/money.dart';
 
 /// Printed documents (ADR-015): A5 portrait bills and statements for a
@@ -50,7 +51,7 @@ abstract final class BillPdf {
         ),
         pw.SizedBox(height: 2),
         pw.Text(
-          branchLine,
+          displayUpper(branchLine),
           style: _style(9.5, color: pdf.PdfColors.grey700),
           textAlign: pw.TextAlign.center,
         ),
@@ -142,16 +143,16 @@ abstract final class BillPdf {
               children: [
                 pw.Expanded(
                   child: _partyBox('FROM (BOOKED BY)', [
-                    bill.fromName,
-                    bill.fromCity,
+                    displayUpper(bill.fromName),
+                    displayUpper(bill.fromCity),
                     if (bill.fromPhone.isNotEmpty) bill.fromPhone,
                   ]),
                 ),
                 pw.SizedBox(width: 10),
                 pw.Expanded(
                   child: _partyBox('TO (DELIVER TO)', [
-                    bill.toName,
-                    bill.toCity,
+                    displayUpper(bill.toName),
+                    displayUpper(bill.toCity),
                     if (bill.toPhone.isNotEmpty) bill.toPhone,
                   ]),
                 ),
@@ -334,7 +335,7 @@ abstract final class BillPdf {
             if (bill.remarks.isNotEmpty) ...[
               pw.SizedBox(height: 10),
               pw.Text(
-                'Remarks: ${bill.remarks}',
+                'Remarks: ${displayUpper(bill.remarks)}',
                 style: _style(9.5, font: _italic),
               ),
             ],
@@ -354,7 +355,10 @@ abstract final class BillPdf {
                       child: pw.SizedBox(height: 4),
                     ),
                     pw.SizedBox(height: 3),
-                    pw.Text('For $businessName', style: _style(9)),
+                    pw.Text(
+                      'For ${displayUpper(businessName)}',
+                      style: _style(9),
+                    ),
                   ],
                 ),
                 pw.Column(
@@ -437,8 +441,8 @@ abstract final class BillPdf {
             children: [
               pw.Expanded(
                 child: _partyBox('FROM (BOOKED BY)', [
-                  bill.fromName,
-                  bill.fromCity,
+                  displayUpper(bill.fromName),
+                  displayUpper(bill.fromCity),
                   if (bill.fromPhone.isNotEmpty) bill.fromPhone,
                 ]),
               ),
@@ -535,8 +539,8 @@ abstract final class BillPdf {
                 for (var i = 0; i < documents.length; i++)
                   [
                     '${i + 1}',
-                    documents[i].toName,
-                    documents[i].toCity,
+                    displayUpper(documents[i].toName),
+                    displayUpper(documents[i].toCity),
                     documents[i].trackingId ?? '-',
                     documents[i].status.label,
                   ],
@@ -591,7 +595,7 @@ abstract final class BillPdf {
           if (bill.remarks.isNotEmpty) ...[
             pw.SizedBox(height: 10),
             pw.Text(
-              'Remarks: ${bill.remarks}',
+              'Remarks: ${displayUpper(bill.remarks)}',
               style: _style(9.5, font: _italic),
             ),
           ],
@@ -611,7 +615,10 @@ abstract final class BillPdf {
                     child: pw.SizedBox(height: 4),
                   ),
                   pw.SizedBox(height: 3),
-                  pw.Text('For $businessName', style: _style(9)),
+                  pw.Text(
+                    'For ${displayUpper(businessName)}',
+                    style: _style(9),
+                  ),
                 ],
               ),
               pw.Column(
@@ -853,10 +860,10 @@ abstract final class BillPdf {
                   [
                     _dateFormat.format(bill.bookingDate),
                     bill.billNo,
-                    bill.fromName,
+                    displayUpper(bill.fromName),
                     bill.isBulk
                         ? '${bill.quantity} documents'
-                        : '${bill.toName}, ${bill.toCity}',
+                        : '${displayUpper(bill.toName)}, ${displayUpper(bill.toCity)}',
                     bill.actualKnown
                         ? rupees(bill.actualPaise)
                         : 'Amount pending',
@@ -962,7 +969,7 @@ abstract final class BillPdf {
         ),
         build: (context) => [
           _partyBox('Billed to', [
-            invoice.customerName,
+            displayUpper(invoice.customerName),
             if (invoice.customerPhone.isNotEmpty) invoice.customerPhone,
             'Issued ${_dateFormat.format(invoice.createdAt)}',
           ]),
@@ -981,7 +988,7 @@ abstract final class BillPdf {
                 [
                   _dateFormat.format(line.date),
                   line.billNo,
-                  line.toName,
+                  displayUpper(line.toName),
                   rupees(line.actualPaise),
                   rupees(line.paidPaise),
                   rupees(
@@ -1048,7 +1055,10 @@ abstract final class BillPdf {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text('Received by', style: _style(10)),
-              pw.Text('For $businessName', style: _style(10, font: _bold)),
+              pw.Text(
+                'For ${displayUpper(businessName)}',
+                style: _style(10, font: _bold),
+              ),
             ],
           ),
         ],

@@ -13,6 +13,7 @@ import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
@@ -99,12 +100,12 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     super.initState();
     final editing = widget.bill;
     if (editing != null) {
-      _fromName.text = editing.fromName;
+      _fromName.text = displayUpper(editing.fromName);
       _fromPhone.text = editing.fromPhone;
-      _fromCity.text = editing.fromCity;
-      _toName.text = editing.toName;
+      _fromCity.text = displayUpper(editing.fromCity);
+      _toName.text = displayUpper(editing.toName);
       _toPhone.text = editing.toPhone;
-      _toCity.text = editing.toCity;
+      _toCity.text = displayUpper(editing.toCity);
       _actual.text = editing.actualKnown
           ? _inputAmount(editing.actualPaise)
           : '';
@@ -113,10 +114,10 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
           ? ''
           : (editing.weightGrams! / 1000).toString();
       _quantity.text = '${editing.quantity}';
-      _trackingId.text = editing.trackingId ?? '';
-      _remarks.text = editing.remarks;
+      _trackingId.text = displayUpper(editing.trackingId ?? '');
+      _remarks.text = displayUpper(editing.remarks);
       _bookingDate = editing.bookingDate;
-      _source = editing.source;
+      _source = displayUpper(editing.source);
       _account = editing.account;
       _method = editing.paymentMethod;
     }
@@ -292,9 +293,13 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
   }
 
   void _applyCustomer(Customer customer) {
-    if (customer.name.isNotEmpty) _fromName.text = customer.name;
+    if (customer.name.isNotEmpty) {
+      _fromName.text = displayUpper(customer.name);
+    }
     if (customer.phone.isNotEmpty) _fromPhone.text = customer.phone;
-    if (customer.city.isNotEmpty) _fromCity.text = customer.city;
+    if (customer.city.isNotEmpty) {
+      _fromCity.text = displayUpper(customer.city);
+    }
     _account = customer.account;
     Haptics.light();
     setState(() {});
@@ -324,13 +329,21 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
     final paid = _paid.text.trim().isEmpty
         ? 0
         : (Money.tryParseToPaise(_paid.text) ?? 0);
-    var fromCity = _fromCity.text.trim();
+    // Business text entry is always capitals, including when editing a
+    // legacy lower/mixed-case record. Stored rows are only changed when the
+    // owner actually saves an edit.
+    _fromName.text = displayUpper(_fromName.text);
+    _toName.text = displayUpper(_toName.text);
+    _remarks.text = displayUpper(_remarks.text);
+    _trackingId.text = displayUpper(_trackingId.text);
+    var fromCity = displayUpper(_fromCity.text.trim());
+    _toCity.text = displayUpper(_toCity.text);
     var fromPin = _fromPin.text.trim();
 
     // Documented default: blank city becomes NAMAKKAL; a blank pin becomes
     // 637001 only when the city was blank and was auto-filled.
     if (fromCity.isEmpty) {
-      fromCity = 'Namakkal';
+      fromCity = 'NAMAKKAL';
       _fromCity.text = fromCity;
       if (fromPin.isEmpty) {
         fromPin = '637001';
@@ -511,7 +524,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
         return AlertDialog(
           title: const Text('Possible duplicate'),
           content: Text(
-            'A bill for ${bill.toName}, ${bill.toCity} for '
+            'A bill for ${displayUpper(bill.toName)}, ${displayUpper(bill.toCity)} for '
             '${Money.format(bill.actualPaise)} was saved '
             '${Dates.date(bill.bookingDate)}. Continue anyway?',
           ),
@@ -813,12 +826,14 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                             label: 'Address',
                             hint: 'Optional',
                             maxLines: 2,
+                            uppercase: true,
                           ),
                           const SizedBox(height: Space.sm),
                           _Field(
                             controller: _fromCity,
                             label: 'City',
                             hint: 'Defaults to Namakkal',
+                            uppercase: true,
                           ),
                         ],
                       ),
@@ -885,6 +900,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                               validator: (value) => (value ?? '').trim().isEmpty
                                   ? 'To customer is required'
                                   : null,
+                              uppercase: true,
                             ),
                             const SizedBox(height: Space.sm),
                             _ResponsivePair(
@@ -896,6 +912,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                                     (value ?? '').trim().isEmpty
                                     ? 'Destination city is required'
                                     : null,
+                                uppercase: true,
                               ),
                               second: _Field(
                                 controller: _toPin,
@@ -920,6 +937,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                                 controller: _toAddress,
                                 label: 'Address',
                                 hint: 'Optional',
+                                uppercase: true,
                               ),
                             ),
                           ],
@@ -934,6 +952,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                           label: 'Tracking ID',
                           hint: 'For example NKL637001',
                           textCapitalization: TextCapitalization.characters,
+                          uppercase: true,
                         ),
                       ),
                     ],
@@ -1136,6 +1155,7 @@ class _BillComposerScreenState extends ConsumerState<BillComposerScreen> {
                             hint: 'Fragile, call before delivery…',
                             maxLines: 3,
                             maxLength: 500,
+                            uppercase: true,
                           ),
                         ],
                       ),
@@ -1382,6 +1402,7 @@ class _Field extends StatelessWidget {
     this.maxLines = 1,
     this.maxLength,
     this.textCapitalization = TextCapitalization.sentences,
+    this.uppercase = false,
     this.focusNode,
   });
 
@@ -1397,6 +1418,7 @@ class _Field extends StatelessWidget {
   final int maxLines;
   final int? maxLength;
   final TextCapitalization textCapitalization;
+  final bool uppercase;
   final FocusNode? focusNode;
 
   @override
@@ -1407,10 +1429,15 @@ class _Field extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
+        inputFormatters: [
+          ...?inputFormatters,
+          if (uppercase) const UpperCaseTextFormatter(),
+        ],
         maxLines: maxLines,
         maxLength: maxLength,
-        textCapitalization: textCapitalization,
+        textCapitalization: uppercase
+            ? TextCapitalization.characters
+            : textCapitalization,
         validator: validator,
         style: Theme.of(context).textTheme.bodyMedium,
         decoration: InputDecoration(
@@ -1501,7 +1528,7 @@ class _CustomerAutocompleteState extends State<_CustomerAutocomplete> {
     return RawAutocomplete<Customer>(
       textEditingController: widget.controller,
       focusNode: _focusNode,
-      displayStringForOption: (customer) => customer.name,
+      displayStringForOption: (customer) => displayUpper(customer.name),
       optionsBuilder: (value) {
         final term = value.text.trim().toLowerCase();
         if (term.isEmpty) return const Iterable<Customer>.empty();
@@ -1517,7 +1544,8 @@ class _CustomerAutocompleteState extends State<_CustomerAutocomplete> {
           controller: textController,
           focusNode: focusNode,
           validator: widget.validator,
-          textCapitalization: TextCapitalization.words,
+          inputFormatters: kUppercaseInputFormatters,
+          textCapitalization: TextCapitalization.characters,
           textInputAction: TextInputAction.next,
           onFieldSubmitted: (_) => onFieldSubmitted(),
           style: theme.textTheme.bodyMedium,
@@ -1555,11 +1583,11 @@ class _CustomerAutocompleteState extends State<_CustomerAutocomplete> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  customer.name,
+                                  displayUpper(customer.name),
                                   style: theme.textTheme.titleSmall,
                                 ),
                                 Text(
-                                  '${customer.phone} · ${customer.city}',
+                                  '${customer.phone} · ${displayUpper(customer.city)}',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),

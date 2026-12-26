@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
@@ -26,7 +27,7 @@ import '../../../core/widgets/metric_tile.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/section_header.dart';
 
-enum ReportPeriod { today, week, month, year }
+enum ReportPeriod { today, week, month, year, custom }
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -37,8 +38,39 @@ class ReportsScreen extends ConsumerStatefulWidget {
 
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   var _period = ReportPeriod.month;
+  DateTimeRange? _customRange;
+
+  Future<void> _pickCustom() async {
+    Haptics.tap();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2015),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDateRange: _customRange,
+      helpText: 'Choose report dates',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _customRange = picked;
+      _period = ReportPeriod.custom;
+    });
+  }
 
   ({DateTime from, DateTime to}) _range(ReportPeriod period, DateTime now) {
+    if (period == ReportPeriod.custom && _customRange != null) {
+      return (
+        from: DateTime(
+          _customRange!.start.year,
+          _customRange!.start.month,
+          _customRange!.start.day,
+        ),
+        to: DateTime(
+          _customRange!.end.year,
+          _customRange!.end.month,
+          _customRange!.end.day,
+        ).add(const Duration(days: 1)),
+      );
+    }
     return switch (period) {
       ReportPeriod.today => (
         from: Insights.startOfDay(now),
@@ -55,6 +87,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       ReportPeriod.year => (
         from: Insights.startOfYear(now),
         to: Insights.startOfYear(DateTime(now.year + 1)),
+      ),
+      ReportPeriod.custom => (
+        from: Insights.startOfMonth(now),
+        to: Insights.startOfDay(now).add(const Duration(days: 1)),
       ),
     };
   }
@@ -165,19 +201,36 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           selected: _period,
                           onChanged: (value) {
                             Haptics.tap();
+                            if (value == ReportPeriod.custom) {
+                              _pickCustom();
+                              return;
+                            }
                             setState(() => _period = value);
                           },
-                          segments: const [
-                            AppSegment(
+                          segments: [
+                            const AppSegment(
                               value: ReportPeriod.today,
                               label: 'Today',
                             ),
-                            AppSegment(value: ReportPeriod.week, label: 'Week'),
-                            AppSegment(
+                            const AppSegment(
+                              value: ReportPeriod.week,
+                              label: 'Week',
+                            ),
+                            const AppSegment(
                               value: ReportPeriod.month,
                               label: 'Month',
                             ),
-                            AppSegment(value: ReportPeriod.year, label: 'Year'),
+                            const AppSegment(
+                              value: ReportPeriod.year,
+                              label: 'Year',
+                            ),
+                            AppSegment(
+                              value: ReportPeriod.custom,
+                              label: _customRange == null
+                                  ? 'Custom'
+                                  : '${Dates.date(_customRange!.start)} – '
+                                        '${Dates.date(_customRange!.end)}',
+                            ),
                           ],
                         ),
                         const SizedBox(height: Space.md),
@@ -325,6 +378,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                               ReportPeriod.week => 7,
                               ReportPeriod.month => 14,
                               ReportPeriod.year => 12,
+                              ReportPeriod.custom => 14,
                             },
                           ),
                         ),
@@ -442,6 +496,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             '${Dates.date(range.to.subtract(const Duration(days: 1)))}',
       ReportPeriod.month => Dates.month(range.from),
       ReportPeriod.year => '${range.from.year}',
+      ReportPeriod.custom =>
+        '${Dates.date(range.from)} – '
+            '${Dates.date(range.to.subtract(const Duration(days: 1)))}',
     };
   }
 
@@ -495,13 +552,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             Dates.date(bill.bookingDate),
             bill.isBulk ? 'Bulk' : 'Small',
             '${bill.bookingCount}',
-            bill.fromName,
-            bill.fromCity,
+            displayUpper(bill.fromName),
+            displayUpper(bill.fromCity),
             bill.fromPhone,
-            bill.toName,
-            bill.toCity,
+            displayUpper(bill.toName),
+            displayUpper(bill.toCity),
             bill.toPhone,
-            bill.source,
+            displayUpper(bill.source),
             bill.account,
             bill.actualKnown ? _rupeesText(bill.actualPaise) : 'Amount pending',
             _rupeesText(bill.paidPaise),
@@ -512,7 +569,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             bill.weightGrams == null
                 ? ''
                 : (bill.weightGrams! / 1000).toString(),
-            bill.remarks,
+            displayUpper(bill.remarks),
           ].map(_csvCell).join(','),
       ];
       final cache = await getTemporaryDirectory();

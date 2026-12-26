@@ -156,7 +156,7 @@ void main() {
       final container = await pumpView(tester, const InvoicesMobileView());
       await tester.tap(find.text('Select customer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ravi Kumar').last);
+      await tester.tap(find.text('RAVI KUMAR').last);
       await tester.pumpAndSettle();
       expect(find.text('Priced bills'), findsOneWidget);
       expect(find.text(Money.format(235000)), findsWidgets);
@@ -212,7 +212,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Prefilled from the bill: customer (consignee), bill no, facts seed.
-      expect(find.text('Consignee b1'), findsOneWidget);
+      expect(find.text('CONSIGNEE B1'), findsOneWidget);
       final fields = find.byType(TextFormField);
       expect(fields, findsNWidgets(4));
       // Tracking field (3rd) prefilled from the bill.
@@ -228,8 +228,8 @@ void main() {
       // Autocomplete: clear and type Meena's name fragment.
       await tester.enterText(fields.first, 'mee');
       await tester.pumpAndSettle();
-      expect(find.text('Meena S'), findsWidgets);
-      await tester.tap(find.text('Meena S').last);
+      expect(find.text('MEENA S'), findsWidgets);
+      await tester.tap(find.text('MEENA S').last);
       await tester.pumpAndSettle();
 
       // Manual override of the tracking id is saved as typed.
@@ -242,7 +242,10 @@ void main() {
 
       final saved = container.read(complaintsProvider);
       expect(saved, hasLength(1));
-      expect(saved.single.customerName, 'Meena S');
+      expect(
+        saved.single.customerName,
+        'MEENA S',
+      ); // new entries are saved in capitals
       expect(saved.single.billNo, 'CD-b1');
       expect(saved.single.trackingId, 'NKL000111');
     });

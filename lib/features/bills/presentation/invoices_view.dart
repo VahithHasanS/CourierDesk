@@ -7,6 +7,8 @@ import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/demo/statements.dart';
 import '../../../core/documents/bill_pdf.dart';
+import '../../../core/documents/invoice_issue.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
@@ -14,43 +16,6 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/customer_avatar.dart';
 import '../../../core/widgets/empty_state.dart';
-
-enum _InvoicePeriod { month, last30, year, custom }
-
-extension _InvoicePeriodLabel on _InvoicePeriod {
-  String get label => switch (this) {
-    _InvoicePeriod.month => 'This month',
-    _InvoicePeriod.last30 => 'Last 30 days',
-    _InvoicePeriod.year => 'This year',
-    _InvoicePeriod.custom => 'Custom…',
-  };
-}
-
-({DateTime from, DateTime to}) _invoiceRange(
-  _InvoicePeriod preset,
-  DateTimeRange? custom,
-  DateTime now,
-) {
-  final today = DateTime(now.year, now.month, now.day);
-  return switch (preset) {
-    _InvoicePeriod.month => (
-      from: DateTime(now.year, now.month, 1),
-      to: DateTime(now.year, now.month + 1, 0),
-    ),
-    _InvoicePeriod.last30 => (
-      from: today.subtract(const Duration(days: 29)),
-      to: today,
-    ),
-    _InvoicePeriod.year => (
-      from: DateTime(now.year),
-      to: DateTime(now.year, 12, 31),
-    ),
-    _InvoicePeriod.custom =>
-      custom == null
-          ? (from: DateTime(now.year, now.month, 1), to: today)
-          : (from: custom.start, to: custom.end),
-  };
-}
 
 /// Bills → Invoices segment (mobile): pick a customer and period, preview
 /// their priced bills, issue an auto-numbered invoice, then print, share
@@ -65,7 +30,7 @@ class InvoicesMobileView extends ConsumerStatefulWidget {
 
 class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
   String? _customerId;
-  _InvoicePeriod _period = _InvoicePeriod.month;
+  InvoicePeriod _period = InvoicePeriod.today;
   DateTimeRange? _customRange;
 
   Future<void> _pickCustom() async {
@@ -78,83 +43,46 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
     if (range == null) return;
     setState(() {
       _customRange = range;
-      _period = _InvoicePeriod.custom;
+      _period = InvoicePeriod.custom;
     });
   }
 
   String get _customLabel => _customRange == null
-      ? _InvoicePeriod.custom.label
+      ? InvoicePeriod.custom.label
       : '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}';
-
-  List<Customer> _billableCustomers(
-    List<Customer> customers,
-    List<Bill> bills,
-  ) {
-    final withBills = {for (final bill in bills) bill.customerId};
-    return [
-      for (final customer in customers)
-        if (withBills.contains(customer.id)) customer,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-  }
 
   Invoice? _draft(
     Customer customer,
     List<Bill> bills,
     List<Invoice> existing, {
     required String id,
-  }) {
-    final range = _invoiceRange(_period, _customRange, DateTime.now());
-    return Statements.buildInvoice(
-      id: id,
-      number: Statements.nextInvoiceNumber(existing, DateTime.now()),
-      customer: customer,
-      bills: bills,
-      from: range.from,
-      toInclusive: range.to,
-      createdAt: DateTime.now(),
-    );
-  }
+  }) => buildInvoiceDraft(
+    customer,
+    bills,
+    existing,
+    period: _period,
+    customRange: _customRange,
+    id: id,
+  );
 
-  Future<void> _pickCustomer(List<Customer> billable) async {
+  Future<void> _pickCustomer(List<Customer> selectable) async {
     Haptics.tap();
     final picked = await showModalBottomSheet<Customer>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => _CustomerPickerSheet(customers: billable),
+      builder: (sheetContext) => _CustomerPickerSheet(customers: selectable),
     );
     if (picked == null) return;
     setState(() => _customerId = picked.id);
   }
 
-  void _create(Customer customer, List<Bill> bills, List<Invoice> existing) {
-    final draft = _draft(
-      customer,
-      bills,
-      existing,
-      id: 'inv-${DateTime.now().microsecondsSinceEpoch}',
-    )!;
-    if (draft.lines.isEmpty) {
-      Haptics.warning();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'No priced bills for ${customer.name} in this period yet.',
-          ),
-        ),
-      );
-      return;
-    }
-    Haptics.success();
-    ref.read(invoicesProvider.notifier).add(draft);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Invoice ${draft.number} issued · '
-          '${Money.format(draft.subtotalPaise)} for ${customer.name}.',
-        ),
-      ),
-    );
-  }
+  void _create(Customer customer) => issueInvoice(
+    context,
+    ref,
+    customer,
+    period: _period,
+    customRange: _customRange,
+  );
 
   Widget _fact(String label, String value, {Color? tone}) {
     final theme = Theme.of(context);
@@ -189,7 +117,7 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
     final bills = ref.watch(billsProvider);
     final customers = ref.watch(customersProvider);
     final invoices = ref.watch(invoicesProvider);
-    final billable = _billableCustomers(customers, bills);
+    final billable = invoiceCustomers(customers);
     final customer = _customerId == null
         ? null
         : billable.where((c) => c.id == _customerId).firstOrNull;
@@ -226,7 +154,9 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
                 const SizedBox(width: Space.sm),
                 Expanded(
                   child: Text(
-                    customer?.name ?? 'Select customer',
+                    customer == null
+                        ? 'Select customer'
+                        : displayUpper(customer.name),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -249,17 +179,17 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final preset in _InvoicePeriod.values) ...[
+              for (final preset in InvoicePeriod.values) ...[
                 ChoiceChip(
                   label: Text(
-                    preset == _InvoicePeriod.custom
+                    preset == InvoicePeriod.custom
                         ? _customLabel
                         : preset.label,
                   ),
                   selected: _period == preset,
                   onSelected: (_) {
                     Haptics.tap();
-                    if (preset == _InvoicePeriod.custom) {
+                    if (preset == InvoicePeriod.custom) {
                       _pickCustom();
                     } else {
                       setState(() => _period = preset);
@@ -278,7 +208,7 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Preview · ${customer!.name}',
+                  'Preview · ${displayUpper(customer!.name)}',
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: Space.sm),
@@ -300,7 +230,7 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
                   ),
                 const SizedBox(height: Space.xs),
                 FilledButton.icon(
-                  onPressed: () => _create(customer, bills, invoices),
+                  onPressed: () => _create(customer),
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Create invoice'),
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
@@ -347,7 +277,7 @@ class _InvoicesMobileViewState extends ConsumerState<InvoicesMobileView> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${invoice.customerName} · '
+                        '${displayUpper(invoice.customerName)} · '
                         '${Dates.date(invoice.fromDate)} – ${Dates.date(invoice.toDate)} · '
                         '${invoice.billCount} bill${invoice.billCount == 1 ? '' : 's'}',
                         maxLines: 1,
@@ -427,15 +357,15 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                       for (final customer in visible)
                         ListTile(
                           leading: CustomerAvatar(
-                            name: customer.name,
+                            name: displayUpper(customer.name),
                             customer: customer,
                             size: 38,
                           ),
-                          title: Text(customer.name),
+                          title: Text(displayUpper(customer.name)),
                           subtitle: Text(
                             [
                               customer.phone,
-                              customer.city,
+                              displayUpper(customer.city),
                             ].where((s) => s.isNotEmpty).join(' · '),
                           ),
                           onTap: () => Navigator.of(context).pop(customer),
@@ -498,7 +428,7 @@ Future<void> showInvoiceDetailSheet(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${line.billNo} · ${line.toName}',
+                              '${line.billNo} · ${displayUpper(line.toName)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
@@ -506,7 +436,7 @@ Future<void> showInvoiceDetailSheet(
                               ),
                             ),
                             Text(
-                              '${Dates.date(line.date)} · ${line.toCity}'
+                              '${Dates.date(line.date)} · ${displayUpper(line.toCity)}'
                               '${line.paidPaise > 0 ? ' · paid ${Money.format(line.paidPaise)}' : ''}',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
@@ -617,7 +547,7 @@ Future<void> showInvoiceDetailSheet(
                       title: const Text('Delete invoice?'),
                       content: Text(
                         'Delete invoice ${invoice.number} for '
-                        '${invoice.customerName}? The number will not '
+                        '${displayUpper(invoice.customerName)}? The number will not '
                         'be reused.',
                       ),
                       actions: [

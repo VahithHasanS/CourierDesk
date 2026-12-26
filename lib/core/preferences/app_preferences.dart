@@ -216,8 +216,18 @@ class AppPreferences {
         _prefs.setBool('reminder_quiet', prefs.quietHours),
       ]);
 
-  String get businessName =>
-      _prefs.getString(_kBusinessName) ?? 'PC-4 Courier Desk';
+  static const defaultBusinessName =
+      'The Professional Courier PC-4 Namakkal Trichy Road';
+
+  String get businessName {
+    final stored = _prefs.getString(_kBusinessName);
+    // Upgrade the old factory default without touching any custom name the
+    // owner may have saved in Business profile.
+    if (stored == null || stored == 'PC-4 Courier Desk') {
+      return defaultBusinessName;
+    }
+    return stored;
+  }
 
   Future<void> setBusinessName(String value) =>
       _prefs.setString(_kBusinessName, value);

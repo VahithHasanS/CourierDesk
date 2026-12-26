@@ -98,7 +98,7 @@ void main() {
       // ADR-014: 25% = 2500 bp until the branch edits it in Settings.
       expect(setup.commissionRateBp, 2500);
       expect(setup.hasCommission, isTrue);
-      expect(setup.businessName, 'PC-4 Courier Desk');
+      expect(setup.businessName, AppPreferences.defaultBusinessName);
     });
 
     test('onboarding stores name and rate once', () async {
@@ -107,12 +107,12 @@ void main() {
       await container
           .read(setupControllerProvider.notifier)
           .completeOnboarding(
-            businessName: '  PC-4 Courier Desk  ',
+            businessName: '  ${AppPreferences.defaultBusinessName}  ',
             commissionRateBp: 2000,
           );
 
       final setup = container.read(setupControllerProvider);
-      expect(setup.businessName, 'PC-4 Courier Desk');
+      expect(setup.businessName, AppPreferences.defaultBusinessName);
       expect(setup.commissionRateBp, 2000);
       expect(setup.hasCommission, isTrue);
       expect(setup.onboardingCompleted, isTrue);

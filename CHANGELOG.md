@@ -4,6 +4,15 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 
 ## [Unreleased]
 
+### Added — Client batch (2026-12-26, ADR-040)
+
+- WhatsApp acknowledgement rewritten: "Hello Sir/Madam, <name>", bold editable business-profile branding, From name+city → To name+city, Status, Tracking ID and thank-you; bill number and amount removed. The same plain-text message is available over SMS for numbers without WhatsApp, and phone numbers open the dialler in small bills and customer profiles.
+- Business text is entered and saved in capitals; existing records display in capitals on screen and in PDFs without rewriting stored data. The default business name is "The Professional Courier PC-4 Namakkal Trichy Road" (legacy "PC-4 Courier Desk" prefs upgrade automatically).
+- Invoices: Today (daily) preset plus Custom range; every customer is selectable, including customers with no bills yet (bills match by customer id or sender name); invoice issue is also reachable from the customer profile. Applies to small and bulk bills.
+- Customers can be added, edited share the same form, and deleted with an explicit choice: customer only (bills and history kept) or customer plus all linked bills.
+- Reports gain a Custom date range alongside Today/Week/Month/Year on mobile and desktop.
+
+
 ### Changed — Post-release UI and sync follow-ups (2026-12-15)
 
 - Bill detail (mobile small/bulk and desktop Overview) reordered: the three summary containers first, then payments, details, tracking id, tracking timeline, actions and activity (small); documents → payments → details → actions → activity (bulk).

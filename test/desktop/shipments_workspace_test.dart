@@ -245,8 +245,16 @@ void main() {
         find.descendant(of: strip, matching: find.text('Moving')),
         findsOneWidget,
       );
+      // Two moving bills, so "2" appears in Moving and (once 7 days old) in
+      // Stuck 7d+ as well; assert both the label and the count.
       expect(
         find.descendant(of: strip, matching: find.text('2')),
+        findsWidgets,
+      );
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'2 moving, 0 out for delivery, 1 delivered'),
+        ),
         findsOneWidget,
       );
       expect(

@@ -5,8 +5,9 @@ import 'package:printing/printing.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
-import '../../../core/demo/statements.dart';
 import '../../../core/documents/bill_pdf.dart';
+import '../../../core/documents/invoice_issue.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
@@ -16,43 +17,6 @@ import '../../../core/widgets/desktop/desktop_filter_menu_button.dart';
 import '../../../core/widgets/desktop/desktop_stats_strip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
-
-enum _InvoicePeriod { month, last30, year, custom }
-
-extension _InvoicePeriodLabel on _InvoicePeriod {
-  String get label => switch (this) {
-    _InvoicePeriod.month => 'This month',
-    _InvoicePeriod.last30 => 'Last 30 days',
-    _InvoicePeriod.year => 'This year',
-    _InvoicePeriod.custom => 'Custom…',
-  };
-}
-
-({DateTime from, DateTime to}) _invoiceRange(
-  _InvoicePeriod preset,
-  DateTimeRange? custom,
-  DateTime now,
-) {
-  final today = DateTime(now.year, now.month, now.day);
-  return switch (preset) {
-    _InvoicePeriod.month => (
-      from: DateTime(now.year, now.month, 1),
-      to: DateTime(now.year, now.month + 1, 0),
-    ),
-    _InvoicePeriod.last30 => (
-      from: today.subtract(const Duration(days: 29)),
-      to: today,
-    ),
-    _InvoicePeriod.year => (
-      from: DateTime(now.year),
-      to: DateTime(now.year, 12, 31),
-    ),
-    _InvoicePeriod.custom =>
-      custom == null
-          ? (from: DateTime(now.year, now.month, 1), to: today)
-          : (from: custom.start, to: custom.end),
-  };
-}
 
 /// Desktop Invoices workspace: pick a customer and period, preview their
 /// priced bills, issue an auto-numbered invoice (lines frozen at issue),
@@ -68,7 +32,7 @@ class InvoicesDesktopWorkspace extends ConsumerStatefulWidget {
 class _InvoicesDesktopWorkspaceState
     extends ConsumerState<InvoicesDesktopWorkspace> {
   String? _customerId;
-  _InvoicePeriod _period = _InvoicePeriod.month;
+  InvoicePeriod _period = InvoicePeriod.today;
   DateTimeRange? _customRange;
   String? _selectedId;
 
@@ -82,72 +46,37 @@ class _InvoicesDesktopWorkspaceState
     if (range == null) return;
     setState(() {
       _customRange = range;
-      _period = _InvoicePeriod.custom;
+      _period = InvoicePeriod.custom;
     });
   }
 
   String get _customLabel => _customRange == null
-      ? _InvoicePeriod.custom.label
+      ? InvoicePeriod.custom.label
       : '${Dates.date(_customRange!.start)} – ${Dates.date(_customRange!.end)}';
-
-  /// Customers who have at least one bill (the only ones an invoice can
-  /// be issued for), newest bookers first by name for a stable menu.
-  List<Customer> _billableCustomers(
-    List<Customer> customers,
-    List<Bill> bills,
-  ) {
-    final withBills = {for (final bill in bills) bill.customerId};
-    return [
-      for (final customer in customers)
-        if (withBills.contains(customer.id)) customer,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-  }
 
   Invoice? _draft(
     Customer customer,
     List<Bill> bills,
     List<Invoice> existing, {
     required String id,
-  }) {
-    final range = _invoiceRange(_period, _customRange, DateTime.now());
-    return Statements.buildInvoice(
-      id: id,
-      number: Statements.nextInvoiceNumber(existing, DateTime.now()),
-      customer: customer,
-      bills: bills,
-      from: range.from,
-      toInclusive: range.to,
-      createdAt: DateTime.now(),
-    );
-  }
+  }) => buildInvoiceDraft(
+    customer,
+    bills,
+    existing,
+    period: _period,
+    customRange: _customRange,
+    id: id,
+  );
 
-  void _create(Customer customer, List<Bill> bills, List<Invoice> existing) {
-    final draft = _draft(
+  void _create(Customer customer) {
+    final created = issueInvoice(
+      context,
+      ref,
       customer,
-      bills,
-      existing,
-      id: 'inv-${DateTime.now().microsecondsSinceEpoch}',
-    )!;
-    if (draft.lines.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'No priced bills for ${customer.name} in this period yet.',
-          ),
-        ),
-      );
-      return;
-    }
-    ref.read(invoicesProvider.notifier).add(draft);
-    setState(() => _selectedId = draft.id);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Invoice ${draft.number} issued · '
-          '${Money.format(draft.subtotalPaise)} for ${customer.name}.',
-        ),
-      ),
+      period: _period,
+      customRange: _customRange,
     );
+    if (created != null) setState(() => _selectedId = created.id);
   }
 
   Future<void> _print(Invoice invoice) async {
@@ -173,7 +102,7 @@ class _InvoicesDesktopWorkspaceState
       builder: (context) => AlertDialog(
         title: const Text('Delete invoice?'),
         content: Text(
-          'Delete invoice ${invoice.number} for ${invoice.customerName} '
+          'Delete invoice ${invoice.number} for ${displayUpper(invoice.customerName)} '
           '(${Money.format(invoice.subtotalPaise)})? The number will not '
           'be reused.',
         ),
@@ -201,7 +130,7 @@ class _InvoicesDesktopWorkspaceState
     final bills = ref.watch(billsProvider);
     final customers = ref.watch(customersProvider);
     final invoices = ref.watch(invoicesProvider);
-    final billable = _billableCustomers(customers, bills);
+    final billable = invoiceCustomers(customers);
     final customer = _customerId == null
         ? null
         : billable.where((c) => c.id == _customerId).firstOrNull;
@@ -229,9 +158,7 @@ class _InvoicesDesktopWorkspaceState
               '${invoices.length} issued · ${Money.format(billedTotal)} billed',
           actions: [
             FilledButton.icon(
-              onPressed: customer == null
-                  ? null
-                  : () => _create(customer, bills, invoices),
+              onPressed: customer == null ? null : () => _create(customer),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Create invoice'),
             ),
@@ -243,22 +170,26 @@ class _InvoicesDesktopWorkspaceState
             children: [
               DesktopFilterMenuButton(
                 icon: Icons.person_outline_rounded,
-                label: customer?.name ?? 'Select customer',
+                label: customer == null
+                    ? 'Select customer'
+                    : displayUpper(customer.name),
                 active: customer != null,
                 onSelected: (id) => setState(() => _customerId = id),
-                items: [for (final c in billable) (c.id, c.name, null)],
+                items: [
+                  for (final c in billable) (c.id, displayUpper(c.name), null),
+                ],
                 onClear: customer == null
                     ? null
                     : () => setState(() => _customerId = null),
               ),
-              for (final preset in _InvoicePeriod.values)
+              for (final preset in InvoicePeriod.values)
                 DesktopFilterChip(
-                  label: preset == _InvoicePeriod.custom
+                  label: preset == InvoicePeriod.custom
                       ? _customLabel
                       : preset.label,
                   selected: _period == preset,
                   onTap: () {
-                    if (preset == _InvoicePeriod.custom) {
+                    if (preset == InvoicePeriod.custom) {
                       _pickCustom();
                     } else {
                       setState(() => _period = preset);
@@ -271,7 +202,7 @@ class _InvoicesDesktopWorkspaceState
         if (preview != null)
           DesktopStatsStrip(
             semanticsLabel:
-                'Preview for ${customer!.name}: ${preview.billCount} priced '
+                'Preview for ${displayUpper(customer!.name)}: ${preview.billCount} priced '
                 'bills totalling ${Money.format(preview.subtotalPaise)}, '
                 '${preview.excludedPendingCount} amount pending excluded. '
                 'Nothing is issued until you create the invoice.',
@@ -347,8 +278,8 @@ class _InvoicesDesktopWorkspaceState
                   label: 'Customer',
                   width: 160,
                   minWidth: 112,
-                  sortKey: (i) => i.customerName,
-                  cell: (context, i) => Text(i.customerName),
+                  sortKey: (i) => displayUpper(i.customerName),
+                  cell: (context, i) => Text(displayUpper(i.customerName)),
                 ),
                 DesktopGridColumn(
                   id: 'period',
@@ -500,7 +431,7 @@ class _InvoiceDetail extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${invoice.customerName} · ${Dates.date(invoice.fromDate)} – ${Dates.date(invoice.toDate)}',
+            '${displayUpper(invoice.customerName)} · ${Dates.date(invoice.fromDate)} – ${Dates.date(invoice.toDate)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -534,7 +465,7 @@ class _InvoiceDetail extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${line.billNo} · ${line.toName}',
+                          '${line.billNo} · ${displayUpper(line.toName)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
@@ -542,7 +473,7 @@ class _InvoiceDetail extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${Dates.date(line.date)} · ${line.toCity}'
+                          '${Dates.date(line.date)} · ${displayUpper(line.toCity)}'
                           '${line.paidPaise > 0 ? ' · paid ${Money.format(line.paidPaise)}' : ''}',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: scheme.onSurfaceVariant,

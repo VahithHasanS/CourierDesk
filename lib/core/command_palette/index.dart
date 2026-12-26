@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/shell/desktop/desktop_destination.dart';
 import '../demo/demo_providers.dart';
+import '../utils/display_case.dart';
 import '../demo/models.dart';
 import '../providers/app_providers.dart';
 import '../settings/theme_controller.dart';
@@ -113,8 +114,8 @@ List<CommandItem> buildCommandItems({
         id: 'bill-${bill.id}',
         label: bill.billNo,
         subtitle: [
-          bill.fromName,
-          if (bill.toCity.isNotEmpty) 'to ${bill.toCity}',
+          displayUpper(bill.fromName),
+          if (bill.toCity.isNotEmpty) 'to ${displayUpper(bill.toCity)}',
           Money.format(bill.actualPaise),
         ].join(' · '),
         icon: bill.isBulk
@@ -135,8 +136,8 @@ List<CommandItem> buildCommandItems({
     for (final customer in _recent(customers, (c) => c.lastBooking))
       CommandItem(
         id: 'customer-${customer.id}',
-        label: customer.name,
-        subtitle: [customer.phone, customer.city].join(' · '),
+        label: displayUpper(customer.name),
+        subtitle: [customer.phone, displayUpper(customer.city)].join(' · '),
         icon: Icons.people_alt_outlined,
         group: CommandGroup.customers,
         keywords: [customer.phone, customer.city, customer.account],
@@ -145,7 +146,7 @@ List<CommandItem> buildCommandItems({
     for (final complaint in _recent(complaints, (c) => c.createdAt))
       CommandItem(
         id: 'complaint-${complaint.id}',
-        label: complaint.customerName,
+        label: displayUpper(complaint.customerName),
         subtitle:
             '${complaint.category} · ${complaint.status.name} · ${complaint.description}',
         icon: Icons.support_agent_outlined,

@@ -110,15 +110,15 @@ void main() {
 
   testWidgets('lists complaints newest first with a summary', (tester) async {
     await pump(tester);
-    expect(find.text('Ravi Kumar'), findsOneWidget);
-    expect(find.text('Meena S'), findsOneWidget);
-    expect(find.text('Karthik R'), findsOneWidget);
+    expect(find.text('RAVI KUMAR'), findsOneWidget);
+    expect(find.text('MEENA S'), findsOneWidget);
+    expect(find.text('KARTHIK R'), findsOneWidget);
     expect(
       find.textContaining('3 total · 2 open · 1 high priority'),
       findsOneWidget,
     );
-    final raviY = tester.getTopLeft(find.text('Ravi Kumar')).dy;
-    final meenaY = tester.getTopLeft(find.text('Meena S')).dy;
+    final raviY = tester.getTopLeft(find.text('RAVI KUMAR')).dy;
+    final meenaY = tester.getTopLeft(find.text('MEENA S')).dy;
     expect(raviY, lessThan(meenaY));
     expect(tester.takeException(), isNull);
   });
@@ -127,24 +127,24 @@ void main() {
     await pump(tester);
     await tester.tap(find.textContaining('Resolved ·'));
     await tester.pump();
-    expect(find.text('Karthik R'), findsOneWidget);
-    expect(find.text('Ravi Kumar'), findsNothing);
+    expect(find.text('KARTHIK R'), findsOneWidget);
+    expect(find.text('RAVI KUMAR'), findsNothing);
 
     await tester.tap(find.text('All'));
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'damage');
     await tester.pump();
-    expect(find.text('Meena S'), findsOneWidget);
-    expect(find.text('Ravi Kumar'), findsNothing);
+    expect(find.text('MEENA S'), findsOneWidget);
+    expect(find.text('RAVI KUMAR'), findsNothing);
   });
 
   testWidgets('selecting a complaint shows its detail', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Ravi Kumar'));
+    await tester.tap(find.text('RAVI KUMAR'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     // Description now shows in every grid row as well as the detail pane.
-    expect(find.text('Parcel delayed'), findsWidgets);
+    expect(find.text('PARCEL DELAYED'), findsWidgets);
     expect(find.textContaining('bill CD-2612-0001'), findsOneWidget);
     expect(find.text('Start follow-up'), findsOneWidget);
     expect(find.text('Resolve'), findsOneWidget);
@@ -154,7 +154,7 @@ void main() {
     tester,
   ) async {
     final container = await pump(tester);
-    await tester.tap(find.text('Ravi Kumar'));
+    await tester.tap(find.text('RAVI KUMAR'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
@@ -284,7 +284,7 @@ void main() {
       );
       expect(find.text('Overdue 3d'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Parcel arrived damaged'), findsOneWidget);
+      expect(find.text('PARCEL ARRIVED DAMAGED'), findsOneWidget);
     });
   });
 

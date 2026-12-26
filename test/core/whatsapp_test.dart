@@ -1,5 +1,8 @@
 import 'package:courierdesk/core/demo/models.dart';
+import 'package:courierdesk/core/utils/display_case.dart';
+import 'package:courierdesk/core/utils/phone.dart';
 import 'package:courierdesk/core/utils/whatsapp.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Bill smallBill({
@@ -32,6 +35,8 @@ Bill smallBill({
 }
 
 void main() {
+  const brand = 'The Professional Courier PC-4 Namakkal Trichy Road';
+
   group('normalizeWhatsAppNumber', () {
     test('10-digit Indian mobile gains 91', () {
       expect(normalizeWhatsAppNumber('9842011223'), '919842011223');
@@ -55,36 +60,64 @@ void main() {
     });
   });
 
-  group('whatsappMessageForBill', () {
-    test('in-transit message carries status, refs and balance', () {
-      final message = whatsappMessageForBill(
-        smallBill(),
-        businessName: 'PC-4 Courier Desk',
+  group('customer message template (WhatsApp + SMS)', () {
+    test('in-transit message omits bill no and amount, uses Sir/Madam and bold brand', () {
+      final message = whatsappMessageForBill(smallBill(), businessName: brand);
+      expect(message, contains('Hello Sir/Madam, SHAJAHAN'));
+      expect(
+        message,
+        contains('*THE PROFESSIONAL COURIER PC-4 NAMAKKAL TRICHY ROAD*'),
       );
-      expect(message, contains('Hello Shajahan'));
-      expect(message, contains('CD-2612-0001'));
-      expect(message, contains('Status: In transit'));
+      expect(message, contains('From ZARIRA NAMAKKAL to SHAJAHAN SALEM'));
+      expect(message, contains('Status: IN TRANSIT'));
       expect(message, contains('Tracking ID: NKL637001'));
-      expect(message, contains('due'));
-      expect(message, isNot(contains('has been delivered')));
+      expect(message, contains('Thank you for booking with *'));
+      expect(message, isNot(contains('CD-2612-0001')));
+      expect(message, isNot(contains('₹')));
+      expect(message, isNot(contains('100.00')));
+      expect(message, isNot(contains('60.00')));
+    });
+
+    test('amount-pending bills keep the same status-first template', () {
+      final message = whatsappMessageForBill(
+        smallBill(actualKnown: false),
+        businessName: brand,
+      );
+      expect(message, contains('Status: IN TRANSIT'));
+      expect(message, isNot(contains('₹0')));
+      expect(message, isNot(contains('to be confirmed')));
     });
 
     test('delivered message is the delivery acknowledgment', () {
       final message = whatsappMessageForBill(
         smallBill(status: ShipmentStatus.delivered),
-        businessName: 'PC-4 Courier Desk',
+        businessName: brand,
       );
-      expect(message, contains('has been delivered'));
+      expect(message, contains('your parcel has been delivered'));
+      expect(message, contains('Status: DELIVERED'));
       expect(message, contains('Thank you for booking'));
     });
 
-    test('amount-pending bills say so instead of ₹0', () {
-      final message = whatsappMessageForBill(
-        smallBill(actualKnown: false),
-        businessName: 'PC-4 Courier Desk',
+    test('SMS uses the exact same copy without WhatsApp markdown', () {
+      final wa = whatsappMessageForBill(smallBill(), businessName: brand);
+      final sms = smsMessageForBill(smallBill(), businessName: brand);
+      expect(sms, wa.replaceAll('*', ''));
+      expect(sms, isNot(contains('*')));
+      expect(sms, contains('Hello Sir/Madam, SHAJAHAN'));
+      expect(smsUri('919842011223', sms).scheme, 'sms');
+      expect(smsUri('919842011223', sms).queryParameters['body'], sms);
+    });
+
+    test('profile greeting carries Sir/Madam and bold brand', () {
+      final wa = customerGreetingMessage('zarira', businessName: brand);
+      final sms = customerGreetingMessage(
+        'zarira',
+        businessName: brand,
+        bold: false,
       );
-      expect(message, contains('to be confirmed'));
-      expect(message, isNot(contains('₹0')));
+      expect(wa, contains('Hello Sir/Madam, ZARIRA.'));
+      expect(wa, contains('*THE PROFESSIONAL COURIER'));
+      expect(sms, isNot(contains('*')));
     });
   });
 
@@ -105,12 +138,17 @@ void main() {
       final message = whatsappMessageForDocument(
         bill,
         doc,
-        businessName: 'PC-4 Courier Desk',
+        businessName: brand,
       );
-      expect(message, contains('Hello Meena'));
-      expect(message, contains('Erode'));
-      expect(message, contains('Out for delivery'));
-      expect(message, contains('NKL82X'));
+      expect(message, contains('Hello Sir/Madam, MEENA'));
+      expect(message, contains('From ZARIRA NAMAKKAL to MEENA ERODE'));
+      expect(message, contains('Status: OUT FOR DELIVERY'));
+      expect(message, contains('Tracking ID: NKL82X'));
+      expect(message, isNot(contains('CD-2612-0001')));
+      expect(
+        smsMessageForDocument(bill, doc, businessName: brand),
+        message.replaceAll('*', ''),
+      );
       expect(normalizeWhatsAppNumber(doc.toPhone), '919000011111');
     });
   });
@@ -120,5 +158,34 @@ void main() {
     expect(uri.host, 'wa.me');
     expect(uri.path, '/919842011223');
     expect(uri.queryParameters['text'], 'Hello there\nBill 1');
+  });
+
+  group('phone dial redirect', () {
+    test('builds a tel: URI for local and international numbers', () {
+      expect(phoneCallUri('98420 11223').toString(), 'tel:9842011223');
+      expect(phoneCallUri('+91 98420 11223').toString(), 'tel:+919842011223');
+      expect(phoneCallUri('').toString(), 'tel:');
+    });
+  });
+
+  group('uppercase entry and display', () {
+    test('formatter converts mixed-case typing and paste', () {
+      const formatter = UpperCaseTextFormatter();
+      final result = formatter.formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(
+          text: 'zarira nAmAkKaL 637001',
+          selection: TextSelection.collapsed(offset: 23),
+        ),
+      );
+      expect(result.text, 'ZARIRA NAMAKKAL 637001');
+      expect(result.selection, const TextSelection.collapsed(offset: 23));
+    });
+
+    test('displayUpper preserves null/empty and uppercases legacy rows', () {
+      expect(displayUpper(null), '');
+      expect(displayUpper(''), '');
+      expect(displayUpper('Shajahan'), 'SHAJAHAN');
+    });
   });
 }

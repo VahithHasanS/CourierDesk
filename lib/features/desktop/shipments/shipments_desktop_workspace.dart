@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/utils/date_formatters.dart';
@@ -49,8 +50,8 @@ class _ShipmentsDesktopWorkspaceState
       if (term.isEmpty) return true;
       return [
         bill.billNo,
-        bill.toName,
-        bill.toCity,
+        displayUpper(bill.toName),
+        displayUpper(bill.toCity),
         bill.awb ?? '',
         bill.trackingId ?? '',
         bill.toPhone,
@@ -221,17 +222,19 @@ class _ShipmentsDesktopWorkspaceState
                   label: 'Customer',
                   width: 150,
                   minWidth: 114,
-                  sortKey: (bill) => bill.toName,
-                  cell: (context, bill) =>
-                      Text(bill.toName.isEmpty ? '—' : bill.toName),
+                  sortKey: (bill) => displayUpper(bill.toName),
+                  cell: (context, bill) => Text(
+                    bill.toName.isEmpty ? '—' : displayUpper(bill.toName),
+                  ),
                 ),
                 DesktopGridColumn(
                   id: 'route',
                   label: 'Route',
                   width: 160,
                   minWidth: 160,
-                  sortKey: (bill) => bill.toCity,
-                  cell: (context, bill) => Text(bill.routeSummary),
+                  sortKey: (bill) => displayUpper(bill.toCity),
+                  cell: (context, bill) =>
+                      Text(displayUpper(bill.routeSummary)),
                 ),
                 DesktopGridColumn(
                   id: 'tracking',

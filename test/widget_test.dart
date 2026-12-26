@@ -48,7 +48,10 @@ void main() {
       },
     );
 
-    expect(find.text('PC-4 Courier Desk'), findsOneWidget);
+    expect(
+      find.text(AppPreferences.defaultBusinessName.toUpperCase()),
+      findsOneWidget,
+    );
     expect(find.text('This month'), findsOneWidget);
     expect(find.text('Needs attention'), findsOneWidget);
     expect(find.text('Home'), findsWidgets);

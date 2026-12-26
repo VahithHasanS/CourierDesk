@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
+import '../../../core/settings/setup_controller.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/phone.dart';
 import '../../../core/utils/whatsapp.dart';
 import '../../../core/widgets/desktop/data_grid/desktop_data_grid.dart';
 import '../../../core/widgets/desktop/desktop_filter_menu_button.dart';
@@ -15,10 +18,16 @@ import '../../../core/widgets/desktop/desktop_search_field.dart';
 import '../../../core/widgets/desktop/desktop_filter_chip.dart';
 import '../../../core/widgets/desktop/desktop_workspace_header.dart';
 import '../../../core/widgets/desktop/master_detail_scaffold.dart';
-import '../../bills/presentation/bill_detail_screen.dart' show openWhatsAppFor;
+import '../../../core/documents/invoice_issue.dart' show showIssueInvoiceSheet;
+import '../../bills/presentation/bill_detail_screen.dart'
+    show openSmsFor, openWhatsAppFor;
 import '../../customers/presentation/customer_detail_screen.dart';
-import '../../customers/presentation/customers_screen.dart'
-    show showAddCustomerSheet;
+import '../../customers/presentation/customer_edit.dart'
+    show
+        CustomerDeleteMode,
+        confirmDeleteCustomer,
+        showAddCustomerSheet,
+        showEditCustomerSheet;
 import 'customers_stats_strip.dart';
 
 /// Desktop Customers workspace: the customer grid with search, account and
@@ -97,6 +106,14 @@ class _CustomersDesktopWorkspaceState
 
   bool _isCompact(BuildContext context) =>
       MediaQuery.sizeOf(context).width < 1000;
+
+  Future<void> _delete(BuildContext context, Customer customer) async {
+    final mode = await confirmDeleteCustomer(context, ref, customer);
+    if (mode == null || !mounted) return;
+    await ref
+        .read(customersProvider.notifier)
+        .delete(customer.id, deleteBills: mode == CustomerDeleteMode.withBills);
+  }
 
   Future<void> _copyPhone(Customer customer) async {
     await Clipboard.setData(ClipboardData(text: customer.phone));
@@ -228,22 +245,71 @@ class _CustomersDesktopWorkspaceState
                   onRun: (context, customer) => openWhatsAppFor(
                     context,
                     customer.phone,
-                    'Hello ${customer.name},',
+                    customerGreetingMessage(
+                      customer.name,
+                      businessName: ref
+                          .read(setupControllerProvider)
+                          .businessName,
+                    ),
                   ),
+                ),
+                DesktopGridAction(
+                  id: 'sms',
+                  label: 'SMS',
+                  icon: Icons.sms_outlined,
+                  available: (customer) => hasWhatsAppNumber(customer.phone),
+                  onRun: (context, customer) => openSmsFor(
+                    context,
+                    customer.phone,
+                    customerGreetingMessage(
+                      customer.name,
+                      businessName: ref
+                          .read(setupControllerProvider)
+                          .businessName,
+                      bold: false,
+                    ),
+                  ),
+                ),
+                DesktopGridAction(
+                  id: 'call',
+                  label: 'Call',
+                  icon: Icons.call_outlined,
+                  available: (customer) => customer.phone.trim().isNotEmpty,
+                  onRun: (context, customer) async {
+                    final ok = await openPhoneDialer(customer.phone);
+                    if (!context.mounted || ok) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not open the phone dialer.'),
+                      ),
+                    );
+                  },
+                ),
+                DesktopGridAction(
+                  id: 'invoice',
+                  label: 'Invoice',
+                  icon: Icons.description_outlined,
+                  onRun: (context, customer) =>
+                      showIssueInvoiceSheet(context, ref, customer),
+                ),
+                DesktopGridAction(
+                  id: 'edit',
+                  label: 'Edit',
+                  icon: Icons.edit_outlined,
+                  onRun: (context, customer) =>
+                      showEditCustomerSheet(context, ref, customer),
+                ),
+                DesktopGridAction(
+                  id: 'delete',
+                  label: 'Delete',
+                  icon: Icons.delete_outline_rounded,
+                  onRun: (context, customer) => _delete(context, customer),
                 ),
                 DesktopGridAction(
                   id: 'copy',
                   label: 'Copy phone',
                   icon: Icons.copy_rounded,
                   onRun: (context, customer) => _copyPhone(customer),
-                ),
-                DesktopGridAction(
-                  id: 'bills',
-                  label: 'Bills',
-                  icon: Icons.receipt_long_outlined,
-                  onRun: (context, customer) => ref
-                      .read(selectedCustomerIdProvider.notifier)
-                      .select(customer.id),
                 ),
               ],
               columns: [
@@ -252,8 +318,9 @@ class _CustomersDesktopWorkspaceState
                   label: 'Name',
                   width: 170,
                   minWidth: 112,
-                  sortKey: (customer) => customer.name,
-                  cell: (context, customer) => Text(customer.name),
+                  sortKey: (customer) => displayUpper(customer.name),
+                  cell: (context, customer) =>
+                      Text(displayUpper(customer.name)),
                 ),
                 DesktopGridColumn(
                   id: 'phone',
@@ -268,15 +335,17 @@ class _CustomersDesktopWorkspaceState
                   label: 'City',
                   width: 120,
                   minWidth: 84,
-                  sortKey: (customer) => customer.city,
-                  cell: (context, customer) => Text(customer.city),
+                  sortKey: (customer) => displayUpper(customer.city),
+                  cell: (context, customer) =>
+                      Text(displayUpper(customer.city)),
                 ),
                 DesktopGridColumn(
                   id: 'account',
                   label: 'Account',
                   width: 90,
-                  sortKey: (customer) => customer.account,
-                  cell: (context, customer) => Text(customer.account),
+                  sortKey: (customer) => displayUpper(customer.account),
+                  cell: (context, customer) =>
+                      Text(displayUpper(customer.account)),
                 ),
                 DesktopGridColumn(
                   id: 'bookings',

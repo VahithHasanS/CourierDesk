@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.text('Payments'));
     await tester.pumpAndSettle();
     expect(find.text('CD-1'), findsOneWidget);
-    expect(find.text('First instalment'), findsOneWidget);
+    expect(find.text('FIRST INSTALMENT'), findsOneWidget);
     expect(find.text('2 payments'), findsOneWidget);
     final strip = find.byType(DesktopStatsStrip);
     // Collected (all time) and This month coincide: both payments are today.

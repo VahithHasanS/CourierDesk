@@ -110,7 +110,7 @@ void main() {
   Future<void> pickRavi(WidgetTester tester) async {
     await tester.tap(find.text('Select customer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ravi Kumar'));
+    await tester.tap(find.text('RAVI KUMAR'));
     await tester.pumpAndSettle();
   }
 
@@ -157,7 +157,7 @@ void main() {
     final container = await pump(tester);
     await tester.tap(find.text('Select customer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Meena S'));
+    await tester.tap(find.text('MEENA S'));
     await tester.pumpAndSettle();
     // Meena's only bill is priced, so use the year preset sanity instead:
     // her invoice totals 700 — creation works. (Block path is covered by

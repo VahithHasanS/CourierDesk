@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
@@ -138,8 +139,8 @@ class _ReportsDesktopWorkspaceState
         [
           bill.billNo,
           Dates.date(bill.bookingDate),
-          bill.toName,
-          bill.source,
+          displayUpper(bill.toName),
+          displayUpper(bill.source),
           bill.account,
           bill.paymentMethod,
           (bill.actualPaise / 100).toStringAsFixed(2),
@@ -508,16 +509,17 @@ class _ReportsDesktopWorkspaceState
                       id: 'customer',
                       label: 'Customer',
                       width: 160,
-                      sortKey: (bill) => bill.toName,
-                      cell: (context, bill) =>
-                          Text(bill.toName.isEmpty ? '—' : bill.toName),
+                      sortKey: (bill) => displayUpper(bill.toName),
+                      cell: (context, bill) => Text(
+                        bill.toName.isEmpty ? '—' : displayUpper(bill.toName),
+                      ),
                     ),
                     DesktopGridColumn(
                       id: 'source',
                       label: 'Source',
                       width: 100,
-                      sortKey: (bill) => bill.source,
-                      cell: (context, bill) => Text(bill.source),
+                      sortKey: (bill) => displayUpper(bill.source),
+                      cell: (context, bill) => Text(displayUpper(bill.source)),
                     ),
                     DesktopGridColumn(
                       id: 'account',

@@ -161,8 +161,8 @@ void main() {
     expect(find.text('CD-2612-0003'), findsOneWidget);
     // Bulk bills are on their own tab.
     expect(find.text('CD-BULK-0001'), findsNothing);
-    expect(find.text('Ravi'), findsWidgets);
-    expect(find.text('Meena'), findsOneWidget);
+    expect(find.text('RAVI'), findsWidgets);
+    expect(find.text('MEENA'), findsOneWidget);
     // Shared page chrome (D5.2a): one header, one search field, every page.
     expect(find.byType(DesktopWorkspaceHeader), findsOneWidget);
     expect(find.byType(DesktopSearchField), findsOneWidget);
@@ -479,7 +479,7 @@ void main() {
       expect(
         container
             .read(billsProvider)
-            .any((bill) => bill.toName == 'Ravi Kumar'),
+            .any((bill) => bill.toName == 'RAVI KUMAR'),
         isTrue,
       );
     });
@@ -513,7 +513,7 @@ void main() {
 
       final draft = prefs.getString('desktop.draft.composer.small');
       expect(draft, isNotNull);
-      expect(draft, contains('Draft Customer'));
+      expect(draft, contains('DRAFT CUSTOMER'));
 
       // Tear the tree down first, or Flutter reuses the existing elements
       // (and the composer state) and the draft is never read again.
@@ -523,7 +523,7 @@ void main() {
       expect(find.textContaining('Unsaved draft from'), findsOneWidget);
       await tester.tap(find.text('Restore'));
       await tester.pump();
-      expect(find.text('Draft Customer'), findsOneWidget);
+      expect(find.text('DRAFT CUSTOMER'), findsOneWidget);
     });
   });
 

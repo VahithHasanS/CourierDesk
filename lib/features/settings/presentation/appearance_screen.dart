@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/settings/theme_controller.dart';
 import '../../../core/settings/theme_settings.dart';
@@ -329,7 +330,7 @@ class _PreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            businessName,
+            displayUpper(businessName),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/documents/bill_pdf.dart';
@@ -653,14 +654,14 @@ class _DueTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              CustomerAvatar(name: bill.fromName, size: 38),
+              CustomerAvatar(name: displayUpper(bill.fromName), size: 38),
               const SizedBox(width: Space.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      bill.fromName,
+                      displayUpper(bill.fromName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
@@ -866,14 +867,14 @@ class _PaymentRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            CustomerAvatar(name: bill.fromName, size: 36),
+            CustomerAvatar(name: displayUpper(bill.fromName), size: 36),
             const SizedBox(width: Space.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    bill.fromName,
+                    displayUpper(bill.fromName),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall,
@@ -1109,13 +1110,15 @@ class _ExpenseRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  expense.note.isEmpty ? expense.category.label : expense.note,
+                  expense.note.isEmpty
+                      ? displayUpper(expense.category.label)
+                      : displayUpper(expense.note),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall,
                 ),
                 Text(
-                  '${expense.category.label} · ${expense.method} · '
+                  '${displayUpper(expense.category.label)} · ${displayUpper(expense.method)} · '
                   '${Dates.date(expense.spentAt)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1210,7 +1213,8 @@ Future<void> showExpenseSheet(BuildContext context, WidgetRef ref) async {
                   const SizedBox(height: Space.sm),
                   TextFormField(
                     controller: note,
-                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: kUppercaseInputFormatters,
+                    textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Note',
                       hintText: 'What was it for?',

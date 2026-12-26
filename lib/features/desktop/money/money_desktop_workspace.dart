@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/documents/bill_pdf.dart';
@@ -173,7 +174,7 @@ class _DuesTab extends ConsumerWidget {
               [
                 bill.billNo,
                 Dates.date(bill.bookingDate),
-                bill.toName,
+                displayUpper(bill.toName),
                 Money.format(bill.actualPaise),
                 Money.format(bill.paidPaise),
                 Money.format(bill.duePaise),
@@ -257,9 +258,9 @@ class _DuesTab extends ConsumerWidget {
                 id: 'customer',
                 label: 'Customer',
                 width: 160,
-                sortKey: (bill) => bill.toName,
+                sortKey: (bill) => displayUpper(bill.toName),
                 cell: (context, bill) =>
-                    Text(bill.toName.isEmpty ? '—' : bill.toName),
+                    Text(bill.toName.isEmpty ? '—' : displayUpper(bill.toName)),
               ),
               DesktopGridColumn(
                 id: 'date',
@@ -401,9 +402,10 @@ class _PaymentsTab extends ConsumerWidget {
                 id: 'customer',
                 label: 'Customer',
                 width: 160,
-                sortKey: (payment) => bills[payment.billId]?.toName ?? '',
+                sortKey: (payment) =>
+                    displayUpper(bills[payment.billId]?.toName ?? ''),
                 cell: (context, payment) =>
-                    Text(bills[payment.billId]?.toName ?? '—'),
+                    Text(displayUpper(bills[payment.billId]?.toName ?? '')),
               ),
               DesktopGridColumn(
                 id: 'amount',
@@ -419,15 +421,16 @@ class _PaymentsTab extends ConsumerWidget {
                 label: 'Method',
                 width: 120,
                 sortKey: (payment) => payment.method,
-                cell: (context, payment) => Text(payment.method),
+                cell: (context, payment) => Text(displayUpper(payment.method)),
               ),
               DesktopGridColumn(
                 id: 'note',
                 label: 'Note',
                 width: 200,
                 sortKey: (payment) => payment.note,
-                cell: (context, payment) =>
-                    Text(payment.note.isEmpty ? '—' : payment.note),
+                cell: (context, payment) => Text(
+                  payment.note.isEmpty ? '—' : displayUpper(payment.note),
+                ),
               ),
             ],
             emptyTitle: 'No payments yet',
@@ -458,10 +461,10 @@ class _PaymentsTab extends ConsumerWidget {
         [
           Dates.dateTime(payment.paidAt),
           bills[payment.billId]?.billNo ?? '',
-          bills[payment.billId]?.toName ?? '',
+          displayUpper(bills[payment.billId]?.toName ?? ''),
           (payment.amountPaise / 100).toStringAsFixed(2),
-          payment.method,
-          payment.note,
+          displayUpper(payment.method),
+          displayUpper(payment.note),
         ],
     ];
     final csv = rows.map((row) => row.map(cell).join(',')).join('\n');
@@ -566,8 +569,9 @@ class _ExpensesTab extends ConsumerWidget {
                 id: 'category',
                 label: 'Category',
                 width: 130,
-                sortKey: (expense) => expense.category.label,
-                cell: (context, expense) => Text(expense.category.label),
+                sortKey: (expense) => displayUpper(expense.category.label),
+                cell: (context, expense) =>
+                    Text(displayUpper(expense.category.label)),
               ),
               DesktopGridColumn(
                 id: 'method',

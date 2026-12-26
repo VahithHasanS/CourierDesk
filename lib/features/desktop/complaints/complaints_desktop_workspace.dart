@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
@@ -46,9 +47,9 @@ class _ComplaintsDesktopWorkspaceState
       if (_status != null && complaint.status != _status) return false;
       if (term.isEmpty) return true;
       return [
-        complaint.customerName,
-        complaint.category,
-        complaint.description,
+        displayUpper(complaint.customerName),
+        displayUpper(complaint.category),
+        displayUpper(complaint.description),
         complaint.billNo ?? '',
       ].join(' ').toLowerCase().contains(term);
     }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -164,25 +165,29 @@ class _ComplaintsDesktopWorkspaceState
                   label: 'Customer',
                   width: 115,
                   minWidth: 100,
-                  sortKey: (complaint) => complaint.customerName,
-                  cell: (context, complaint) => Text(complaint.customerName),
+                  sortKey: (complaint) => displayUpper(complaint.customerName),
+                  cell: (context, complaint) =>
+                      Text(displayUpper(complaint.customerName)),
                 ),
                 DesktopGridColumn(
                   id: 'category',
                   label: 'Category',
                   width: 100,
                   minWidth: 88,
-                  sortKey: (complaint) => complaint.category,
-                  cell: (context, complaint) => Text(complaint.category),
+                  sortKey: (complaint) => displayUpper(complaint.category),
+                  cell: (context, complaint) =>
+                      Text(displayUpper(complaint.category)),
                 ),
                 DesktopGridColumn(
                   id: 'description',
                   label: 'Description',
                   width: 120,
                   minWidth: 100,
-                  sortKey: (complaint) => complaint.description,
+                  sortKey: (complaint) => displayUpper(complaint.description),
                   cell: (context, complaint) => Text(
-                    complaint.description.isEmpty ? '—' : complaint.description,
+                    complaint.description.isEmpty
+                        ? '—'
+                        : displayUpper(complaint.description),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -335,7 +340,7 @@ class _ComplaintDetail extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      complaint.customerName,
+                      displayUpper(complaint.customerName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -351,7 +356,7 @@ class _ComplaintDetail extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 [
-                  complaint.category,
+                  displayUpper(complaint.category),
                   'logged ${Dates.date(complaint.createdAt)}',
                   if (complaint.billNo != null) 'bill ${complaint.billNo}',
                   if (complaint.trackingId != null)
@@ -362,7 +367,10 @@ class _ComplaintDetail extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Space.md),
-              Text(complaint.description, style: theme.textTheme.bodyMedium),
+              Text(
+                displayUpper(complaint.description),
+                style: theme.textTheme.bodyMedium,
+              ),
               if (complaint.followUpAt != null) ...[
                 const SizedBox(height: Space.md),
                 Row(

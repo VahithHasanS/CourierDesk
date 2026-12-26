@@ -85,10 +85,13 @@ abstract final class Statements {
     required DateTime toInclusive,
     required DateTime createdAt,
   }) {
+    final name = customer.name.trim().toLowerCase();
     final inRange =
         [
           for (final bill in bills)
-            if (bill.customerId == customer.id &&
+            if ((bill.customerId == customer.id ||
+                    (name.isNotEmpty &&
+                        bill.fromName.trim().toLowerCase() == name)) &&
                 inInclusiveRange(bill.bookingDate, from, toInclusive))
               bill,
         ]..sort((a, b) {

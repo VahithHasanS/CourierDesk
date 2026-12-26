@@ -12,6 +12,8 @@ import '../../../core/demo/models.dart';
 import '../../../core/documents/bill_pdf.dart';
 import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/display_case.dart';
+import '../../../core/utils/phone.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/whatsapp.dart';
@@ -43,6 +45,28 @@ Future<void> openWhatsAppFor(
   if (!context.mounted || ok) return;
   ScaffoldMessenger.of(context)
       .showSnackBar(const SnackBar(content: Text('Could not open WhatsApp.')));
+}
+
+/// Opens the SMS app (`sms:` deep link) to [rawNumber] with [message]
+/// pre-filled. No usable number (or no handler) → calm snackbar.
+Future<void> openSmsFor(
+  BuildContext context,
+  String? rawNumber,
+  String message,
+) async {
+  Haptics.tap();
+  final number = normalizeWhatsAppNumber(rawNumber);
+  if (number == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No mobile number to message via SMS.')),
+    );
+    return;
+  }
+  final ok = await openSms(number, message);
+  if (!context.mounted || ok) return;
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(const SnackBar(content: Text('Could not open the SMS app.')));
 }
 
 /// Confirm-then-delete shared by small and bulk detail. Deleting removes
@@ -376,7 +400,29 @@ class BillDetailView extends ConsumerWidget {
                               Icons.chat_bubble_outline_rounded,
                               size: 18,
                             ),
-                            label: const Text('Send via WhatsApp'),
+                            label: const Text('WhatsApp'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: hasWhatsAppNumber(bill.toPhone)
+                                ? () => openSmsFor(
+                                    context,
+                                    bill.toPhone,
+                                    smsMessageForBill(
+                                      bill,
+                                      businessName: ref
+                                          .read(setupControllerProvider)
+                                          .businessName,
+                                    ),
+                                  )
+                                : null,
+                            icon: const Icon(Icons.sms_outlined, size: 18),
+                            label: const Text('SMS'),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 50),
                             ),
@@ -388,7 +434,7 @@ class BillDetailView extends ConsumerWidget {
                       const SizedBox(height: Space.xxs),
                       Text(
                         'Add the consignee mobile number to message '
-                        'them on WhatsApp.',
+                        'them on WhatsApp or SMS.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -464,7 +510,7 @@ class _CustomerHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = bill.fromName.trim();
+    final name = displayUpper(bill.fromName.trim());
     final initials = name.isEmpty
         ? '?'
         : name
@@ -547,7 +593,7 @@ class BillStatusBanner extends StatelessWidget {
         colors.warningSurface,
         colors.warning,
         Icons.schedule_rounded,
-        '${Money.format(bill.duePaise)} is still due from ${bill.fromName}.',
+        '${Money.format(bill.duePaise)} is still due from ${displayUpper(bill.fromName)}.',
       ),
       PaymentStatus.paid => (
         colors.successSurface,
@@ -777,8 +823,8 @@ class BillRouteSection extends StatelessWidget {
           const SizedBox(height: Space.md),
           _RoutePoint(
             label: 'FROM',
-            name: bill.fromName,
-            city: bill.fromCity,
+            name: displayUpper(bill.fromName),
+            city: displayUpper(bill.fromCity),
             phone: bill.fromPhone,
             color: theme.colorScheme.primary,
             isFirst: true,
@@ -799,8 +845,8 @@ class BillRouteSection extends StatelessWidget {
           ),
           _RoutePoint(
             label: 'TO',
-            name: bill.toName,
-            city: bill.toCity,
+            name: displayUpper(bill.toName),
+            city: displayUpper(bill.toCity),
             phone: bill.toPhone,
             color: colors.info,
             isFirst: false,
@@ -820,7 +866,7 @@ class BillRouteSection extends StatelessWidget {
               _RouteFact(
                 icon: Icons.hub_outlined,
                 label: 'Source',
-                value: bill.source,
+                value: displayUpper(bill.source),
               ),
               _RouteFact(
                 icon: Icons.scale_outlined,
@@ -904,9 +950,19 @@ class _RoutePoint extends StatelessWidget {
         if (phone.isNotEmpty)
           IconButton(
             tooltip: 'Call $name',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Calling $phone is not wired yet.')),
-            ),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            onPressed: () async {
+              Haptics.tap();
+              final ok = await openPhoneDialer(phone);
+              if (!context.mounted || ok) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Could not open the phone dialer.'),
+                ),
+              );
+            },
             icon: const Icon(Icons.call_outlined, size: 18),
           ),
       ],
@@ -1455,7 +1511,7 @@ class _BulkStatusBanner extends StatelessWidget {
         ? 'The actual amount has not been agreed yet. Advances are welcome; '
               'dues start once the amount is set.'
         : bill.duePaise > 0
-        ? '${Money.format(bill.duePaise)} is still due from ${bill.fromName}.'
+        ? '${Money.format(bill.duePaise)} is still due from ${displayUpper(bill.fromName)}.'
         : bill.excessPaise > 0
         ? 'Excess of ${Money.format(bill.excessPaise)} is on this bulk bill.'
         : 'This bulk bill is fully settled.';
@@ -1545,7 +1601,7 @@ class _BulkDocumentRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    document.toName,
+                    displayUpper(document.toName),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -1553,7 +1609,7 @@ class _BulkDocumentRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${document.toCity}'
+                    '${displayUpper(document.toCity)}'
                     '${document.trackingId == null ? '' : ' · ${document.trackingId}'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1566,7 +1622,7 @@ class _BulkDocumentRow extends StatelessWidget {
             ),
             const SizedBox(width: Space.xs),
             StatusPill.shipment(document.status, dense: true),
-            if (hasWhatsAppNumber(document.toPhone))
+            if (hasWhatsAppNumber(document.toPhone)) ...[
               IconButton(
                 tooltip: 'Message on WhatsApp',
                 visualDensity: VisualDensity.compact,
@@ -1583,6 +1639,23 @@ class _BulkDocumentRow extends StatelessWidget {
                   ),
                 ),
               ),
+              IconButton(
+                tooltip: 'Send SMS',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(Icons.sms_outlined, size: 19),
+                onPressed: () => openSmsFor(
+                  context,
+                  document.toPhone,
+                  smsMessageForDocument(
+                    bill,
+                    document,
+                    businessName: businessName,
+                  ),
+                ),
+              ),
+            ],
             const Icon(Icons.chevron_right_rounded, size: 18),
           ],
         ),
@@ -1683,7 +1756,7 @@ class BillTrackingTimeline extends StatelessWidget {
                             ),
                             if (index == 0)
                               Text(
-                                '${Dates.date(bill.bookingDate)} · ${bill.fromCity}',
+                                '${Dates.date(bill.bookingDate)} · ${displayUpper(bill.fromCity)}',
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
@@ -1747,9 +1820,9 @@ class BillMetaSection extends StatelessWidget {
             _MetaRow(label: 'Account', value: bill.account),
           ],
           _MetaRow(label: 'Payment method', value: bill.paymentMethod),
-          _MetaRow(label: 'Booked by', value: bill.source),
+          _MetaRow(label: 'Booked by', value: displayUpper(bill.source)),
           if (bill.remarks.isNotEmpty)
-            _MetaRow(label: 'Remarks', value: bill.remarks),
+            _MetaRow(label: 'Remarks', value: displayUpper(bill.remarks)),
         ],
       ),
     );
@@ -1837,7 +1910,7 @@ Future<void> showPaymentSheet(
                 Text('Record payment', style: theme.textTheme.titleLarge),
                 const SizedBox(height: 2),
                 Text(
-                  '${bill.fromName} · ${bill.billNo}',
+                  '${displayUpper(bill.fromName)} · ${bill.billNo}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -2068,7 +2141,7 @@ Future<void> showSetAmountSheet(
                 Text('Set actual amount', style: theme.textTheme.titleLarge),
                 const SizedBox(height: 2),
                 Text(
-                  '${bill.fromName} · ${bill.billNo}',
+                  '${displayUpper(bill.fromName)} · ${bill.billNo}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -2168,8 +2241,12 @@ Future<void> showCompleteDocumentSheet(
   BulkDocument? document,
 }) async {
   final editing = document != null;
-  final nameController = TextEditingController(text: document?.toName ?? '');
-  final cityController = TextEditingController(text: document?.toCity ?? '');
+  final nameController = TextEditingController(
+    text: displayUpper(document?.toName ?? ''),
+  );
+  final cityController = TextEditingController(
+    text: displayUpper(document?.toCity ?? ''),
+  );
   final phoneController = TextEditingController(text: document?.toPhone ?? '');
   final pincodeController = TextEditingController(
     text: document?.toPincode ?? '',
@@ -2214,7 +2291,7 @@ Future<void> showCompleteDocumentSheet(
                   const SizedBox(height: 2),
                   Text(
                     editing
-                        ? '${document.toName} · ${bill.billNo}'
+                        ? '${displayUpper(document.toName)} · ${bill.billNo}'
                         : '${bill.billNo} · $remaining of ${bill.quantity} '
                               'open',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -2224,7 +2301,8 @@ Future<void> showCompleteDocumentSheet(
                   const SizedBox(height: Space.md),
                   TextField(
                     controller: nameController,
-                    textCapitalization: TextCapitalization.words,
+                    inputFormatters: kUppercaseInputFormatters,
+                    textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Consignee name',
                       hintText: 'Who is this parcel for?',
@@ -2238,7 +2316,8 @@ Future<void> showCompleteDocumentSheet(
                         flex: 3,
                         child: TextField(
                           controller: cityController,
-                          textCapitalization: TextCapitalization.words,
+                          inputFormatters: kUppercaseInputFormatters,
+                          textCapitalization: TextCapitalization.characters,
                           decoration: const InputDecoration(
                             labelText: 'Destination city',
                           ),
@@ -2270,7 +2349,8 @@ Future<void> showCompleteDocumentSheet(
                   const SizedBox(height: Space.sm),
                   TextField(
                     controller: addressController,
-                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: kUppercaseInputFormatters,
+                    textCapitalization: TextCapitalization.characters,
                     minLines: 1,
                     maxLines: 3,
                     decoration: const InputDecoration(
@@ -2281,6 +2361,7 @@ Future<void> showCompleteDocumentSheet(
                   const SizedBox(height: Space.sm),
                   TextField(
                     controller: trackingController,
+                    inputFormatters: kUppercaseInputFormatters,
                     textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Tracking ID',
@@ -2395,7 +2476,9 @@ Future<void> showCompleteDocumentSheet(
                         Navigator.of(context).pop();
                         messenger.showSnackBar(
                           SnackBar(
-                            content: Text('${document.toName} removed.'),
+                            content: Text(
+                              '${displayUpper(document.toName)} removed.',
+                            ),
                           ),
                         );
                       },

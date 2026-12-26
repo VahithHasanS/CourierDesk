@@ -8,6 +8,7 @@ import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -196,7 +197,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     for (final document in documents) {
       doneByBill[document.billId] = (doneByBill[document.billId] ?? 0) + 1;
       final haystack =
-          '${document.toName} ${document.toCity} '
+          '${displayUpper(document.toName)} ${displayUpper(document.toCity)} '
                   '${document.toPhone} ${document.trackingId ?? ''}'
               .toLowerCase();
       docSearchByBill[document.billId] =
@@ -910,14 +911,14 @@ class _BillTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CustomerAvatar(name: bill.fromName, size: 40),
+              CustomerAvatar(name: displayUpper(bill.fromName), size: 40),
               const SizedBox(width: Space.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      bill.fromName,
+                      displayUpper(bill.fromName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
@@ -926,7 +927,7 @@ class _BillTile extends StatelessWidget {
                     Text(
                       bill.isBulk
                           ? 'Bulk bill • ${bill.quantity} documents'
-                          : '${bill.fromCity} → ${bill.toCity}',
+                          : '${displayUpper(bill.fromCity)} → ${displayUpper(bill.toCity)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1097,20 +1098,22 @@ class _BillGridTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              CustomerAvatar(name: bill.fromName, size: 34),
+              CustomerAvatar(name: displayUpper(bill.fromName), size: 34),
               const SizedBox(width: Space.xs),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      bill.fromName,
+                      displayUpper(bill.fromName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
                     ),
                     Text(
-                      bill.isBulk ? '${bill.quantity} documents' : bill.toCity,
+                      bill.isBulk
+                          ? '${bill.quantity} documents'
+                          : displayUpper(bill.toCity),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/preferences/app_preferences.dart';
 import '../../../core/settings/setup_controller.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -164,10 +166,11 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                             TextFormField(
                               controller: _name,
                               enabled: !locked,
-                              textCapitalization: TextCapitalization.words,
+                              inputFormatters: kUppercaseInputFormatters,
+                              textCapitalization: TextCapitalization.characters,
                               decoration: const InputDecoration(
                                 labelText: 'Business name',
-                                hintText: 'PC-4 Courier Desk',
+                                hintText: AppPreferences.defaultBusinessName,
                                 prefixIcon: Icon(
                                   Icons.storefront_outlined,
                                   size: 20,
@@ -184,7 +187,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                               textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
                                 labelText: 'Branch address',
-                                hintText: 'PC-4, Namakkal, Tamil Nadu',
+                                hintText: 'PC-4, NAMAKKAL, TAMIL NADU',
                                 helperText:
                                     'Printed on bills and PDFs. Leave blank '
                                     'to keep the short branch line.',
@@ -212,6 +215,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                             TextFormField(
                               controller: _gstin,
                               enabled: !locked,
+                              inputFormatters: kUppercaseInputFormatters,
                               textCapitalization: TextCapitalization.characters,
                               decoration: const InputDecoration(
                                 labelText: 'GSTIN',

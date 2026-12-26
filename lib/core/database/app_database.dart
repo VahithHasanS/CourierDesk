@@ -496,6 +496,9 @@ class AppDatabase extends _$AppDatabase {
       into(customersTable)
           .insertOnConflictUpdate(_customerToCompanion(customer));
 
+  Future<int> deleteCustomer(String id) =>
+      (delete(customersTable)..where((t) => t.id.equals(id))).go();
+
   Future<void> deleteAllCustomers() => delete(customersTable).go();
 
   Future<void> replaceAllCustomers(List<Customer> customers) async {

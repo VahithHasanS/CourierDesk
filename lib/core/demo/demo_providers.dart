@@ -576,6 +576,32 @@ class CustomersController extends Notifier<List<Customer>> {
     ]);
   }
 
+  /// Deletes a customer through a sync tombstone. When [deleteBills] is true,
+  /// every bill belonging to that customer is removed through the normal
+  /// cascade path (payments, documents, activity and bill tombstones). When
+  /// false, only the customer row is removed and existing bills keep their
+  /// snapshot and remain valid.
+  Future<void> delete(String customerId, {required bool deleteBills}) async {
+    final customer = state.firstWhereOrNull((c) => c.id == customerId);
+    if (customer == null) return;
+    if (deleteBills) {
+      final name = customer.name.trim().toLowerCase();
+      final billIds = [
+        for (final bill in ref.read(billsProvider))
+          if (bill.customerId == customerId ||
+              (name.isNotEmpty && bill.fromName.trim().toLowerCase() == name))
+            bill.id,
+      ];
+      for (final id in billIds) {
+        ref.read(billsProvider.notifier).deleteBill(id);
+      }
+    }
+    state = state.where((c) => c.id != customerId).toList();
+    _persist(ref, (db) => db.deleteCustomer(customerId), [
+      deleteDraft('customers', customerId, customer.syncVersion),
+    ]);
+  }
+
   void applyBooking({
     required String name,
     required int duePaise,

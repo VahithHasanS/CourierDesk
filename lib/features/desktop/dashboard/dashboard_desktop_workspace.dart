@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
@@ -219,7 +220,7 @@ class _DashboardDesktopWorkspaceState
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${setup.businessName} · ${Dates.date(now)} · '
+                            '${displayUpper(setup.businessName)} · ${Dates.date(now)} · '
                             '${Money.format(collectedToday)} collected today',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -921,7 +922,7 @@ List<DashboardActivityItem> recentDashboardActivity({
         kind: ActivityKind.bill,
         title: 'Bill ${bill.billNo} booked',
         detail:
-            '${bill.toName} · '
+            '${displayUpper(bill.toName)} · '
             '${bill.actualKnown ? Money.format(bill.actualPaise) : 'amount pending'}',
         at: bill.bookingDate,
       ),
@@ -938,7 +939,8 @@ List<DashboardActivityItem> recentDashboardActivity({
       DashboardActivityItem(
         kind: ActivityKind.complaint,
         title: 'Complaint logged',
-        detail: '${complaint.customerName} · ${complaint.category}',
+        detail:
+            '${displayUpper(complaint.customerName)} · ${displayUpper(complaint.category)}',
         at: complaint.createdAt,
       ),
     for (final expense in expenses)

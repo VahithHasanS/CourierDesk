@@ -1,7 +1,7 @@
 # Project State
 
-Last updated: 2026-12-15 IST (D5.7 audit)
-Session: desktop-2026-12-15
+Last updated: 2026-12-26 IST (client batch complete)
+Session: client-batch-2026-12-26
 Phase: **2.0 — Desktop edition (Linux + Windows) shipped** on branch `feat/desktop` (tag `v2.0.0`, version 2.0.0+6, includes the Android build at the same version); Android v1.2.0 remains the rollback point and is protected by regression tests. D5.7 final docs audit complete.
 Overall status: IN PROGRESS
 
@@ -120,6 +120,7 @@ Exit criteria:
 | P2-BILLS | Phase 2: Bills stats strip parity with mobile (small + bulk) | COMPLETE | Bills/Bookings/Gross/Collected/Due strip, kind+date+source scope, bulk documents-done cell; unit + widget tests; golden + live screenshot inspected | build |
 | D5.2b | Desktop toolbar + grid polish: one-row filter chips, 36 px search field, grid panel + column fit | COMPLETE | Chips shrink-wrap/keyboard/semantics; search decorator paints full 36 px; grid panel with borders/scrollbars, columns fit or scroll (never ellipsise headers); pane/floor tuning on 5 workspaces; 407 tests + goldens with icons; screenshots inspected | build |
 | D5 | Performance, accessibility, packaging, QA matrix, v2.0.0 | COMPLETE (D5.7 audit done; windows CI first packaging run pending result) | Ditto | build |
+| CB-01 | Client batch: WhatsApp/SMS templates, capitals, phone redirect, Daily/Custom invoices, customer edit/delete, Reports custom range | COMPLETE | 476 tests pass; `tool/verify.sh` + `tool/desktop_check.sh` green; stored live-client data untouched (display-only capitals, opt-in edits) | build |
 
 ## Done this session
 
@@ -486,6 +487,33 @@ Exit criteria:
   ca8070ff22276b0027362aa11161fc508545c4a8ca9fbb0cc0ba75b2456ca7be) and
   Linux release bundle built (40 MB); phone installation pending USB reconnect.
 
+### Completed (2026-12-26): Client batch — messaging, capitals, phone, invoices, customer edit/delete, reports
+
+DONE. Seven owner requests shipped without altering existing client data:
+WhatsApp template refresh + SMS option, uppercase entry and display,
+phone dial redirects, Daily/Custom invoices for all customers incl. from
+the customer profile, customer edit/delete with a bills option, and a
+custom date range in Reports. See ADR-040 and `CHANGELOG.md`.
+
+**What works:** `tool/verify.sh` (format, analyze, **476/476 tests**, docs 0 warnings)
+and `tool/desktop_check.sh` (Linux debug build + headless smoke) pass. Five
+goldens regenerated deliberately for uppercase display and the new grid
+actions; `test/client_batch_regression_test.dart` (9 tests) and
+`test/core/whatsapp_test.dart` (14 tests) cover the batch.
+
+**What is broken / pending:** no new code defects found. Live verification of
+this build on the owner's phone needs USB reconnect; Windows runtime QA,
+office-printer A5 test and physical tablet pass remain waived/pending (see
+`evidence/desktop/d5.5-qa-matrix.md`).
+
+**Next three tasks:**
+1. Install the new signed APK on SM A146B (USB reconnect) and live-check
+   WhatsApp/SMS/phone, capitals, invoice issue and customer delete, plus the
+   pending Phase-4-on-phone check. Owner decides on the 2 legacy conflicts and
+   3 test invoices before anything is deleted.
+2. Verify the Windows packaging CI result and schedule owner-PC runtime QA.
+3. Decide the `feat/desktop` → `main` merge and next version tag.
+
 ## Next up (ordered)
 
 **Desktop (active build line, branch `feat/desktop`):**
@@ -520,7 +548,8 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 
 ## Verification
 
-- `flutter test`: **459 tests pass** at the D5.5 QA matrix (2026-12-15; see [`evidence/desktop/d5.5-qa-matrix.md`](evidence/desktop/d5.5-qa-matrix.md)). The D5.7 audit is docs-only and did not re-run the suite.
+- `flutter test`: **476 tests pass** on 2026-12-26 (client batch, incl. 9 new regression tests in `test/client_batch_regression_test.dart` and 14 in `test/core/whatsapp_test.dart`); previous baseline 459 at the D5.5 QA matrix (see [`evidence/desktop/d5.5-qa-matrix.md`](evidence/desktop/d5.5-qa-matrix.md)).
+- `tool/verify.sh` + `tool/desktop_check.sh`: PASSED 2026-12-26 (format, analyze, 476 tests, docs 0 warnings, Linux debug build + headless smoke).
 - Linux desktop: release `.deb` + AppImage built and verified by extract/install/run (D5.3); debug build launches under Xvfb.
 - `tool/verify.sh` + `tool/desktop_check.sh`: green at D5.5 (459 tests). Re-run `tool/docs_check.sh` after the D5.7 audit edits before claiming the docs gate.
 - Windows desktop: CI configured to compile and package (zip + Inno installer); the run at tag `v2.0.0` was in progress at the D5.7 audit (GitHub API), so installer compilation is **not yet verified**; runtime QA still needs the owner’s Windows PC (a compile is not a test).
@@ -533,7 +562,7 @@ Signed v1.2.0 built, installed and live-verified. Known pilot limits: instabox f
 ## Handoff notes
 
 - The user approved: offline-first, branch collects and remits weekly, branch keeps a percentage of actual, no source payouts, no COD/extra charges, manual tracking, start fresh, English now/Tamil-ready, physical phone + Chrome testing, signed APK sideload.
-- The app name is CourierDesk. Header default is "PC-4 Courier Desk".
+- The app name is CourierDesk. Header/business default is "The Professional Courier PC-4 Namakkal Trichy Road" (ADR-040); legacy `'PC-4 Courier Desk'` prefs upgrade to it automatically, and the business name is editable in Settings.
 - The UI must feel premium: animations, haptics, multiple palettes, light/dark/system, AMOLED, responsive tablet layouts, zero overflow.
 - Read `docs/BUSINESS_RULES.md` before touching money.
 - Read `docs/UX_UI.md` before touching UI.

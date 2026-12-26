@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
@@ -167,7 +168,7 @@ class _GreetingHeader extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                businessName,
+                displayUpper(businessName),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -929,14 +930,14 @@ class _AttentionTile extends StatelessWidget {
       },
       child: Row(
         children: [
-          CustomerAvatar(name: bill.fromName, size: 42),
+          CustomerAvatar(name: displayUpper(bill.fromName), size: 42),
           const SizedBox(width: Space.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  bill.fromName,
+                  displayUpper(bill.fromName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall,
@@ -1160,8 +1161,8 @@ class _DemoSearchDelegate extends SearchDelegate<void> {
       itemBuilder: (context, index) {
         final bill = bills[index];
         return ListTile(
-          leading: CustomerAvatar(name: bill.fromName, size: 40),
-          title: Text(bill.fromName),
+          leading: CustomerAvatar(name: displayUpper(bill.fromName), size: 40),
+          title: Text(displayUpper(bill.fromName)),
           subtitle: Text('${bill.routeSummary} · ${bill.billNo}'),
           trailing: MoneyText(
             bill.actualPaise,

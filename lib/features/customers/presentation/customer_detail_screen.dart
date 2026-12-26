@@ -6,8 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
+import '../../../core/utils/display_case.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/documents/invoice_issue.dart';
+import '../../../core/settings/setup_controller.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/phone.dart';
+import '../../../core/utils/whatsapp.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/customer_avatar.dart';
@@ -15,7 +20,10 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
-import '../../bills/presentation/bill_detail_screen.dart';
+import '../../bills/presentation/bill_detail_screen.dart'
+    show openSmsFor, openWhatsAppFor, showPaymentSheet;
+import 'customer_edit.dart'
+    show CustomerDeleteMode, confirmDeleteCustomer, showEditCustomerSheet;
 
 class CustomerDetailScreen extends ConsumerWidget {
   const CustomerDetailScreen({super.key, required this.customerId});
@@ -36,7 +44,7 @@ class CustomerDetailScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(customer.name)),
+      appBar: AppBar(title: Text(displayUpper(customer.name))),
       body: CustomerDetailView(customer: customer),
     );
   }
@@ -193,7 +201,7 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: CustomerAvatar(
-                              name: customer.name,
+                              name: displayUpper(customer.name),
                               size: 54,
                             ),
                           ),
@@ -203,7 +211,7 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  customer.name,
+                                  displayUpper(customer.name),
                                   maxLines: 2,
                                   style: theme.textTheme.titleLarge?.copyWith(
                                     color: colors.heroForeground,
@@ -212,7 +220,7 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${customer.phone} · ${customer.city}',
+                                  '${customer.phone} · ${displayUpper(customer.city)}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.bodySmall?.copyWith(
@@ -464,7 +472,7 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
                       child: Text(
                         customer.notes.isEmpty
                             ? 'No notes yet. Add preferences like “prefers UPI” or “call before delivery”.'
-                            : customer.notes,
+                            : displayUpper(customer.notes),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: customer.notes.isEmpty
                               ? theme.colorScheme.onSurfaceVariant
@@ -473,31 +481,44 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
                       ),
                     ),
                     const SizedBox(height: Space.md),
-                    Row(
+                    Wrap(
+                      spacing: Space.xs,
+                      runSpacing: Space.xs,
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _call(context, customer),
-                            icon: const Icon(Icons.call_outlined, size: 17),
-                            label: const Text('Call'),
-                          ),
+                        _ActionButton(
+                          label: 'Call',
+                          icon: Icons.call_outlined,
+                          onPressed: () => _call(context, customer),
                         ),
-                        const SizedBox(width: Space.xs),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              Haptics.tap();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'WhatsApp reminders arrive in a later phase.',
-                                  ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.chat_outlined, size: 17),
-                            label: const Text('WhatsApp'),
-                          ),
+                        _ActionButton(
+                          label: 'WhatsApp',
+                          icon: Icons.chat_outlined,
+                          onPressed: () =>
+                              _message(context, customer, sms: false),
+                        ),
+                        _ActionButton(
+                          label: 'SMS',
+                          icon: Icons.sms_outlined,
+                          onPressed: () =>
+                              _message(context, customer, sms: true),
+                        ),
+                        _ActionButton(
+                          label: 'Invoice',
+                          icon: Icons.description_outlined,
+                          onPressed: () =>
+                              showIssueInvoiceSheet(context, ref, customer),
+                        ),
+                        _ActionButton(
+                          label: 'Edit',
+                          icon: Icons.edit_outlined,
+                          onPressed: () =>
+                              showEditCustomerSheet(context, ref, customer),
+                        ),
+                        _ActionButton(
+                          label: 'Delete',
+                          icon: Icons.delete_outline_rounded,
+                          destructive: true,
+                          onPressed: () => _delete(context, customer),
                         ),
                       ],
                     ),
@@ -511,8 +532,9 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
     );
   }
 
-  void _call(BuildContext context, Customer customer) {
-    if (customer.phone.isEmpty) {
+  Future<void> _call(BuildContext context, Customer customer) async {
+    Haptics.tap();
+    if (customer.phone.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No phone number saved for this customer.'),
@@ -520,8 +542,79 @@ class _CustomerDetailViewState extends ConsumerState<CustomerDetailView> {
       );
       return;
     }
+    final ok = await openPhoneDialer(customer.phone);
+    if (!context.mounted || ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Calling ${customer.phone} is not wired yet.')),
+      const SnackBar(content: Text('Could not open the phone dialer.')),
+    );
+  }
+
+  void _message(BuildContext context, Customer customer, {required bool sms}) {
+    final number = normalizeWhatsAppNumber(customer.phone);
+    if (number == null) {
+      Haptics.warning();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No mobile number to message.')),
+      );
+      return;
+    }
+    final businessName = ref.read(setupControllerProvider).businessName;
+    final text = customerGreetingMessage(
+      customer.name,
+      businessName: businessName,
+      bold: !sms,
+    );
+    if (sms) {
+      openSmsFor(context, customer.phone, text);
+    } else {
+      openWhatsAppFor(context, customer.phone, text);
+    }
+  }
+
+  Future<void> _delete(BuildContext context, Customer customer) async {
+    final mode = await confirmDeleteCustomer(context, ref, customer);
+    if (mode == null || !mounted) return;
+    await ref
+        .read(customersProvider.notifier)
+        .delete(customer.id, deleteBills: mode == CustomerDeleteMode.withBills);
+    if (!context.mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/customers');
+    }
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 17),
+      label: Text(label),
+      style: destructive
+          ? OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              side: BorderSide(
+                color: theme.colorScheme.error.withValues(alpha: 0.5),
+              ),
+              minimumSize: const Size(0, 44),
+            )
+          : OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
     );
   }
 }
@@ -605,9 +698,12 @@ class _ComplaintRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(complaint.category, style: theme.textTheme.titleSmall),
                 Text(
-                  complaint.description,
+                  displayUpper(complaint.category),
+                  style: theme.textTheme.titleSmall,
+                ),
+                Text(
+                  displayUpper(complaint.description),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
