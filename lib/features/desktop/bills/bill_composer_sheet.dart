@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 import '../../../core/demo/models.dart';
 import '../../bills/presentation/bill_composer_screen.dart';
 
@@ -18,10 +19,6 @@ Future<void> showBillComposerSheet(
 }) {
   final windowWidth = MediaQuery.sizeOf(context).width;
   final sheetWidth = (windowWidth * 0.45).clamp(560.0, 760.0);
-  final scheme = Theme.of(context).colorScheme;
-  final outline =
-      Theme.of(context).extension<AppPaletteColors>()?.outlineSoft ??
-      scheme.outlineVariant;
 
   return showGeneralDialog<void>(
     context: context,
@@ -40,15 +37,15 @@ Future<void> showBillComposerSheet(
           width: sheetWidth,
           height: double.infinity,
           child: Material(
-            color: scheme.surface,
+            color: DesktopTheme.of(context).sheetSurface,
             elevation: 18,
             shadowColor: Colors.black.withValues(alpha: 0.32),
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: const BorderRadius.horizontal(
-                left: Radius.circular(Radii.xl),
+                left: Radius.circular(Radii.lg),
               ),
-              side: BorderSide(color: outline),
+              side: BorderSide(color: DesktopTheme.of(context).ruleColor),
             ),
             child: BillComposerScreen(
               kind: kind,

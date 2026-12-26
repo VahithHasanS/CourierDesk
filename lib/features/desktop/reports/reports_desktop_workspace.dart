@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
@@ -575,7 +576,7 @@ class _Kpi extends StatelessWidget {
       width: 176,
       padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: DesktopTheme.of(context).sheetSurface,
         borderRadius: BorderRadius.circular(Radii.lg),
         border: Border.all(color: context.palette.outlineSoft),
       ),
@@ -656,7 +657,7 @@ class _Breakdown extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: DesktopTheme.of(context).sheetSurface,
         borderRadius: BorderRadius.circular(Radii.lg),
         border: Border.all(color: context.palette.outlineSoft),
       ),
@@ -805,7 +806,7 @@ class _TrendPanel extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(Space.md),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
+            color: DesktopTheme.of(context).sheetSurface,
             borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(color: scheme.outlineVariant),
           ),
@@ -926,7 +927,7 @@ class _TopOwingCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: DesktopTheme.of(context).sheetSurface,
         borderRadius: BorderRadius.circular(Radii.lg),
         border: Border.all(color: scheme.outlineVariant),
       ),

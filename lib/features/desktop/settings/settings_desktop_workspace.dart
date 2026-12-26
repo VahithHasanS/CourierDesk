@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/platform/app_platform.dart';
 import '../../../core/platform/platform_providers.dart';
@@ -185,20 +186,26 @@ class _SettingsDesktopWorkspaceState
         ),
         VerticalDivider(width: 1, color: scheme.outlineVariant),
         Expanded(
-          child: switch (_category) {
-            SettingsCategory.appearance => const AppearanceScreen(),
-            SettingsCategory.business => const BusinessProfileScreen(),
-            SettingsCategory.sync => const CloudSyncScreen(),
-            SettingsCategory.syncActivity => const SyncActivityPage(),
-            SettingsCategory.users => const UsersScreen(),
-            SettingsCategory.data => const DataScreen(),
-            SettingsCategory.autoBackup => const AutoBackupPage(),
-            SettingsCategory.reminders => const NotificationsScreen(),
-            SettingsCategory.window => const WindowLayoutPage(),
-            SettingsCategory.appLock => const AppLockPage(),
-            SettingsCategory.diagnostics => const DiagnosticsPage(),
-            SettingsCategory.about => const AboutScreen(),
-          },
+          child: Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: LedgerSheet(
+              padding: EdgeInsets.zero,
+              child: switch (_category) {
+                SettingsCategory.appearance => const AppearanceScreen(),
+                SettingsCategory.business => const BusinessProfileScreen(),
+                SettingsCategory.sync => const CloudSyncScreen(),
+                SettingsCategory.syncActivity => const SyncActivityPage(),
+                SettingsCategory.users => const UsersScreen(),
+                SettingsCategory.data => const DataScreen(),
+                SettingsCategory.autoBackup => const AutoBackupPage(),
+                SettingsCategory.reminders => const NotificationsScreen(),
+                SettingsCategory.window => const WindowLayoutPage(),
+                SettingsCategory.appLock => const AppLockPage(),
+                SettingsCategory.diagnostics => const DiagnosticsPage(),
+                SettingsCategory.about => const AboutScreen(),
+              },
+            ),
+          ),
         ),
       ],
     );

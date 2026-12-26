@@ -266,7 +266,7 @@ Concept-image restyle, desktop only, display-only (no data/schema/sync):
   stays), bank/payout panels, assign-agent, payment links, tax/fee rows
   and QR codes — the app has no such data or actions.
 
-### 7.16 Ledger book redesign (2026-12-26, in progress)
+### 7.16 Ledger book redesign (2026-12-26, complete Phases 0-6)
 
 Desktop is being separated from mobile presentation: mobile stays the
 pocket companion (cards/sheets); desktop becomes a printed ledger book
@@ -278,7 +278,10 @@ LedgerSerif (Liberation Serif, OFL - see `assets/fonts/OFL-LedgerSerif.txt`).
 Dashboard is the pilot page (masthead + sheet). Phase 2: the data grid,
 stats strips and master–detail panes adopt sheet/rule/desk tokens.
 Phase 3: bill, customer and complaint details sit in folio sheets.
-Composer and settings follow in Phase 4. Shared logic (providers,
+Phase 4 presents the composer panel and settings pages as ledger sheets
+over the existing validated forms/controllers (no entry-logic fork);
+Phase 5 aligns Money/Reports/Invoices/Remittance; Phase 6 closes out
+responsive/a11y/docs. Evidence: `docs/evidence/desktop/ledger-2026/`. Shared logic (providers,
 sync, PDF) is never forked.
 
 ## 8. Interaction states

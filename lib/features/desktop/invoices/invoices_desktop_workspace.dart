@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/models.dart';
 import '../../../core/documents/bill_pdf.dart';
@@ -331,10 +332,21 @@ class _InvoicesDesktopWorkspaceState
             ),
             detail: selected == null
                 ? null
-                : _InvoiceDetail(
-                    invoice: selected,
-                    onPrint: () => _print(selected),
-                    onDelete: () => _confirmDelete(selected),
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.md,
+                      Space.md,
+                      Space.md,
+                      Space.sm,
+                    ),
+                    child: LedgerSheet(
+                      padding: EdgeInsets.zero,
+                      child: _InvoiceDetail(
+                        invoice: selected,
+                        onPrint: () => _print(selected),
+                        onDelete: () => _confirmDelete(selected),
+                      ),
+                    ),
                   ),
             detailPlaceholder: const _SelectInvoice(),
           ),

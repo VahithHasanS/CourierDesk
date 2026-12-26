@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
 import '../../../core/demo/models.dart';
@@ -372,10 +373,21 @@ class _RemittancesDesktopWorkspaceState
             ),
             detail: selected == null
                 ? null
-                : _RemittanceDetail(
-                    remittance: selected,
-                    onPrint: () => _print(selected),
-                    onDelete: () => _confirmDelete(selected),
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.md,
+                      Space.md,
+                      Space.md,
+                      Space.sm,
+                    ),
+                    child: LedgerSheet(
+                      padding: EdgeInsets.zero,
+                      child: _RemittanceDetail(
+                        remittance: selected,
+                        onPrint: () => _print(selected),
+                        onDelete: () => _confirmDelete(selected),
+                      ),
+                    ),
                   ),
             detailPlaceholder: const _SelectRemittance(),
           ),

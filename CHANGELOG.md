@@ -18,6 +18,11 @@ All notable changes to CourierDesk are recorded here. Format follows Keep a Chan
 - Reports gain a Custom date range alongside Today/Week/Month/Year on mobile and desktop.
 
 
+### Changed — Standalone desktop redesign: ledger book (2026-12-26)
+
+- Desktop is now a standalone ledger-book experience alongside mobile (which is unchanged): serif printed headings (bundled Liberation Serif), desk/sheet/rule surfaces, ruled index rail, ledger registers, folio detail sheets for bills/customers/complaints/invoices/remittances, Dashboard masthead sheet, and composer/settings presented as ledger sheets over the same validated logic.
+- No schema, sync, provider or data changes; desktop files only.
+
 ### Changed — Desktop UI upgrade Phases 2–4: shared components + per-screen restyle (2026-12-26)
 
 - KPI-card variant of the desktop stats strip (Customers, Money tabs) and a highlighted "Open" cell on Complaints.
