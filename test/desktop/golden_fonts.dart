@@ -21,6 +21,19 @@ Future<void> loadDesktopGoldenFonts() async {
     await loader.load();
   }
 
+  // Ledger serif (headings): regular + bold in one family. This SDK's
+  // FontLoader has no weight descriptors, so bold headings may synthesize
+  // from the regular face in goldens; the app itself declares weights.
+  final serifLoader = FontLoader('LedgerSerif');
+  for (final path in [
+    'assets/fonts/LedgerSerif.ttf',
+    'assets/fonts/LedgerSerif-Bold.ttf',
+  ]) {
+    final bytes = File(path).readAsBytesSync();
+    serifLoader.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await serifLoader.load();
+
   final icons = _materialIconsPath();
   if (icons == null) return;
   final bytes = File(icons).readAsBytesSync();

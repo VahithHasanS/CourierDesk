@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/desktop_theme.dart';
 import '../../../core/utils/display_case.dart';
 import '../../../core/demo/demo_providers.dart';
 import '../../../core/demo/insights.dart';
@@ -15,6 +16,7 @@ import '../../../core/settings/setup_controller.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/widgets/desktop/ledger_page.dart';
 import '../bills/bill_composer_sheet.dart';
 
 /// Sections of the desktop dashboard that can be hidden.
@@ -166,37 +168,21 @@ class _DashboardDesktopWorkspaceState
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
-        Space.xl,
         Space.lg,
-        Space.xl,
+        Space.lg,
+        Space.lg,
         Space.xxl,
       ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1400),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(Space.lg),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.xl),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color.alphaBlend(
-                        scheme.primary.withValues(alpha: 0.08),
-                        scheme.surfaceContainerLow,
-                      ),
-                      scheme.surfaceContainerLow,
-                    ],
-                  ),
-                  border: Border.all(
-                    color: scheme.primary.withValues(alpha: 0.12),
-                  ),
-                ),
-                child: Row(
+          child: LedgerSheet(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Ledger masthead (standalone desktop redesign pilot):
+                // printed-page heading over a rule, no card chrome.
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
@@ -208,24 +194,25 @@ class _DashboardDesktopWorkspaceState
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
+                              letterSpacing: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: Space.xxs),
                           Text(
                             'Dashboard',
                             style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: Space.xxs),
                           Text(
                             '${displayUpper(setup.businessName)} · ${Dates.date(now)} · '
                             '${Money.format(collectedToday)} collected today',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
+                            style: theme.textTheme.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
@@ -262,133 +249,148 @@ class _DashboardDesktopWorkspaceState
                     ),
                   ],
                 ),
-              ),
-              if (!setup.hasCommission) ...[
-                const SizedBox(height: Space.lg),
-                const _CommissionBanner(),
-              ],
-              const SizedBox(height: Space.lg),
-              section(
-                DashboardSection.kpis,
-                Wrap(
-                  spacing: Space.sm,
-                  runSpacing: Space.sm,
-                  children: [
-                    _Kpi(
-                      label: 'Booked this month',
-                      value: Money.format(metrics.grossPaise),
-                      caption: _delta(metrics.grossPaise, previous.grossPaise),
-                      icon: Icons.trending_up_rounded,
-                      hero: true,
-                    ),
-                    _Kpi(
-                      label: 'Collected',
-                      value: Money.format(metrics.collectedPaise),
-                      caption:
-                          '${_delta(metrics.collectedPaise, previous.collectedPaise)}'
-                          ' · ${metrics.bookingCount} bookings',
-                      icon: Icons.payments_outlined,
-                    ),
-                    _Kpi(
-                      label: 'Outstanding',
-                      value: Money.format(metrics.outstandingPaise),
-                      caption:
-                          '${overdue.length} bill${overdue.length == 1 ? '' : 's'} owing',
-                      icon: Icons.schedule_rounded,
-                    ),
-                    _Kpi(
-                      label: 'Commission',
-                      value: Money.format(metrics.commissionPaise),
-                      caption: !setup.hasCommission
-                          ? 'Rate not set'
-                          : '${_delta(metrics.commissionPaise, previous.commissionPaise)}'
-                                ' · At ${(setup.commissionRateBp! / 100).toStringAsFixed(0)}%',
-                      icon: Icons.percent_rounded,
-                    ),
-                  ],
+                const SizedBox(height: Space.md),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: DesktopTheme.of(context).ruleColor,
                 ),
-              ),
-              const SizedBox(height: Space.lg),
-              section(DashboardSection.trend, _TrendCard(points: trend)),
-              const SizedBox(height: Space.lg),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 1100;
-                  final attention = section(
-                    DashboardSection.attention,
-                    _AttentionCard(
-                      overdue: overdue,
-                      complaints: openComplaints.length,
-                      pending: pending,
-                    ),
-                  );
-                  final health = section(
-                    DashboardSection.health,
-                    _HealthCard(sync: sync),
-                  );
-                  if (wide) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                if (!setup.hasCommission) ...[
+                  const SizedBox(height: Space.lg),
+                  const _CommissionBanner(),
+                ],
+                const SizedBox(height: Space.lg),
+                section(
+                  DashboardSection.kpis,
+                  Wrap(
+                    spacing: Space.sm,
+                    runSpacing: Space.sm,
+                    children: [
+                      _Kpi(
+                        label: 'Booked this month',
+                        value: Money.format(metrics.grossPaise),
+                        caption: _delta(
+                          metrics.grossPaise,
+                          previous.grossPaise,
+                        ),
+                        icon: Icons.trending_up_rounded,
+                        hero: true,
+                      ),
+                      _Kpi(
+                        label: 'Collected',
+                        value: Money.format(metrics.collectedPaise),
+                        caption:
+                            '${_delta(metrics.collectedPaise, previous.collectedPaise)}'
+                            ' · ${metrics.bookingCount} bookings',
+                        icon: Icons.payments_outlined,
+                      ),
+                      _Kpi(
+                        label: 'Outstanding',
+                        value: Money.format(metrics.outstandingPaise),
+                        caption:
+                            '${overdue.length} bill${overdue.length == 1 ? '' : 's'} owing',
+                        icon: Icons.schedule_rounded,
+                      ),
+                      _Kpi(
+                        label: 'Commission',
+                        value: Money.format(metrics.commissionPaise),
+                        caption: !setup.hasCommission
+                            ? 'Rate not set'
+                            : '${_delta(metrics.commissionPaise, previous.commissionPaise)}'
+                                  ' · At ${(setup.commissionRateBp! / 100).toStringAsFixed(0)}%',
+                        icon: Icons.percent_rounded,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Space.lg),
+                section(DashboardSection.trend, _TrendCard(points: trend)),
+                const SizedBox(height: Space.lg),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 1100;
+                    final attention = section(
+                      DashboardSection.attention,
+                      _AttentionCard(
+                        overdue: overdue,
+                        complaints: openComplaints.length,
+                        pending: pending,
+                      ),
+                    );
+                    final health = section(
+                      DashboardSection.health,
+                      _HealthCard(sync: sync),
+                    );
+                    if (wide) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: attention),
+                          const SizedBox(width: Space.md),
+                          Expanded(child: health),
+                        ],
+                      );
+                    }
+                    return Column(
                       children: [
-                        Expanded(child: attention),
-                        const SizedBox(width: Space.md),
-                        Expanded(child: health),
+                        attention,
+                        const SizedBox(height: Space.md),
+                        health,
                       ],
                     );
-                  }
-                  return Column(
-                    children: [
-                      attention,
-                      const SizedBox(height: Space.md),
-                      health,
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: Space.lg),
-              section(
-                DashboardSection.activity,
-                _ActivityCard(items: activity),
-              ),
-              const SizedBox(height: Space.lg),
-              section(
-                DashboardSection.quickActions,
-                Container(
-                  padding: const EdgeInsets.all(Space.md),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Radii.lg),
-                    color: scheme.surfaceContainerLow,
-                    border: Border.all(color: context.palette.outlineSoft),
-                  ),
-                  child: Wrap(
-                    spacing: Space.xs,
-                    runSpacing: Space.xs,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: () => context.push('/bills/new'),
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('New bill'),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: () => context.push('/bills/new?kind=bulk'),
-                        icon: const Icon(Icons.library_add_outlined, size: 18),
-                        label: const Text('New bulk bill'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => context.go('/money'),
-                        icon: const Icon(Icons.payments_outlined, size: 18),
-                        label: const Text('Record payment'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => context.go('/bills'),
-                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                        label: const Text('All bills'),
-                      ),
-                    ],
+                  },
+                ),
+                const SizedBox(height: Space.lg),
+                section(
+                  DashboardSection.activity,
+                  _ActivityCard(items: activity),
+                ),
+                const SizedBox(height: Space.lg),
+                section(
+                  DashboardSection.quickActions,
+                  Container(
+                    padding: const EdgeInsets.all(Space.md),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                      color: scheme.surfaceContainerLow,
+                      border: Border.all(color: context.palette.outlineSoft),
+                    ),
+                    child: Wrap(
+                      spacing: Space.xs,
+                      runSpacing: Space.xs,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () => context.push('/bills/new'),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('New bill'),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: () => context.push('/bills/new?kind=bulk'),
+                          icon: const Icon(
+                            Icons.library_add_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('New bulk bill'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/money'),
+                          icon: const Icon(Icons.payments_outlined, size: 18),
+                          label: const Text('Record payment'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/bills'),
+                          icon: const Icon(
+                            Icons.receipt_long_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('All bills'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

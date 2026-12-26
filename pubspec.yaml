@@ -75,3 +75,8 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    - family: LedgerSerif
+      fonts:
+        - asset: assets/fonts/LedgerSerif.ttf
+        - asset: assets/fonts/LedgerSerif-Bold.ttf
+          weight: 700

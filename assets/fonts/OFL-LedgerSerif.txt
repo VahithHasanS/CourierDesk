@@ -1,0 +1,11 @@
+LedgerSerif is Liberation Serif (Regular and Bold), bundled for desktop
+ledger headings.
+
+Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation.
+Digitized data copyright (c) 2010 Google Corporation.
+
+Licensed under the SIL Open Font License, Version 1.1. The full license
+text ships with Liberation Fonts (https://github.com/liberationfonts);
+in brief: the fonts may be used, copied and redistributed freely,
+including in bundled software, provided this notice and the license are
+retained and the fonts are not sold by themselves.

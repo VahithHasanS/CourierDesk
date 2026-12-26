@@ -122,6 +122,26 @@ void main() {
       // and icon change, not by boundary contrast alone; saturated hues
       // (indigo/violet) cannot reach 3:1 surface-vs-surface while keeping
       // white text at 4.5:1. Sanity floor only.
+      // Ledger surfaces (standalone desktop redesign): body text must stay
+      // readable on the sheet and on the desk eras around it.
+      check(
+        'onSurface/sheetSurface',
+        scheme.onSurface,
+        desktop.sheetSurface,
+        4.5,
+      );
+      check(
+        'onSurfaceVariant/sheetSurface',
+        scheme.onSurfaceVariant,
+        desktop.sheetSurface,
+        4.5,
+      );
+      check(
+        'onSurfaceVariant/deskSurface',
+        scheme.onSurfaceVariant,
+        desktop.deskSurface,
+        4.5,
+      );
       check(
         'railSelectedSurface/railSurface',
         desktop.railSelectedSurface,

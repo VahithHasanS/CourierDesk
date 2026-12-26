@@ -31,6 +31,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
     required this.railSelectedSurface,
     required this.railSelectedForeground,
     required this.railBorder,
+    required this.deskSurface,
+    required this.sheetSurface,
+    required this.ruleColor,
   });
 
   final AppDensity density;
@@ -66,6 +69,24 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
   final Color railSelectedSurface;
   final Color railSelectedForeground;
   final Color railBorder;
+
+  /// Ledger-book surfaces (2026-12-26 standalone desktop redesign):
+  /// [deskSurface] is the window context a page sits on; [sheetSurface]
+  /// is the paper page itself; [ruleColor] draws ledger hairlines.
+  final Color deskSurface;
+  final Color sheetSurface;
+  final Color ruleColor;
+
+  /// Bundled serif (Liberation Serif, OFL) for printed-document headings.
+  static const String serifFamily = 'LedgerSerif';
+
+  /// Serif page/section heading style in the active text theme.
+  TextStyle? ledgerHeading(TextTheme textTheme) =>
+      textTheme.headlineMedium?.copyWith(
+        fontFamily: serifFamily,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+      );
 
   static double _clampSat(HSLColor hsl) => hsl.saturation.clamp(0.35, 0.85);
 
@@ -104,15 +125,17 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
   /// Desktop type scale: tuned for a dense but premium operations surface.
   TextTheme applyTo(TextTheme base) => base.copyWith(
     displaySmall: base.displaySmall?.copyWith(
+      fontFamily: serifFamily,
       fontSize: 30,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.8,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.4,
       height: 1.15,
     ),
     headlineMedium: base.headlineMedium?.copyWith(
-      fontSize: 22,
+      fontFamily: serifFamily,
+      fontSize: 24,
       fontWeight: FontWeight.w700,
-      letterSpacing: -0.4,
+      letterSpacing: -0.2,
       height: 1.2,
     ),
     titleLarge: base.titleLarge?.copyWith(
@@ -176,6 +199,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       railSelectedSurface: railSelectedFor(scheme.primary, isDark: isDark),
       railSelectedForeground: Colors.white,
       railBorder: Colors.white.withValues(alpha: 0.10),
+      deskSurface: isDark ? scheme.surface : scheme.surfaceContainerLow,
+      sheetSurface: isDark ? scheme.surfaceContainerLow : scheme.surface,
+      ruleColor: scheme.outlineVariant,
     );
   }
 
@@ -200,6 +226,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
     Color? railSelectedSurface,
     Color? railSelectedForeground,
     Color? railBorder,
+    Color? deskSurface,
+    Color? sheetSurface,
+    Color? ruleColor,
   }) {
     return DesktopTheme(
       density: density ?? this.density,
@@ -222,6 +251,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
       railSelectedForeground:
           railSelectedForeground ?? this.railSelectedForeground,
       railBorder: railBorder ?? this.railBorder,
+      deskSurface: deskSurface ?? this.deskSurface,
+      sheetSurface: sheetSurface ?? this.sheetSurface,
+      ruleColor: ruleColor ?? this.ruleColor,
     );
   }
 
@@ -264,6 +296,9 @@ class DesktopTheme extends ThemeExtension<DesktopTheme> {
         t,
       )!,
       railBorder: Color.lerp(railBorder, other.railBorder, t)!,
+      deskSurface: Color.lerp(deskSurface, other.deskSurface, t)!,
+      sheetSurface: Color.lerp(sheetSurface, other.sheetSurface, t)!,
+      ruleColor: Color.lerp(ruleColor, other.ruleColor, t)!,
     );
   }
 }
@@ -307,6 +342,9 @@ ThemeData withDesktopTheme(ThemeData base, {required AppDensity density}) {
     ),
     railSelectedForeground: Colors.white,
     railBorder: Colors.white.withValues(alpha: 0.10),
+    deskSurface: isDark ? scheme.surface : scheme.surfaceContainerLow,
+    sheetSurface: isDark ? scheme.surfaceContainerLow : scheme.surface,
+    ruleColor: palette?.outlineSoft ?? scheme.outlineVariant,
   );
 
   final radiusMd = BorderRadius.circular(Radii.md);

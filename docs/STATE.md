@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-26 IST (desktop UI upgrade complete)
+Last updated: 2026-12-26 IST (ledger redesign Phase 1 pilot)
 Session: client-batch-2026-12-26
 Phase: **2.0 — Desktop edition (Linux + Windows) shipped** on branch `feat/desktop` (tag `v2.0.0`, version 2.0.0+6, includes the Android build at the same version); Android v1.2.0 remains the rollback point and is protected by regression tests. D5.7 final docs audit complete.
 Overall status: IN PROGRESS
@@ -522,6 +522,16 @@ strips, tracking stepper, customer hero, complaint timeline, Dashboard
 actions. 479/479 tests, verify + desktop_check green. Desktop files only;
 no schema/sync/data change; mobile untouched. Evidence:
 [`evidence/desktop/ui-upgrade-2026/`](evidence/desktop/ui-upgrade-2026/).
+
+### Active (2026-12-26): Standalone desktop redesign — ledger book (Phases 0-1 pilot)
+
+IN PROGRESS, awaiting owner visual approval of the pilot before Phase 2.
+Phase 0 baselines in `docs/evidence/desktop/ledger-2026/`. Phase 1:
+`DesktopTheme` ledger tokens (desk/sheet/rule) + bundled LedgerSerif
+(Liberation Serif, OFL) for serif headings; new `LedgerSheet`/
+`LedgerSectionHeading`/`LedgerTotalsRow`; Dashboard rebuilt as a ledger
+sheet with printed masthead; rail restyled as a ruled book index.
+Desktop-only files; no schema/sync/provider change; mobile untouched.
 
 ## Next up (ordered)
 

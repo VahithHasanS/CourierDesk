@@ -234,15 +234,28 @@ class _GroupLabel extends StatelessWidget {
         Space.sm,
         Space.xxs,
       ),
-      child: Text(
-        label.toUpperCase(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: DesktopTheme.of(context).railMuted,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-        ),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: DesktopTheme.of(context).railMuted,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Divider(
+              height: 1,
+              color: DesktopTheme.of(context).railBorder,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -340,7 +353,7 @@ class _RailItemState extends State<_RailItem> {
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: selected ? rail.railSelectedSurface : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(Radii.sm),
           border: Border.all(
             color: selected
                 ? Colors.white.withValues(alpha: 0.18)
@@ -349,7 +362,7 @@ class _RailItemState extends State<_RailItem> {
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(Radii.sm),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: widget.onTap,
@@ -362,7 +375,7 @@ class _RailItemState extends State<_RailItem> {
                   ? const EdgeInsets.only(right: Space.sm)
                   : null,
               foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Radii.md),
+                borderRadius: BorderRadius.circular(Radii.sm),
                 border: _focused
                     ? Border.all(color: Colors.white, width: 2)
                     : null,

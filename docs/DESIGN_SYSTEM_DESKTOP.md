@@ -266,6 +266,19 @@ Concept-image restyle, desktop only, display-only (no data/schema/sync):
   stays), bank/payout panels, assign-agent, payment links, tax/fee rows
   and QR codes — the app has no such data or actions.
 
+### 7.16 Ledger book redesign (2026-12-26, in progress)
+
+Desktop is being separated from mobile presentation: mobile stays the
+pocket companion (cards/sheets); desktop becomes a printed ledger book
+on a desk surface. `DesktopTheme` carries `deskSurface`, `sheetSurface`
+and `ruleColor`; `headlineMedium`/`displaySmall` use the bundled
+LedgerSerif (Liberation Serif, OFL - see `assets/fonts/OFL-LedgerSerif.txt`).
+`LedgerSheet`, `LedgerSectionHeading` and `LedgerTotalsRow`
+(`lib/core/widgets/desktop/ledger_page.dart`) are the page furniture.
+Dashboard is the pilot page (masthead + sheet); registers, folios,
+composer and settings follow phase by phase. Shared logic (providers,
+sync, PDF) is never forked.
+
 ## 8. Interaction states
 
 Every interactive element defines:
